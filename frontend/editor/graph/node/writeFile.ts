@@ -1,4 +1,4 @@
-// Writing one file of a node -- input.js, output.js or its body -- the way the
+// Writing one file of a node -- input_example.js, output.js or its body -- the way the
 // node's view and the toolbar's Generate all do: pull it off the graph where the
 // graph says it, else ask the model; write the result in; stop at a definition
 // that does not fit; keep a failed exchange in the node's history.
@@ -68,7 +68,7 @@ function change(target: Target, edit: (node: GraphNode) => GraphNode): void {
 }
 
 /**
- * Pull input.js off the graph (`writing/pull.ts`): what the nodes before it
+ * Pull input_example.js off the graph (`writing/pull.ts`): what the nodes before it
  * say they hand on, and an example from running them. No model is asked of it
  * -- unless a node before it asks one to run. Resolves to whether it was
  * written *and* every wired input has an example: what is written after it is
@@ -96,23 +96,23 @@ export async function pullInput(nodeId: string, target: Target): Promise<boolean
       const ports = portsOf(now, arrived);
       const gap = pullGap(now, ports, edges, arrived);
       complete = !gap;
-      if (gap) return `⚠️ input.js pulled, but ${gap}`;
+      if (gap) return `⚠️ input_example.js pulled, but ${gap}`;
       // An example that did not come of a run is said to be one: it is no sign that the node before it works.
       const stated = onlyStated(now, ports, nodes, edges, arrived).map((id) => `"${id}"`);
       if (stated.length) {
-        return `⚠️ input.js pulled, but a run brought nothing for ${stated.join(', ')}: the example there is the one the node before it states in its output.js, not what it made. If that node should have run, open it and press ▶ Try, then pull again.`;
+        return `⚠️ input_example.js pulled, but a run brought nothing for ${stated.join(', ')}: the example there is the one the node before it states in its output.js, not what it made. If that node should have run, open it and press ▶ Try, then pull again.`;
       }
       const doubts = arrived.doubts ?? [];
-      if (doubts.length) return `⚠️ input.js pulled, but ${doubts.join('; ')}.`;
+      if (doubts.length) return `⚠️ input_example.js pulled, but ${doubts.join('; ')}.`;
       const named = (ids: string[]) => ids.map((id) => `"${id}"`).join(', ');
       // Said and gone on with: what is written next is still to be had, and a run gives the pull its example.
       const empty = emptyExamples(now, ports, edges);
-      if (empty.length) return `⚠️ input.js pulled, but the example of ${named(empty)} is empty. Run the tool with something real, then press Pull again.`;
+      if (empty.length) return `⚠️ input_example.js pulled, but the example of ${named(empty)} is empty. Run the tool with something real, then press Pull again.`;
       return arrived.fromLast.length
-        ? `✅ input.js pulled: its definition from the nodes before it, and as the example of ${named(arrived.fromLast)} what the last run handed it.`
-        : '✅ input.js pulled: its definition from the nodes before it, its example from running them.';
+        ? `✅ input_example.js pulled: its definition from the nodes before it, and as the example of ${named(arrived.fromLast)} what the last run handed it.`
+        : '✅ input_example.js pulled: its definition from the nodes before it, its example from running them.';
     },
-    failure: 'Pulling input.js failed',
+    failure: 'Pulling input_example.js failed',
   });
   return written && complete;
 }
