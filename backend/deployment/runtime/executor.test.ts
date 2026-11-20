@@ -116,6 +116,14 @@ describe('an input that takes a field', () => {
     const result = await executeGraph(graphOf([source, sink], [edge('e', 'src', 'items', 'sink', 'x')]), { runtime, registry });
     expect(result.node_results.find((one) => one.node_id === 'sink')?.outputs).toEqual({ x: [1, 2, 3] });
   });
+
+  it('is handed the list too where the field is written loosely: the name of the node or the output is no business of a list that has no parts', async () => {
+    const source = nodeWith('src', 'code', { code: 'SRC' }, { out: ['items'] });
+    const loose = nodeWith('loose', 'code', {}, { in: ['x:src.itemz'], out: ['x'] });
+    const runtime = quietRuntime({ code: { run: async (body, inputs) => (body === 'SRC' ? { items: [1, 2, 3] } : inputs) } });
+    const result = await executeGraph(graphOf([source, loose], [edge('e', 'src', 'items', 'loose', 'x')]), { runtime, registry });
+    expect(result.node_results.find((one) => one.node_id === 'loose')?.outputs).toEqual({ x: [1, 2, 3] });
+  });
 });
 
 describe('a failure', () => {

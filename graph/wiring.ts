@@ -26,6 +26,9 @@ export interface Problem {
 
 export const names = (ids: Iterable<string>): string => [...ids].map((id) => `"${id}"`).join(', ') || '(none)';
 
+/** How a node that had nothing to do, because a wire it needs brought nothing, says so. Where a run stopped is read by it (`roundWords`). */
+export const NOTHING_ARRIVED = 'Nothing arrived';
+
 /**
  * The value under *field* -- a path, `folder` or `file.content` -- of what
  * arrived: of a start point's package, one of the values its sender sent; of
