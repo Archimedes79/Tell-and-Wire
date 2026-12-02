@@ -729,11 +729,14 @@ function unreadable(error: unknown): Error {
 function failureSummary(results: NodeResult[], byId: Map<string, GraphNode>, failed: Set<string>): string {
   const broken = results.filter((result) => result.status === 'error');
   const skipped = results.filter((result) => result.status === 'skipped' && failed.has(result.node_id)).length;
-  const named = broken.map((result) => {
+  // Nodes that failed in the same words are named together: five AI nodes and no server are one reason, not five copies of it.
+  const reasons = new Map<string, string[]>();
+  for (const result of broken) {
     const node = byId.get(result.node_id);
-    const first = (result.error ?? '').split('\n')[0].trim();
-    return `${node ? nodeName(node) : `node "${result.node_id}"`} failed${first ? `: ${first}` : ''}`;
-  });
+    const first = (result.error ?? '').split('\n')[0].trim().replace(/\.$/, '');
+    reasons.set(first, [...(reasons.get(first) ?? []), node ? nodeName(node) : `node "${result.node_id}"`]);
+  }
+  const named = [...reasons].map(([why, who]) => `${who.join(', ')} failed${why ? `: ${why}` : ''}`);
   // Nothing errored but something is in `failed`: a node that could not run
   // because what feeds it did not. Naming the count keeps the run from
   // claiming success with no reason given.

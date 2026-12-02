@@ -138,6 +138,9 @@ describe('a failure', () => {
     expect(status(plain)).toEqual({ bad: 'error', after: 'skipped', elsewhere: 'success' });
     expect(plain.status).toBe('partial');
     expect(plain.error).toMatch(/"bad" failed: the body blew up/);
+    // The same words twice are one reason with both names.
+    const twice = await run([failing({}), { ...failing({}), id: 'worse', label: 'worse' }], []);
+    expect(twice.error).toBe('code node "bad", code node "worse" failed: the body blew up');
 
     // `catch_errors`: the node still throws, the executor decides what that costs.
     const caught = await run([failing({ catch_errors: true }), node('after', 'end')], [edge('e', 'bad', 'error', 'after', 'value')]);
