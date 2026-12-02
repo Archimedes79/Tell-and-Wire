@@ -109,7 +109,7 @@ describe('a GUI written whole', () => {
     });
     const graph = built();
     completeGui(graph, registry, new Set(['old']));
-    const types = graph.nodes.flatMap((node) => node.inputs.filter((port) => node.node_type === 'code').map((port) => `${port.id}:${port.data_type}`));
+    const types = graph.nodes.filter((node) => node.node_type === 'code').flatMap((node) => node.inputs.map((port) => `${port.id}:${port.data_type}`));
     expect(types).toEqual(['names:list', 'where:any', 'files:any']);
   });
 });

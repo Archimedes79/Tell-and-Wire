@@ -50,7 +50,7 @@ const VALUE_LIMIT = 240;
  * a "403" -- which a mistake in the code that names them must not be taken for.
  */
 const KNOWN: { when: RegExp; plain: string }[] = [
-  { when: /answered with something other than the AI's JSON/i, plain: 'The address of the AI in ⚙ Settings is a website\'s, not its API\'s. Clear the address there to use the usual one.' },
+  { when: /answered with something other than the AI's JSON/i, plain: 'The address of the AI in ⚙ Settings is not its API\'s -- a website\'s, most likely. Check it there.' },
   { when: /not running at|could not reach|cannot connect|connection refused|ECONNREFUSED|fetch failed|ENOTFOUND|EHOSTUNREACH/i, plain: 'The AI could not be reached. Is its server running, and is the address in ⚙ Settings right?' },
   { when: /is not valid JSON|JSON at position|unexpected (token|end).*JSON|JSON.*unexpected (token|end)|not (in )?JSON/i, plain: 'The answer was not in the form the next step expects (JSON). Open the node and press ✨ Fix, or ask for plain text.' },
   { when: /is not defined|is not a function|cannot read prop|unexpected token|syntax ?error|reference ?error|type ?error/i, plain: 'The code of this node has a mistake. Open the node and press ▶ Try, or ✨ Fix.' },
@@ -96,12 +96,17 @@ function reportNode(result: NodeResult, label: string): ReportNode {
 }
 
 /** The report of *result*, for the nodes of the graph it was a run of. */
-export function runReport(result: ExecutionResult, nodes: (Pick<GraphNode, 'id' | 'label'> & { node_type?: string })[]): RunReport {
+export function runReport(result: ExecutionResult & { fresh?: string[] }, nodes: (Pick<GraphNode, 'id' | 'label'> & { node_type?: string })[]): RunReport {
   const labelOf = (id: string) => nodes.find((node) => node.id === id)?.label || id;
   const reported = result.node_results.map((one) => reportNode(one, labelOf(one.node_id)));
   // An end point that was handed nothing: every node ran, and the table the person looks at is empty.
   const shows = (id: string) => registry.node(nodes.find((node) => node.id === id)?.node_type ?? '')?.isResult === true;
-  const bare = reported.filter((node, at) => node.status === 'success' && shows(node.id) && Object.values(result.node_results[at].inputs ?? {}).every(isEmpty));
+  // Only what this round ran is judged: what an earlier round left standing was said then.
+  const fresh = (node: ReportNode) => node.status === 'success' && (!result.fresh || result.fresh.includes(node.id));
+  const ends = reported.map((node, at) => ({ node, inputs: result.node_results[at].inputs })).filter((one) => fresh(one.node) && shows(one.node.id));
+  const empty = ends.filter((one) => Object.values(one.inputs ?? {}).every(isEmpty)).map((one) => one.node);
+  // All of them, or none is remarked: an end point for what failed, or for what was turned down, is rightly empty in a good run.
+  const bare = empty.length === ends.length ? empty : [];
   for (const node of bare) node.plain = 'Nothing arrived here: what it shows is empty.';
   const failed = reported.find((node) => node.status === 'error');
   const done = reported.filter((node) => node.status === 'success' || node.status === 'partial').length;
@@ -109,7 +114,7 @@ export function runReport(result: ExecutionResult, nodes: (Pick<GraphNode, 'id' 
   // A node that ran and handed on something other than what its output.js says: what comes after it reads keys that are not there,
   // and the table is empty -- a run that "went well" is then a lie of the kind nobody finds.
   // The same of what a node was handed and its input.js: it was written for other keys than arrived.
-  const unfit = (file: string) => reported.filter((node) => node.status === 'success' && node.messages.some((message) => message.startsWith(`Does not fit its ${file}`)));
+  const unfit = (file: string) => reported.filter((node) => fresh(node) && node.messages.some((message) => message.startsWith(`Does not fit its ${file}`)));
   const off = unfit('output.js');
   const fed = unfit('input.js');
   for (const node of off) node.plain ??= 'It ran, but what it handed on does not fit its output.js: the nodes after it may get nothing they can use.';

@@ -109,7 +109,8 @@ function Opened({ node, panel, onClose, onOpenGui }: {
   const pullsOutput = pullableOutput(node, graphNodes, wires);
   // A node a run skipped had nothing to do because of what is wired to it, and what it takes of that is in its settings:
   // "Show it" under a run's stop opens there, not on a file that says nothing of it.
-  const skipped = useGraphStore((s) => s.executionResult?.node_results.find((one) => one.node_id === node.id)?.status === 'skipped');
+  // Not one that merely stood still (its ◆ stayed shut): there is nothing amiss with what is wired to it.
+  const skipped = useGraphStore((s) => s.executionResult?.node_results.some((one) => one.node_id === node.id && one.status === 'skipped' && !one.held));
   const [open, setOpen] = useState<Open>(() => (skipped && parts.length ? SETTINGS : firstOpen(node, parts, pullsOutput)));
   const view = useRef<HTMLDivElement>(null);
   const describing = useId();
