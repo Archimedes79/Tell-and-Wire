@@ -4,7 +4,7 @@ import { BLOCKS } from './blocks';
 import { useContainerCell } from './useContainerCell';
 import { blockStyle, gridStyle, resolveWidgetLayout, type WidgetPlacement } from '../kit/layout';
 import { toneIsBare, toneStyle, type Tone } from '../kit/ui/tone';
-import { DANGER, DANGER_FILL, DANGER_TEXT, DIM, MUTED, TEXT } from '../kit/ui/theme';
+import { DANGER, DANGER_FILL, DANGER_TEXT, DIM, MUTED, SURFACE, TEXT } from '../kit/ui/theme';
 import RunResult, { type ShownOutput } from './RunResult';
 
 /**
@@ -220,17 +220,20 @@ function WithoutGui({ gui }: { gui: GuiModel }) {
 
 /**
  * Why the last round failed, in the round's own words -- which can be several
- * lines long, and belong above the GUI rather than squeezed into the header
- * beside its "❌ Failed". Part of what the GUI shows, so every host draws it.
+ * lines long, and belong under the GUI rather than squeezed into the header
+ * beside its "❌ Failed": at the bottom of what is seen, where appearing moves
+ * no block. Part of what the GUI shows, so every host draws it.
  */
 function RunError({ error }: { error: string }) {
   if (!error) return null;
   return (
-    <div
-      className="mx-6 mt-4 text-sm rounded-lg px-4 py-3 whitespace-pre-wrap"
-      style={{ background: DANGER_FILL, border: `1px solid ${DANGER}`, color: DANGER_TEXT }}
-    >
-      {error}
+    <div className="sticky bottom-0 shrink-0 px-6 py-3" style={{ background: SURFACE }} role="alert">
+      <div
+        className="text-sm rounded-lg px-4 py-3 whitespace-pre-wrap overflow-auto"
+        style={{ background: DANGER_FILL, border: `1px solid ${DANGER}`, color: DANGER_TEXT, maxHeight: '30vh' }}
+      >
+        {error}
+      </div>
     </div>
   );
 }
@@ -250,7 +253,7 @@ export function GuiSurface({ gui, onValue, onEvent }: {
   onValue: (block: GuiWidget, value: unknown) => void;
   onEvent: (block: GuiWidget) => void;
 }) {
-  if (gui.blocks.length === 0) return <><RunError error={gui.error} /><WithoutGui gui={gui} /></>;
+  if (gui.blocks.length === 0) return <><WithoutGui gui={gui} /><RunError error={gui.error} /></>;
   const keep = (block: GuiWidget, value: unknown) => {
     if (value !== undefined && gui.takes(block)) onValue(block, value);
   };
@@ -263,7 +266,6 @@ export function GuiSurface({ gui, onValue, onEvent }: {
   };
   return (
     <>
-      <RunError error={gui.error} />
       <div className="flex-1 overflow-auto px-8 py-6">
         <GuiGrid>
           {resolveWidgetLayout(gui.blocks).map((placement) => {
@@ -284,6 +286,7 @@ export function GuiSurface({ gui, onValue, onEvent }: {
           })}
         </GuiGrid>
       </div>
+      <RunError error={gui.error} />
     </>
   );
 }
