@@ -1,8 +1,9 @@
-// Under the page: the cells of the open window (the list, A2), the window as a graph, and the debug window.
+// Under the page: the cells of a window (the list, A2), what every window does (under the hood), and the debug window.
 //
-// A bar that is always there, and a body that opens when a tab is chosen -- as tall as the person pulls it.
+// A bar that is always there, and a body that opens when a tab is chosen -- as tall as the person pulls it. Nothing has to
+// be chosen first: the list shows the window the person is in, else the first.
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Cells from './Cells';
 import Debug from './Debug';
 import Haube from './Haube';
@@ -16,10 +17,17 @@ export default function Dock({ doc }: { doc: Windows }) {
   const tab = useNotebook((s) => s.tab);
   const selected = useNotebook((s) => s.window);
   const failures = useNotebook((s) => Object.values(s.results).filter((one) => one.outcome === 'failed').length);
+  const source = useNotebook((s) => s.source);
   const { show } = useNotebook.getState();
   const [height, setHeight] = useState(() => Math.min(440, Math.max(200, Math.round(window.innerHeight * 0.42))));
   const drag = useRef<{ y: number; h: number } | null>(null);
-  const window$ = doc.windows.find((one) => one.id === selected);
+  const shown = doc.windows.find((one) => one.id === selected) ?? doc.windows[0];
+  const shownId = shown?.id;
+
+  // The dock takes room from the page: the window whose cells are shown stays in sight above it.
+  useEffect(() => {
+    if (open && tab === 'cells') document.querySelector(`[data-window="${shownId}"]`)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [open, tab, shownId]);
 
   const press = (event: React.PointerEvent): void => {
     drag.current = { y: event.clientY, h: height };
@@ -40,7 +48,7 @@ export default function Dock({ doc }: { doc: Windows }) {
             </button>
           ))}
         </div>
-        <span className="nb-note">{window$ ? <>Window: <b>{window$.title}</b></> : 'No window open. Press Cells on a window.'}</span>
+        <span className="nb-note">{open && tab === 'cells' && shown && <>Window: <b>{shown.title}</b>{doc.windows.length > 1 && !source && ' · click another window to switch'}</>}</span>
         {open
           ? <div className="nb-dock-grip" onPointerDown={press} onPointerMove={pull} onPointerUp={() => { drag.current = null; }} aria-hidden />
           : <span className="nb-sp" />}
@@ -49,9 +57,9 @@ export default function Dock({ doc }: { doc: Windows }) {
       </div>
       {open && (
         <div className="nb-dock-body">
-          {tab === 'debug' ? <Debug /> : !window$
-            ? <p className="nb-lead">Open a window with its <b>Cells</b> button to see its list of cells or its graph.</p>
-            : tab === 'cells' ? <Cells doc={doc} window={window$} /> : <Haube doc={doc} window={window$} />}
+          {tab === 'debug' ? <Debug />
+            : !shown ? <p className="nb-lead">The page has no window yet. Add one with <b>+</b> between the words.</p>
+            : tab === 'cells' ? <Cells key={shown.id} doc={doc} window={shown} /> : <Haube doc={doc} />}
         </div>
       )}
     </section>

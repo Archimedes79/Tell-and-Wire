@@ -83,8 +83,8 @@ products build it, on the same project format, and what one made the other opens
 **The notebook** is a page you write, like any web page, with windows standing in it to be used. A window takes what
 goes in -- text, a number, a choice, a file, a folder --, has a button, and shows what comes out: a table, text, a chart,
 a picture or a chat, at a size that never grows. What a window does is a few cells, each a sentence -- *Summarize
-@Text in @Length* -- done by a model or by code; the `@` names are the wires. Under the page are the open window's
-cells, the window as the graph it is, and a debug view of every round. The page can be written as Markdown and
+@Text in @Length* -- done by a model or by code; the `@` names are the wires. Under the page are the cells of the
+window you are in, the flow of every window, and a debug view of every round. The page can be written as Markdown and
 shown light or dark. It saves the same project files, so **Open in editor** shows its graph
 ([docs/notebook.md](docs/notebook.md)).
 

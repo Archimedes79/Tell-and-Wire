@@ -33,7 +33,8 @@ button:disabled { cursor: default; opacity: 0.45; }
 .nb-btn { min-height: 34px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 9px; background: var(--card); font-weight: 500; }
 .nb-btn:hover:not(:disabled) { background: var(--hover); }
 .nb-btn.primary { background: var(--ink); color: var(--on-ink); border-color: var(--ink); font-weight: 600; }
-.nb-btn.primary:hover:not(:disabled) { opacity: 0.88; }
+/* its own background said again: the hover of a plain button would win and leave white words on a light box */
+.nb-btn.primary:hover:not(:disabled) { background: var(--ink); opacity: 0.88; }
 .nb-btn.quiet { border-color: transparent; background: transparent; color: var(--muted); }
 .nb-btn.danger { color: var(--red); }
 .nb-btn.small { min-height: 28px; padding: 0 10px; font-size: 13px; border-radius: 8px; }
@@ -170,7 +171,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .nb-win .nb-btn:hover:not(:disabled) { background: var(--line); filter: brightness(1.12); }
 .nb-win .nb-run .nb-btn { padding: 7px 16px; font-size: 14px; }
 .nb-win .nb-btn.primary { background: var(--ui-accent); color: var(--ui-on-accent); font-weight: 600; }
-.nb-win .nb-btn.primary:hover:not(:disabled) { opacity: 1; filter: brightness(1.12); }
+.nb-win .nb-btn.primary:hover:not(:disabled) { background: var(--ui-accent); opacity: 1; filter: brightness(1.12); }
 .nb-run { display: flex; align-items: center; gap: 10px; }
 .nb-out { border: 1px solid var(--line); background: var(--soft); border-radius: 10px; padding: 10px 12px; overflow: auto; font-size: 15px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
 .nb-field > .nb-out { border: 0; background: transparent; border-radius: 0; padding: 0; font-size: 14px; }
@@ -269,7 +270,10 @@ textarea.nb-pre { width: 100%; min-height: 150px; resize: vertical; border: 0; }
 
 /* under the hood */
 .nb-chain { display: flex; align-items: stretch; min-width: 760px; padding: 28px 24px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow-x: auto; }
-.nb-node { flex: 0 0 190px; border: 1px solid; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.nb-hood-title { margin: 0 0 8px; font-size: 15px; font-weight: 600; display: flex; align-items: baseline; gap: 10px; }
+.nb-node { flex: 0 0 190px; border: 1px solid; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.nb-node:hover { filter: brightness(0.97); }
+.nb-says { font-size: 12px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .nb-node.ask { border-color: var(--blue); background: var(--blue-bg); }
 .nb-node.do { border-color: var(--purple); background: var(--purple-bg); }
 .nb-node.show { border-color: var(--green); background: var(--green-bg); }
@@ -280,9 +284,7 @@ textarea.nb-pre { width: 100%; min-height: 150px; resize: vertical; border: 0; }
 .nb-wire > div { display: flex; flex-direction: column; align-items: center; gap: 3px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .nb-wire > div::after { content: ""; width: 100%; height: 2px; background: currentColor; opacity: 0.5; }
 .nb-stack { display: flex; flex-direction: column; gap: 12px; justify-content: center; }
-.nb-kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13.5px; }
 .nb-mono { font-family: var(--mono); font-size: 12.5px; }
-.nb-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
 
 /* debug */
 .nb-run-log { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }

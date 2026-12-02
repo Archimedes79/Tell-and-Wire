@@ -15,9 +15,15 @@ export class CallFailed extends Error {
   }
 }
 
+/**
+ * Words of the runtime as the notebook says them: it has no settings of its own, so where they send a person to
+ * ⚙ Settings, the notebook names what it is set up with.
+ */
+export const forNotebook = (words: string): string => words.replace(/⚙ Settings/g, "ai-settings.json or the graph editor's ⚙ Settings");
+
 /** What to tell a person of a failure: the server's own words when it had some, else *fallback*. */
 export function wordsOf(error: unknown, fallback: string): string {
-  return (error instanceof Error && error.message) || fallback;
+  return forNotebook((error instanceof Error && error.message) || fallback);
 }
 
 export async function call<K extends keyof typeof ROUTES & string>(name: K, request?: RequestOf<(typeof ROUTES)[K]>): Promise<ResponseOf<(typeof ROUTES)[K]>> {

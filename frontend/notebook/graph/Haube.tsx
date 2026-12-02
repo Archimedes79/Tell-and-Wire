@@ -1,53 +1,61 @@
-// Under the hood: the same window as the graph it is, left to right -- what is asked, what is done, what is shown -- with
-// what runs between them written on the wires. Nothing here is edited; the cells are where a window changes.
+// Under the hood: what every window of the page does, left to right -- what is asked, what is done, what is shown -- with
+// what runs between them written on the wires. A box opens its cell in the list, which is where a window changes.
 
-import { useMemo } from 'react';
-import { columnsOf, parseTable } from '../../../graph/schedule.ts';
+import { Fragment } from 'react';
 import { resultsOf, taken, type Window, type Windows } from '../../../gui/notebook/windows.ts';
-import { owns } from '../../../gui/windows/owns.ts';
-import { compile, useNotebook } from '../document/store';
+import { useNotebook } from '../document/store';
 
-export default function Haube({ doc, window }: { doc: Windows; window: Window }) {
-  const graph = useNotebook((s) => s.graph);
-  const made = useMemo(() => compile(doc, graph), [doc, graph]);
-  const mine = made.nodes.filter((node) => owns(window.id, node.id, doc.windows.map((one) => one.id)));
-  const ids = new Set(mine.map((node) => node.id));
-  const wires = made.edges.filter((edge) => ids.has(edge.source_node_id) && ids.has(edge.target_node_id));
-  const column = made.schedule ? columnsOf(parseTable(made.schedule)) : new Map<string, number>();
-  const names = window.inputs.map((one) => one.name);
-  const from = window.inputs.filter((one) => one.kind === 'from');
+/** The list under the page, at the cell of *label* in the window *id*. */
+function openCell(id: string, label: string): void {
+  useNotebook.getState().show({ window: id, tab: 'cells', dockOpen: true });
+  const selector = `.nb-dock-body [aria-label="${label.replace(/["\\]/g, '\\$&')}"]`;
+  setTimeout(() => document.querySelector(selector)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }), 60);
+}
 
+export default function Haube({ doc }: { doc: Windows }) {
   return (
     <div className="nb-wide">
-      <p className="nb-lead" style={{ margin: 0 }}>This is the same window as a graph. You need it only when the flow branches or you want to see what runs; the chips of the cells are these wires.</p>
-      <div className="nb-chain" aria-label="The window as a chain">
-        <div className="nb-node ask"><span className="nb-tag">Ask</span><strong>{names.join(', ') || 'nothing'}</strong></div>
+      {doc.windows.map((window) => <Flow key={window.id} doc={doc} window={window} />)}
+    </div>
+  );
+}
+
+function Flow({ doc, window }: { doc: Windows; window: Window }) {
+  const names = window.inputs.map((one) => one.name);
+  const last = window.steps[window.steps.length - 1];
+  const shown = [...new Set(window.outputs.map((out) => out.of ?? (last ? resultsOf(last)[0] : '') ?? ''))];
+  const from = window.inputs
+    .filter((one) => one.kind === 'from')
+    .map((one) => `“${one.from?.output}” of “${doc.windows.find((other) => other.id === one.from?.window)?.title}”`);
+
+  return (
+    <section aria-label={`Flow of ${window.title}`}>
+      <h4 className="nb-hood-title">{window.title}{from.length > 0 && <span className="nb-note">takes {from.join(', ')}</span>}</h4>
+      <div className="nb-chain">
+        <button type="button" className="nb-node ask" onClick={() => openCell(window.id, 'Ask')}>
+          <span className="nb-tag">Ask</span>
+          <strong>{names.join(', ') || 'nothing'}</strong>
+        </button>
         {window.steps.map((step, at) => (
-          <div key={at} style={{ display: 'contents' }}>
+          <Fragment key={at}>
             <div className="nb-wire">{taken(window, at).map((one) => <div key={one.name + (one.part ?? '')}>{one.name}</div>)}</div>
-            <div className="nb-node do"><span className="nb-tag">Do · {step.how === 'ai' ? 'model call' : 'code'}</span><strong>{step.name}</strong></div>
-          </div>
+            <button type="button" className="nb-node do" onClick={() => openCell(window.id, `Do: ${step.name}`)}>
+              <span className="nb-tag">Do · {step.how === 'ai' ? 'model call' : 'code'}</span>
+              <strong>{step.name}</strong>
+              <span className="nb-says">{step.sentence}</span>
+            </button>
+          </Fragment>
         ))}
-        <div className="nb-wire">{[...new Set(window.outputs.map((out) => out.of ?? resultsOf(window.steps[window.steps.length - 1] ?? { name: '', sentence: '', how: 'ai' })[0] ?? ''))].map((name) => <div key={name}>{name}</div>)}</div>
-        <div className="nb-stack">{window.outputs.map((out) => <div className="nb-node show" key={out.name}><span className="nb-tag">Show · {out.kind}</span><strong>{out.name}</strong></div>)}</div>
-      </div>
-      {from.length > 0 && (
-        <div className="nb-card">Takes from other windows: {from.map((one) => <b key={one.name}>“{one.from?.output}” of “{doc.windows.find((other) => other.id === one.from?.window)?.title}”. </b>)}</div>
-      )}
-      <details className="nb-card">
-        <summary style={{ cursor: 'pointer' }}>The graph as it is stored: {mine.length} nodes, {wires.length} wires</summary>
-        <div className="nb-kv" style={{ marginTop: 10 }}>
-          {mine.map((node) => (
-            <div key={node.id} style={{ display: 'contents' }}>
-              <span className="nb-mono">{node.node_type}</span>
-              <span className="nb-mono">{node.id} <span style={{ color: 'var(--muted)' }}>column {column.get(node.id) ?? '?'}</span></span>
-            </div>
+        <div className="nb-wire">{shown.map((name) => <div key={name}>{name}</div>)}</div>
+        <div className="nb-stack">
+          {window.outputs.map((out) => (
+            <button type="button" className="nb-node show" key={out.name} onClick={() => openCell(window.id, `Show: ${out.name}`)}>
+              <span className="nb-tag">Show · {out.kind}</span>
+              <strong>{out.name}</strong>
+            </button>
           ))}
         </div>
-        <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {wires.map((edge) => <span key={edge.id} className="nb-mono">{edge.source_node_id}.{edge.source_port_id} → {edge.target_node_id}.{edge.target_port_id}</span>)}
-        </div>
-      </details>
-    </div>
+      </div>
+    </section>
   );
 }

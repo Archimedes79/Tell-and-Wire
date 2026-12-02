@@ -27,10 +27,13 @@ export default function WindowBox({ window, writing }: { window: Window; writing
   const result = useNotebook((s) => s.results[window.id]);
   const hot = useNotebook((s) => s.hot);
   const titles = useNotebook((s) => s.doc?.windows);
-  const open = useNotebook((s) => s.window === window.id);
+  // The window whose cells the list under the page shows: the one a person is in, else the first.
+  const open = useNotebook((s) => s.dockOpen && s.tab === 'cells' && (s.window ?? s.doc?.windows[0]?.id) === window.id);
   const going = useNotebook((s) => s.going.length > 0);
   const { setValue, show, edit } = useNotebook.getState();
   const numbers = writing && open ? numbering(window) : null;
+  /** Clicking or typing in a window makes it the one the list under the page shows: no button for it. */
+  const enter = (): void => { if (writing && useNotebook.getState().window !== window.id) show({ window: window.id }); };
   const trigger = window.trigger ?? {};
   const failed = result && (result.outcome === 'failed' || result.outcome === 'empty') ? result : undefined;
 
@@ -54,21 +57,12 @@ export default function WindowBox({ window, writing }: { window: Window; writing
   const pointing = (blockId: string) => (numbers ? { onMouseEnter: () => show({ hot: blockId }), onMouseLeave: () => show({ hot: null }) } : {});
 
   return (
-    <section className={`nb-win${open && writing ? ' open' : ''}`} aria-label={window.title} data-window={window.id}>
+    <section className={`nb-win${open && writing ? ' open' : ''}`} aria-label={window.title} data-window={window.id} onPointerDownCapture={enter} onFocusCapture={enter}>
       <div className="nb-win-head">
         {writing
           ? <input className="nb-name nb-win-title" aria-label="Window title" value={window.title} onChange={(event) => edit((doc) => ({ ...doc, windows: doc.windows.map((one) => (one.id === window.id ? { ...one, title: event.target.value } : one)) }), `title-${window.id}`)} />
           : <h3>{window.title}</h3>}
         <span className={`nb-chip ${chipClass(state)}`} role="status">{STATE_WORDS[state]}</span>
-        {writing && (
-          <button className="nb-btn small" aria-pressed={open} onClick={() => {
-              show(open ? { window: null, dockOpen: false } : { window: window.id, tab: 'cells', dockOpen: true });
-              // The dock takes room from the page: the window stays in sight above it.
-              setTimeout(() => document.querySelector(`[data-window="${window.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
-            }} title="Open the cells of this window under the page">
-            {open ? 'Close cells' : 'Cells'}
-          </button>
-        )}
       </div>
 
       {window.inputs.length > 0 && (

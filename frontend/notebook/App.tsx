@@ -1,4 +1,4 @@
-// The notebook: a page to write on and use, and under it the cells of a window, the window as a graph, and the debug window.
+// The notebook: a page to write on and use, and under it the cells of a window, the flow of every window, and the debug window.
 //
 // Served by the notebook's own server (`backend/notebook/main.ts`), on a port of its own. What it opens and saves is a project folder the graph
 // editor opens too; what it runs goes through the same host.

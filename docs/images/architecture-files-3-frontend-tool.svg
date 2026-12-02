@@ -246,7 +246,7 @@
 <text class="d" x="490" y="1063">frontend/notebook/</text>
 <text class="f" x="490" y="1088">App.tsx</text>
 <text class="r" x="498" y="1102.5">The notebook: a page to write on and use, and under it the cells of a window, the</text>
-<text class="r" x="498" y="1117">window as a graph, and the debug window</text>
+<text class="r" x="498" y="1117">flow of every window, and the debug window</text>
 <line class="row" x1="490" x2="902" y1="1123.5" y2="1123.5"/>
 <text class="f" x="490" y="1139.5">Start.tsx</text>
 <text class="r" x="498" y="1154">The first page (A1): one sentence about what the tool should do, and the tool is</text>
@@ -332,11 +332,11 @@
 <text class="r" x="498" y="1504.5">what it made, why one did nothing</text>
 <line class="row" x1="490" x2="902" y1="1511" y2="1511"/>
 <text class="f" x="490" y="1527">Dock.tsx</text>
-<text class="r" x="498" y="1541.5">Under the page: the cells of the open window (the list, A2), the window as a</text>
-<text class="r" x="498" y="1556">graph, and the debug window</text>
+<text class="r" x="498" y="1541.5">Under the page: the cells of a window (the list, A2), what every window does</text>
+<text class="r" x="498" y="1556">(under the hood), and the debug window</text>
 <line class="row" x1="490" x2="902" y1="1562.5" y2="1562.5"/>
 <text class="f" x="490" y="1578.5">Haube.tsx</text>
-<text class="r" x="498" y="1593">Under the hood: the window as the graph it is, left to right, with what runs</text>
+<text class="r" x="498" y="1593">Under the hood: what every window of the page does, left to right, with what runs</text>
 <text class="r" x="498" y="1607.5">between written on the wires.</text>
 </g>
 <g>

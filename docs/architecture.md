@@ -81,7 +81,7 @@ It imports nothing of the editor; the two know each other by a route and a query
 | Box | Folders | Sub-blocks and what they hold |
 |---|---|---|
 | **Page** | `frontend/notebook/gui/` | The page and its windows: the blocks you type in and the three views Write, Markdown and As app (`Page.tsx`), a window with its inputs, its button and its outputs, a table, a text, a chart or a picture (`WindowBox.tsx`). |
-| **Cells** | `frontend/notebook/graph/` | The list of the open window, Ask, Do and Show (`Cells.tsx`), the window as the graph it is (`Haube.tsx`), the debug of every round (`Debug.tsx`), in a dock under the page (`Dock.tsx`). |
+| **Cells** | `frontend/notebook/graph/` | The list of a window, Ask, Do and Show (`Cells.tsx`), what every window does, left to right (`Haube.tsx`), the debug of every round (`Debug.tsx`), in a dock under the page (`Dock.tsx`). |
 | (shell of both) | `frontend/notebook/`, `frontend/notebook/document/`, `frontend/notebook/elements/` | The notebook's page around the two: `document/` the open page -- store, undo, saving, running the windows in order (`runs.ts`), the link to the editor (`links.ts`); `elements/` the boxes a window shows (table, chart, picture, the file browser); the look (`look.ts`, `notebook.css`). Built by `vite.notebook.config.ts`. |
 | **Notebook backend** | `backend/notebook/` | `main.ts` (its start file), `api.ts` and `routes.ts` (open and save a page, hand it to the session), `describe.ts` (windows from a sentence), `files.ts` (a project saved before the page was read from its graph). |
 | (its model) | `gui/notebook/` | Windows and the page as data, neutral so that the browser and Node share them: `windows.ts` (windows, and compiling them to a graph, a schedule and a GUI), `fromGraph.ts` (reading them back from those), `page.ts`, `pageModel.ts`, `edit.ts` (the edits, pure functions), `read.ts`. |
@@ -537,11 +537,11 @@ places (the faces under "Elements"); those are one row each, written as a patter
 |---|---|
 | `frontend/notebook/graph/Cells.tsx` | The cells of a window, as the design of the list (A2) has them: Ask, Do, Show, one white card each, a sentence in each |
 | `frontend/notebook/graph/Debug.tsx` | The debug window: every round the notebook ran, node by node -- what each got, what it made, why one did nothing |
-| `frontend/notebook/graph/Dock.tsx` | Under the page: the cells of the open window (the list, A2), the window as a graph, and the debug window |
-| `frontend/notebook/graph/Haube.tsx` | Under the hood: the window as the graph it is, left to right, with what runs between written on the wires. |
+| `frontend/notebook/graph/Dock.tsx` | Under the page: the cells of a window (the list, A2), what every window does (under the hood), and the debug window |
+| `frontend/notebook/graph/Haube.tsx` | Under the hood: what every window of the page does, left to right, with what runs between written on the wires. |
 | `frontend/notebook/gui/Page.tsx` | The page: written like any page -- headings, text, bullets, gaps -- with windows standing in it to be used |
 | `frontend/notebook/gui/WindowBox.tsx` | A window on the page, to be used: its inputs, a button, and what came out -- at the size its elements give it |
-| `frontend/notebook/App.tsx` | The notebook: a page to write on and use, and under it the cells of a window, the window as a graph, and the debug window |
+| `frontend/notebook/App.tsx` | The notebook: a page to write on and use, and under it the cells of a window, the flow of every window, and the debug window |
 | `frontend/notebook/Start.tsx` | The first page (A1): one sentence about what the tool should do, and the tool is built from it |
 | `frontend/notebook/document/api.ts` | The notebook's own end of the wire: the host's routes called by name, with nothing of the graph editor's client in it |
 | `frontend/notebook/document/links.ts` | The way from the notebook to the editor: a switch to it (`switchTab`), and the project a link names. |

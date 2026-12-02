@@ -14,10 +14,10 @@ its own small download; the graph editor does not know it is there, and the two 
 - The **page** is a document, written like any web page or Markdown file: headings, text, bullets, gaps.
 - A **window** stands in the page: a small box to use, with what goes in, a button, and what comes out. It never grows when a
   result arrives.
-- Under the page is **the list** of the open window (design A2): Ask, Do, Show, one card each, a sentence in each. A step
+- Under the page is **the list** of the window you are in, else of the first (design A2): Ask, Do, Show, one card each, a sentence in each. A step
   takes what its sentence points at with `@Name`; those chips are the wires, and no wire is drawn. A name of several words, or
   with a bracket or a sign in it, is pointed at with underscores (`Bill (EUR)` is `@Bill_EUR`): the chips under a sentence put it in. Beside it
-  **Under the hood** (the window as the graph it is) and **Debug** (every round, node by node).
+  **Under the hood** (what every window does, left to right) and **Debug** (every round, node by node). No button opens any of them for one window: clicking or typing in a window is enough.
 
 ## The screen
 
@@ -29,8 +29,8 @@ its own small download; the graph editor does not know it is there, and the two 
 | Page, **As app** | The page as the people who use the tool see it: nothing to write in, only the windows to use. |
 | Windows | Inputs (text, number, choice, file, folder), a button or a change of an input as the trigger, outputs (text, list, table, chart, image) at the height of their rows, or a chat: one box in which the person types and the answer of the last step is shown, with the conversation kept for the next message (a step takes `@Chat.message` and `@Chat.history`). A window that has not come to anything says why in the place of its first output, even where an older answer still stands in the box (the other old answers are shown dimmed). A column of numbers in a table stands to the right with the same decimals all down it. Running one runs the ones it takes from first when they are not current. |
 | Dock | **List**, **Under the hood** and **Debug** under the page, as tall as it is pulled. On a narrow screen (up to 720 px) it opens as the whole screen, with a button back to the page. |
-| **List** | The cards of the open window. Ask: what is asked, a field for each input (kind, width, rows, where it starts), what starts the window. Do: the sentence, `takes` and `gives`, done by a model or by code (seeded to run as it is), the prompt or the code. Show: kind, which result, size and width, and the result as it stands. A field for the model: "Say what should change". Pointing at an element of the window lights its card and the other way round. |
-| **Under the hood** | Ask → Do → Show as boxes with the names on the wires, and the stored graph. |
+| **List** | The cards of the window you are in, else of the first. Ask: what is asked, a field for each input (kind, width, rows, where it starts), what starts the window. Do: the sentence, `takes` and `gives`, done by a model or by code (seeded to run as it is), the prompt or the code. Show: kind, which result, size and width, and the result as it stands. A field for the model: "Say what should change". Pointing at an element of the window lights its card and the other way round. |
+| **Under the hood** | Every window of the page, Ask → Do → Show as boxes with each step's sentence and the names on the wires. A box opens its cell in the list. The graph itself is in the graph editor (**Open in editor**). |
 | **Debug** | Each round: who ran, what each node got and made, why one did nothing. Stop, and forget what the windows made. |
 
 ## What is new, and where it lives

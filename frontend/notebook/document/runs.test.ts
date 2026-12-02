@@ -103,6 +103,10 @@ describe('running windows', () => {
     expect(useNotebook.getState().results.first).toMatchObject({ outcome: 'failed', message: 'Could not reach the model.' });
     // The one behind it was to run and did not: it says so, and why.
     expect(useNotebook.getState().results.second).toMatchObject({ outcome: 'empty', message: expect.stringMatching(/^Not run: .* did not come to anything.$/) });
+    // The notebook has no ⚙ Settings: a failure that sends a person there names what the notebook is set up with.
+    nodesOf = (event) => [ok(event), { node_id: `${event}_result`, status: 'error', inputs: {}, outputs: {}, error: 'No key: paste one in ⚙ Settings.' }];
+    await runWindow('first');
+    expect(useNotebook.getState().results.first.message).toBe("No key: paste one in ai-settings.json or the graph editor's ⚙ Settings.");
   });
 
   it('says so when the host could not be reached at all', async () => {
