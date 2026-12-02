@@ -16,14 +16,14 @@ import {
   aiSetting, configuredSettings, LOCAL_PROVIDERS, parseSettingsFile, probeLocal, readSettingsFile, settingsPath, type SettingsFile,
 } from '../../deployment/runtime/ai/settings.ts';
 import { Refusal } from '../../deployment/host/http.ts';
-import { CREDENTIALS, DEFAULT_SETTINGS, ENDPOINT_ENV, needsKey } from '../../deployment/runtime/ai/providers.ts';
+import { CREDENTIALS, DEFAULT_SETTINGS, needsKey } from '../../deployment/runtime/ai/providers.ts';
 import type { ProviderStatus, SettingsPatch, SettingsStatus, Target } from '../host/api.ts';
 import { messageOf } from '../../../graph/errors.ts';
 
 type Env = Record<string, string | undefined>;
 
-/** The providers whose base URL a person may point somewhere else: the ones the environment can point, too. */
-const ENDPOINT_PROVIDERS = Object.keys(ENDPOINT_ENV);
+/** The providers whose address the dialog shows and saves: each one with a usual address to start from. */
+const ENDPOINT_PROVIDERS = Object.keys(DEFAULT_SETTINGS.endpoints);
 
 /** The variables that are the two AI settings on a machine without the dialog: the nodes' and the writing one. */
 const AI_ENV = ['TW_AI_PROVIDER', 'TW_AI_MODEL'];
@@ -34,7 +34,8 @@ export function status(cwd = process.cwd(), env: Env = process.env): SettingsSta
   const path = settingsPath(cwd, env);
   const file = readSettingsFile(path);
   const endpoints: Record<string, string> = {};
-  for (const provider of ENDPOINT_PROVIDERS) endpoints[provider] = file.endpoints?.[provider] ?? '';
+  // Each provider's address as a run would use it: the one saved, else its own. Shown, so that it can be changed.
+  for (const provider of ENDPOINT_PROVIDERS) endpoints[provider] = file.endpoints?.[provider] || DEFAULT_SETTINGS.endpoints[provider] || '';
   const credentials: Record<string, { configured: boolean; source: string }> = {};
   for (const [provider, { key, env: variable }] of Object.entries(CREDENTIALS)) {
     const fromEnv = Boolean(env[variable]?.trim());
@@ -110,9 +111,9 @@ export async function save(patch: SettingsPatch, cwd = process.cwd(), env: Env =
 
     for (const [provider, value] of Object.entries(patch.endpoints ?? {})) {
       if (!ENDPOINT_PROVIDERS.includes(provider)) continue;
-      // Left blank, the provider's own address stands: a blank one is not written.
+      // Left blank, or as the provider's own address is, nothing is written: the file keeps only an address that differs from it.
       const url = String(value ?? '').trim();
-      if (url) endpoints[provider] = url;
+      if (url && url !== DEFAULT_SETTINGS.endpoints[provider]) endpoints[provider] = url;
       else delete endpoints[provider];
     }
     for (const [provider, value] of Object.entries(patch.api_keys ?? {})) {

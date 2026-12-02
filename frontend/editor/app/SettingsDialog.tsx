@@ -201,19 +201,17 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
   /** What provider *id* needs to be asked at all, under the choice of it: where its server is, and its key. */
   const connection = (id: string | undefined) => {
     if (!saved || !id) return null;
-    // A cloud service is asked at its usual address and needs its key only: under a hint that names the page a key is made on, an
-    // address field is where that page's address gets pasted -- and every answer is then a web page. Its address is shown here
-    // only where one was entered, to be taken out again; "All keys and server addresses" has it for who needs a proxy.
+    // A cloud service is asked at its usual address, which is shown as the value to change. The hint below says what that address is,
+    // and that it is not the website a key is made on: a web page pasted there answers every call with a page.
     const elsewhere = NETWORK_MODELS.has(id);
-    const entered = !elsewhere && !!(saved.endpoints[id] || endpoints[id]);
-    const rows = (elsewhere ? [addressRow(id), keyRow(id)] : [keyRow(id), entered ? addressRow(id) : null]).filter(Boolean);
+    const rows = (elsewhere ? [addressRow(id), keyRow(id)] : [keyRow(id), addressRow(id)]).filter(Boolean);
     if (!rows.length) return null;
     return (
       <div className="mt-3 space-y-2">
         {rows}
-        {entered && (
+        {!elsewhere && (
           <p className="text-xs" style={{ color: DIM }}>
-            Leave the address empty unless you go through a proxy: it is the API&apos;s address (<code>{DEFAULT_ENDPOINTS[id]}</code>), not the website a key is made on.
+            Leave the address as it is unless you go through a proxy: it is the API&apos;s address (<code>{DEFAULT_ENDPOINTS[id]}</code>), not the website a key is made on.
           </p>
         )}
         {NETWORK_MODELS.has(id) && id in saved.endpoints && (

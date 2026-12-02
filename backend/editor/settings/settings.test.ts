@@ -32,6 +32,8 @@ describe('settings', () => {
     const seen = status('/nowhere', { ...env, ANTHROPIC_API_KEY: 'from-env-secret' });
     expect(seen.settings_file).toBe(file);
     expect(seen.endpoints.lmstudio).toBe('http://box:1234/v1');
+    // A provider with no address of its own is shown with its usual one, to be changed.
+    expect(seen.endpoints.google).toBe('https://generativelanguage.googleapis.com/v1beta/openai');
     expect(seen.credentials.openai).toEqual({ configured: true, source: 'settings file' });
     expect(seen.credentials.anthropic).toEqual({ configured: true, source: 'environment' });
     expect(seen.credentials.google).toEqual({ configured: false, source: '' });
@@ -43,6 +45,9 @@ describe('settings', () => {
     const { file, env } = await own({ api_keys: { openai: 'keep-me', google: 'drop-me' }, endpoints: { ollama: 'http://old:11434' }, mcp_servers: { fs: { command: 'x' } } });
     await save({ api_keys: { anthropic: 'new', openai: '' }, clear_keys: ['google'], endpoints: { lmstudio: 'http://box:1234/v1' } }, '/nowhere', env);
     expect(readSettingsFile(file).api_keys).toEqual({ openai: 'keep-me', anthropic: 'new' });
+    expect(JSON.parse(await readFile(file, 'utf8')).endpoints).toEqual({ ollama: 'http://old:11434', lmstudio: 'http://box:1234/v1' });
+    // The usual address, saved as it is shown, is not written: the file keeps only one that differs.
+    await save({ endpoints: { google: 'https://generativelanguage.googleapis.com/v1beta/openai', lmstudio: 'http://box:1234/v1' } }, '/nowhere', env);
     expect(JSON.parse(await readFile(file, 'utf8')).endpoints).toEqual({ ollama: 'http://old:11434', lmstudio: 'http://box:1234/v1' });
 
     const seen = await save({ ai: { provider: 'openai', model: 'gpt-5' } }, '/nowhere', env);
