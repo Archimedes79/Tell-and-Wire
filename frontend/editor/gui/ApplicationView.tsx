@@ -143,17 +143,28 @@ export default function ApplicationView({ onShowNode }: { onShowNode: (nodeId: s
           </>
         )}
       />
-      <div className="px-8 py-1.5 flex items-center gap-3" style={{ borderBottom: `1px solid ${LINE}` }}>
-        <span className="text-xs" style={{ color: MUTED }}>
+      {/* One row of one height, whatever is said in it: where the chain gave out is said here, in place of what the row says
+          while all is well -- a row of its own, put in above the GUI when a run stopped, moved the whole GUI down. */}
+      <div className="px-8 py-1.5 flex items-center gap-3" style={{ borderBottom: `1px solid ${LINE}`, minHeight: 38 }}>
+        <span className="text-xs shrink-0" style={{ color: MUTED }}>
           Running
         </span>
-        <span className="text-xs" style={{ color: DIMMER }}>
-          {starts
-            ? 'As whoever gets it will use it: the graph runs when you use the GUI. ■ Stop ends it.'
-            : called
-              ? 'As whoever gets it will use it: it runs when it is called -- here, as a script would call it. ■ Stop ends it.'
-              : 'As whoever gets it will use it: what starts the graph starts it, and the GUI shows what it makes. ■ Stop ends it.'}
-        </span>
+        {explained?.stopped ? (
+          <>
+            <span className="text-xs min-w-0 truncate" style={{ color: DANGER_TEXT }} title={explained.stopped.why}>
+              ⚠ The run stopped at “{nameOf(explained.stopped.node)}”: {explained.stopped.why}
+            </span>
+            <Button size="sm" className="shrink-0" onClick={() => onShowNode(explained.stopped!.node)}>Show it</Button>
+          </>
+        ) : (
+          <span className="text-xs min-w-0 truncate" style={{ color: DIMMER }}>
+            {starts
+              ? 'As whoever gets it will use it: the graph runs when you use the GUI. ■ Stop ends it.'
+              : called
+                ? 'As whoever gets it will use it: it runs when it is called -- here, as a script would call it. ■ Stop ends it.'
+                : 'As whoever gets it will use it: what starts the graph starts it, and the GUI shows what it makes. ■ Stop ends it.'}
+          </span>
+        )}
         {explained && (
           <span className="text-xs ml-auto truncate" style={{ color: MUTED }}
             title={explained.why.length ? explained.why.join('\n') : 'Every node it touched ran.'}>
@@ -170,14 +181,6 @@ export default function ApplicationView({ onShowNode }: { onShowNode: (nodeId: s
           <span className="text-xs shrink-0" style={{ color: DIMMER }}>{keeping.said}</span>
         )}
       </div>
-
-      {/* Where the chain gave out, said where it is seen -- not only on hover -- with the way to the node. */}
-      {explained?.stopped && (
-        <div className="px-8 py-1.5 flex items-center gap-3 text-xs" style={{ borderBottom: `1px solid ${LINE}`, color: DANGER_TEXT }}>
-          <span className="min-w-0">⚠ The run stopped at “{nameOf(explained.stopped.node)}”: {explained.stopped.why}</span>
-          <Button size="sm" className="shrink-0" onClick={() => onShowNode(explained.stopped!.node)}>Show it</Button>
-        </div>
-      )}
 
       <KeptFold kept={view?.kept} nameOf={nameOf} busy={busy} onStartOver={() => { void startOver(); }} />
 

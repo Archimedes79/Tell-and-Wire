@@ -192,7 +192,7 @@ function Opened({ node, panel, onClose, onOpenGui }: {
       ports: side ? { kind: part as 'input' | 'output', names: portIdsOf(node, part as 'input' | 'output'), ...(strayDefinition(node, part as 'input' | 'output') ? { stray: { file } } : {}) } : undefined,
       actions: [...first, { id: 'file', label: 'File', title: `${file}: read it and edit it here`, written: isWritten(node, part) }],
       add: side && ownPorts && builder.portEditing[side] === 'edit'
-        ? { title: `Add ${side === 'inputs' ? 'an input' : 'an output'}`, onClick: () => addPort(side) }
+        ? { title: `Add ${side === 'inputs' ? 'an input' : 'an output'}: it is named, typed and removed in the node's settings, which open`, onClick: () => addPort(side) }
         : undefined,
     };
   });

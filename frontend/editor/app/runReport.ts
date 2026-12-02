@@ -50,6 +50,7 @@ const VALUE_LIMIT = 240;
  * a "403" -- which a mistake in the code that names them must not be taken for.
  */
 const KNOWN: { when: RegExp; plain: string }[] = [
+  { when: /answered with something other than the AI's JSON/i, plain: 'The address of the AI in ⚙ Settings is a website\'s, not its API\'s. Clear the address there to use the usual one.' },
   { when: /not running at|could not reach|cannot connect|connection refused|ECONNREFUSED|fetch failed|ENOTFOUND|EHOSTUNREACH/i, plain: 'The AI could not be reached. Is its server running, and is the address in ⚙ Settings right?' },
   { when: /is not valid JSON|JSON at position|unexpected (token|end).*JSON|JSON.*unexpected (token|end)|not (in )?JSON/i, plain: 'The answer was not in the form the next step expects (JSON). Open the node and press ✨ Fix, or ask for plain text.' },
   { when: /is not defined|is not a function|cannot read prop|unexpected token|syntax ?error|reference ?error|type ?error/i, plain: 'The code of this node has a mistake. Open the node and press ▶ Try, or ✨ Fix.' },

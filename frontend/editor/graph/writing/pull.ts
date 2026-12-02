@@ -140,6 +140,23 @@ function writtenTo(node: GraphNode, port: string, nodes: GraphNode[], edges: Wir
   return undefined;
 }
 
+/**
+ * The wired inputs of *node* a run brought nothing for, whose example is therefore the one the node before it states in its
+ * output.js and not what really arrives: said with the pull, so that an example is not taken for proof that the node before
+ * it works. Not what a memory holds -- that is what it holds -- and not a file's text.
+ */
+export function onlyStated(node: GraphNode, ports: PulledPort[], nodes: GraphNode[], edges: Wire[], arrived: Pick<Arrived, 'inputs'>): string[] {
+  const reads = new Set(filePorts(node, registry));
+  const fromNode = (port: string) => {
+    const wire = edges.find((edge) => edge.target === node.id && edge.targetHandle === port);
+    const source = wire && nodes.find((candidate) => candidate.id === wire.source);
+    return !!source && !registry.node(source.node_type)?.isMemory;
+  };
+  return ports
+    .filter((port) => port.example !== undefined && !reads.has(port.id) && (arrived.inputs[port.id] === undefined || arrived.inputs[port.id] === null) && fromNode(port.id))
+    .map((port) => port.id);
+}
+
 /** Nothing was run: what a pull has where only what the nodes before say they hand on is read. */
 const NOT_RUN: Arrived = { inputs: {}, texts: {}, unread: [], error: null };
 

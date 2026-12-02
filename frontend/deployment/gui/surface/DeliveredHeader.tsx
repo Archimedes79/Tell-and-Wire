@@ -38,6 +38,7 @@ export default function DeliveredHeader({ name, description, round, tools, note 
   note?: ReactNode;
 }) {
   const status = roundStatus(round);
+  const going = !!round && !round.done;
   return (
     <header
       className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 shrink-0"
@@ -55,14 +56,21 @@ export default function DeliveredHeader({ name, description, round, tools, note 
 
       {tools}
       {note}
-      {status.label && (
-        <span className="text-xs font-medium whitespace-nowrap" style={{ color: status.failed ? DANGER_TEXT : MUTED }}>
-          {status.label}
-        </span>
-      )}
-      {round && !round.done && (
-        <Button size="sm" className="shrink-0" onClick={() => { void stopRound(); }} title="Stop the run">■ Stop</Button>
-      )}
+      {/* Room kept for how a run goes and for its Stop, whether one goes or not: taken only while it does, the name and the
+          description were pushed onto two lines for as long as a run went, and the whole GUI under them moved down and back. */}
+      <span className="text-xs font-medium whitespace-nowrap text-right" style={{ color: status.failed ? DANGER_TEXT : MUTED, minWidth: '8.5em' }} role="status">
+        {status.label}
+      </span>
+      <Button
+        size="sm"
+        className={`shrink-0${going ? '' : ' invisible'}`}
+        onClick={() => { void stopRound(); }}
+        title="Stop the run"
+        disabled={!going}
+        aria-hidden={!going}
+      >
+        ■ Stop
+      </Button>
     </header>
   );
 }

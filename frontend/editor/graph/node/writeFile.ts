@@ -17,7 +17,7 @@ import {
   type Refine, type Write,
 } from '../writing/generation';
 import { inputFilesOf } from '../writing/exampleFile';
-import { arrivedAt, modelsBefore, pullGap, pullable, pullableOutput, pulledOutputs, pulledPorts, statedPorts, type Arrived } from '../writing/pull';
+import { arrivedAt, modelsBefore, onlyStated, pullGap, pullable, pullableOutput, pulledOutputs, pulledPorts, statedPorts, type Arrived } from '../writing/pull';
 import { inputFile, outputFile } from '../../../../graph/editor/pull.ts';
 import type { NodePanel } from './nodePanel';
 
@@ -82,9 +82,16 @@ export async function pullInput(nodeId: string, target: Target): Promise<boolean
     apply: (arrived) => change(target, (now) => ({ ...now, config: { ...now.config, input_definition: inputFile(portsOf(now, arrived)) } })),
     success: (arrived) => {
       const now = target.node() ?? start;
-      const gap = pullGap(now, portsOf(now, arrived), around(target).edges, arrived);
+      const { nodes, edges } = around(target);
+      const ports = portsOf(now, arrived);
+      const gap = pullGap(now, ports, edges, arrived);
       complete = !gap;
-      return gap ? `⚠️ input.js pulled, but ${gap}` : '✅ input.js pulled: its definition from the nodes before it, its example from running them.';
+      if (gap) return `⚠️ input.js pulled, but ${gap}`;
+      // An example that did not come of a run is said to be one: it is no sign that the node before it works.
+      const stated = onlyStated(now, ports, nodes, edges, arrived).map((id) => `"${id}"`);
+      return stated.length
+        ? `⚠️ input.js pulled, but a run brought nothing for ${stated.join(', ')}: the example there is the one the node before it states in its output.js, not what it made. If that node should have run, open it and press ▶ Try, then pull again.`
+        : '✅ input.js pulled: its definition from the nodes before it, its example from running them.';
     },
     failure: 'Pulling input.js failed',
   });
