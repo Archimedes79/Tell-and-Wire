@@ -207,10 +207,25 @@ export function textOutput(text: string): string | undefined {
   return key !== undefined && !more.length && typeof read.example[key] === 'string' ? key : undefined;
 }
 
-/** The shape of what one call returns, as an output definition's example has it; none when it cannot be read. */
+/**
+ * The shape of what one call returns, as an output definition's example has it; none when it cannot be read. A property
+ * the text marks as optional -- `@property {number} [value]` -- may be left out, though the example has it.
+ */
 export function definitionShape(text: string): Schema | undefined {
   const read = definitionExample(text);
-  return 'example' in read ? inferSchema(read.example) : undefined;
+  if (!('example' in read)) return undefined;
+  const optional = new Set([...text.matchAll(/@property\s*\{.*?\}\s*\[\s*([\w$]+)/g)].map((found) => found[1]));
+  return optional.size ? without(inferSchema(read.example), optional) : inferSchema(read.example);
+}
+
+/** *schema* with nothing of *optional* required of it, however deep. */
+function without(schema: Schema, optional: ReadonlySet<string>): Schema {
+  return {
+    ...schema,
+    ...(schema.required ? { required: schema.required.filter((key) => !optional.has(key)) } : {}),
+    ...(schema.items ? { items: without(schema.items, optional) } : {}),
+    ...(schema.properties ? { properties: Object.fromEntries(Object.entries(schema.properties).map(([key, one]) => [key, without(one, optional)])) } : {}),
+  };
 }
 
 /**
