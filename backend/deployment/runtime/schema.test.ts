@@ -70,5 +70,12 @@ describe('a run held to its output.js', () => {
     expect(fits.node_results[0].messages).toBeUndefined();
     const none = await executeGraph(graphWith(undefined), { runtime: runtime({ total: 'anything' }), registry });
     expect(none.node_results[0].messages).toBeUndefined();
+    // What output.js marks as optional may be left out, though its example has it.
+    const optional = [
+      '/**', ' * @typedef {Object} Flag', ' * @property {string} name', ' * @property {number} [value]', ' */',
+      'module.exports = { "total": [{ "name": "a", "value": 1 }] };',
+    ].join('\n');
+    const without = await executeGraph(graphWith(optional), { runtime: runtime({ total: [{ name: 'b' }] }), registry });
+    expect(without.node_results[0].messages).toBeUndefined();
   });
 });
