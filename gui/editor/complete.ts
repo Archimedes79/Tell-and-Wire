@@ -42,11 +42,11 @@ const words = (id: string): string => {
  *   it, where that block can (with several, a button is the person's to add).
  * Points are made unwired and beside the graph; wiring them is the graph's author's.
  */
-export function completeGui(graph: Graph, registry: Kinds): void {
+export function completeGui(graph: Graph, registry: Kinds, kept: ReadonlySet<string> = new Set()): void {
   mendPortNames(graph);
   wireNamedOutputs(graph);
   wireFieldInputs(graph, registry);
-  readFilesOfPathInputs(graph, registry);
+  readFilesOfPathInputs(graph, registry, kept);
   for (const stored of guiBlocks(graph)) {
     const widget = parseWidget(stored);
     const element = widgetElement(widget.kind);
@@ -161,9 +161,14 @@ function wireNamedOutputs(graph: Graph): void {
  * themselves, and a model asked to take supplier and amount out of "invoices/a_mueller.txt" answers with what it makes up --
  * a table that looks right and is not. A model that builds a graph names the field and forgets the type, or names a part
  * the block does not send ("folder.content", "folder.files"): a folder sends its list of paths, whole, under its id.
+ *
+ * Only where nobody has said otherwise: not on a node a change left as it was (*kept*) -- unticking "Read the file at this
+ * path" is a choice, and a change of the tool's name must not take it back --, not on an input declared a list, which is
+ * handed the paths, and not for a block set to send the one file's path rather than what is in it.
  */
-function readFilesOfPathInputs(graph: Graph, registry: Kinds): void {
+function readFilesOfPathInputs(graph: Graph, registry: Kinds, kept: ReadonlySet<string>): void {
   for (const node of graph.nodes) {
+    if (kept.has(node.id)) continue;
     for (const port of node.inputs) {
       if (!port.field) continue;
       const from = graph.edges.find((edge) => edge.target_node_id === node.id && edge.target_port_id === port.id)?.source_node_id;
@@ -176,13 +181,13 @@ function readFilesOfPathInputs(graph: Graph, registry: Kinds): void {
       if (!sent) continue;
       // A part it has none of: what it sends is a path, a text, a number -- not an object to take a key of.
       if (inside.length && !sent.keys && ['file_path', 'text', 'number', 'boolean'].includes(sent.type)) port.field = id;
-      if (port.field.includes('.') || sent.type !== 'file_path') continue;
+      if (port.field.includes('.') || sent.type !== 'file_path' || !sent.list || port.data_type === 'list') continue;
       port.data_type = 'file_path';
       // The files of a folder are items: each is read and handled on its own, and what the node hands on is the list of the
       // answers -- unless something else is already the list it runs over. A model that is told "every invoice" leaves the
       // setting at whole: the first file is handled, and the rest are not.
       const runsOver = node.inputs.some((other) => other !== port && other.multi);
-      if (sent.list && registry.node(node.node_type)?.fansOut && !runsOver) {
+      if (registry.node(node.node_type)?.fansOut && !runsOver) {
         port.multi = true;
         (node.config as Record<string, unknown>).batch_mode = 'per_item';
         for (const out of node.outputs) if (out.id !== ERROR_PORT) out.multi = true;

@@ -20,6 +20,10 @@ describe('the parameters of a start point', () => {
       { name: 'odd', type: 'text' },
     ]);
     expect(paramsOf({ config: { started_by: 'gui', params: declared } } as never)).toEqual([]);
+    // A default written in a graph file as the number or the true it stands for is the same default.
+    expect(paramsOf(call([{ name: 'words', type: 'number', default: 20 }, { name: 'loud', type: 'flag', default: true }])).map((one) => one.default)).toEqual(['20', 'true']);
+    // Said another way than by its flag (--value), a required one is not missing.
+    expect(valuesFromFlags([{ name: 'text', type: 'text', required: true }], {}, new Set(['text']))).toEqual({});
     expect(paramsOf(call('not a list'))).toEqual([]);
   });
 

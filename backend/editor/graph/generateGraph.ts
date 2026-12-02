@@ -88,6 +88,12 @@ function keptNode(was: GraphNode | undefined, given: unknown, entry: string): un
   return node;
 }
 
+/** The nodes of *designed* a change of *current* left as they were: what they say and hold is the same. */
+export function untouched(current: Graph | undefined, designed: Graph): Set<string> {
+  const before = new Map((current?.nodes ?? []).map((node) => [node.id, said(node)]));
+  return new Set(designed.nodes.filter((node) => before.get(node.id) === said(node)).map((node) => node.id));
+}
+
 /**
  * Ask for a whole Graph DSL document: one designed from *description* -- or,
  * given the graph there is (*current*), that graph changed as *description*
@@ -135,12 +141,14 @@ export async function generateGraph(
  * A tool that is handed over with a file nobody can read starts with a problem no one who only says what the nodes do can
  * mend; left empty, the file is the stub ✨ writes in place of (Auto generate, or the file's own chat).
  */
-export function withoutUnreadableDefinitions(graph: Graph): string[] {
+export function withoutUnreadableDefinitions(graph: Graph, current?: Graph): string[] {
   const said: string[] = [];
+  const before = new Map((current?.nodes ?? []).map((node) => [node.id, node.config as Record<string, unknown>]));
   for (const node of graph.nodes) {
     for (const [key, file] of [['input_definition', 'input.js'], ['output_definition', 'output.js']] as const) {
       const text = String((node.config as Record<string, unknown>)[key] ?? '');
-      if (!text.trim() || !('problem' in definitionExample(text))) continue;
+      // What a person wrote, and the change did not touch, is theirs: a comment in its example is no reason to delete it.
+      if (!text.trim() || !('problem' in definitionExample(text)) || before.get(node.id)?.[key] === text) continue;
       delete (node.config as Record<string, unknown>)[key];
       said.push(`${file} of "${node.label || node.id}" could not be read and was left empty: Auto generate writes it.`);
     }
