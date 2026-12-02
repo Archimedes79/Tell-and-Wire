@@ -4,7 +4,7 @@
 // first the ones before it that are not current, one round each, and stops where one does not come to anything. This is the
 // notebook's own runner: it starts rounds by the host's routes and waits for each by asking after it, nothing more.
 
-import { call, forNotebook, wordsOf } from './api';
+import { call, wordsOf } from './api';
 import { compile, sameWindows as sameAnswers, useNotebook, type NodeState, type Outcome, type WindowResult } from './store';
 import { NO_CHAT, chatsOf, inBlock, outEnd, sentBy, startValue, starterOf } from './values';
 import { afterRun, runOrder, type Window } from '../../../gui/notebook/windows.ts';
@@ -53,7 +53,7 @@ function outcomeOf(round: RoundSnapshot, id: string, ids: readonly string[]): { 
   const nodes = (round.result?.node_results ?? []).filter((node) => owns(id, node.node_id, ids));
   const failed = nodes.find((node) => node.status === 'error');
   if (round.error || round.result?.status === 'error' || failed) {
-    return { outcome: 'failed', message: forNotebook(round.error || round.result?.error || failed?.error || 'It failed.') };
+    return { outcome: 'failed', message: round.error || round.result?.error || failed?.error || 'It failed.' };
   }
   // A node with nothing to do: an input left empty is a window that did nothing, and the one after it would only be handed that.
   const idle = nodes.find((node) => node.status === 'skipped' && !node.held);
@@ -64,7 +64,7 @@ function outcomeOf(round: RoundSnapshot, id: string, ids: readonly string[]): { 
 }
 
 const nodesOf = (round: RoundSnapshot): Record<string, NodeState> => Object.fromEntries((round.result?.node_results ?? []).map((node) => [node.node_id, {
-  status: node.status, message: forNotebook(node.error || node.messages?.[0] || ''), inputs: node.inputs, outputs: node.outputs, held: !!node.held, reused: !!node.reused,
+  status: node.status, message: node.error || node.messages?.[0] || '', inputs: node.inputs, outputs: node.outputs, held: !!node.held, reused: !!node.reused,
 }]));
 
 /** One window, as a round: started with what its inputs hold, waited for, and what it made written down. Whether it came to something. */

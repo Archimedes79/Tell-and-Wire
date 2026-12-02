@@ -439,7 +439,8 @@ home folder.
 ## 12. The notebook
 
 The notebook is started by its own file, `start-notebook.cmd` (`.ps1`, `.sh`), and opens a page of its own, beside the editor or without it: a document you write -- headings, text, bullets, gaps, as in
-any editor of pages -- with windows standing in it to be used. Type what the tool should do and press **Build the tool**, or
+any editor of pages -- with windows standing in it to be used. Set the AI up once with **⚙ Settings** (top bar): a provider, a
+model, and its key or its server's address. Type what the tool should do and press **Build the tool**, or
 start with an empty page. **Write**, **Markdown** (the page as text) and **As app** (the page as its users see it) are in the
 bar on top. Under the page, **List** shows what the window you are in asks (Ask), does (Do) and shows (Show), a card each, a
 sentence in each; in a sentence `@Name` takes an input or an earlier result, and a click on its chip writes it. **Under the

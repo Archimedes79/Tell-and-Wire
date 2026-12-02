@@ -201,8 +201,8 @@ node backend/cli/main.ts --mcp --mcp-root ./tools             # an MCP server on
 
 **Auto generate** asks a model to write a node's files, and an AI node asks one each time it runs.
 
-Open **⚙ Settings**, fill in what you need, press **Save** (the notebook has no settings dialog of its own: it reads
-the same `ai-settings.json` and variables, so set it up once, here, or by editing the file):
+Open **⚙ Settings**, fill in what you need, press **Save**. Both products have it and share what it saves; the notebook's
+has one AI and its key and address. In the graph editor:
 
 - **AI that runs the nodes** and **AI that writes**: a provider and a model each. The first
   serves every AI node that does not name its own model, a code node's `node.llm`, ▶ Try and

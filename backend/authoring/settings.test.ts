@@ -3,7 +3,7 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { providerStatus, save, status } from './settings.ts';
-import { aiSetting, readSettingsFile } from '../../deployment/runtime/ai/settings.ts';
+import { aiSetting, readSettingsFile } from '../deployment/runtime/ai/settings.ts';
 
 /**
  * The settings dialog's contract: what it may see, and what a save may change.

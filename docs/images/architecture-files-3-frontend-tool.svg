@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1392" viewBox="0 0 1392 1723" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="1392" viewBox="0 0 1392 1732" role="img">
 <title>The pages: frontend/ (a delivered tool, the notebook, the build)</title>
-<desc>deployment/ is what a delivered tool's browser loads and is also the kit the editor and notebook build on. 81 rows: each file with what it does.</desc>
+<desc>deployment/ is what a delivered tool's browser loads and is also the kit the editor and notebook build on. 82 rows: each file with what it does.</desc>
 <style>svg{font-family:Segoe UI,Helvetica,Arial,sans-serif}.bg{fill:#ffffff}.h{font-size:19px;font-weight:600;fill:#1f1e1d}.n{font-size:12.5px;fill:#5f5e5a}.d{font-size:13px;font-weight:600;fill:#085041}.f{font-family:Consolas,Menlo,monospace;font-size:11.5px;font-weight:600;fill:#1f1e1d}.r{font-size:11px;fill:#5f5e5a}.box{fill:#E1F5EE;stroke:#0F6E56;stroke-width:.6}.row{stroke:#0F6E56;stroke-opacity:.25}@media (prefers-color-scheme:dark){.bg{fill:#1c1c1a}.h,.f{fill:#e8e6dc}.n,.r{fill:#b4b2a9}.d{fill:#9FE1CB}.box{fill:#262624;stroke:#5DCAA5}.row{stroke:#5DCAA5}}</style>
-<rect class="bg" width="1392" height="1723"/>
+<rect class="bg" width="1392" height="1732"/>
 <text class="h" x="20" y="34">The pages: frontend/ (a delivered tool, the notebook, the build)</text>
-<text class="n" x="20" y="54">deployment/ is what a delivered tool's browser loads and is also the kit the editor and notebook build on. (81 rows)</text>
+<text class="n" x="20" y="54">deployment/ is what a delivered tool's browser loads and is also the kit the editor and notebook build on. (82 rows)</text>
 <g>
 <rect class="box" x="20" y="78" width="440" height="379.5" rx="9"/>
 <text class="d" x="34" y="100">frontend/</text>
@@ -293,7 +293,7 @@
 <text class="r" x="42" y="1435.5">share</text>
 </g>
 <g>
-<rect class="box" x="932" y="1303.5" width="440" height="357" rx="9"/>
+<rect class="box" x="932" y="1303.5" width="440" height="408.5" rx="9"/>
 <text class="d" x="946" y="1325.5">frontend/notebook/elements/</text>
 <text class="f" x="946" y="1350.5">Boundary.tsx</text>
 <text class="r" x="954" y="1365">A box that shows what a step made and cannot be taken down by it.</text>
@@ -309,16 +309,20 @@
 <text class="r" x="954" y="1490.5">What the model sent back when its answer could not be made into windows, beside</text>
 <text class="r" x="954" y="1505">the error.</text>
 <line class="row" x1="946" x2="1358" y1="1511.5" y2="1511.5"/>
-<text class="f" x="946" y="1527.5">Widgets.tsx</text>
-<text class="r" x="954" y="1542">What a window is made of, drawn the notebook's own way: boxes to put something in</text>
-<text class="r" x="954" y="1556.5">and boxes to show what came out</text>
+<text class="f" x="946" y="1527.5">Settings.tsx</text>
+<text class="r" x="954" y="1542">⚙ Settings of the notebook: which AI is asked, and what it takes to ask it -- its</text>
+<text class="r" x="954" y="1556.5">key, its address</text>
 <line class="row" x1="946" x2="1358" y1="1563" y2="1563"/>
-<text class="f" x="946" y="1579">figures.ts</text>
-<text class="r" x="954" y="1593.5">How the notebook sets the cells of a table: figures to the right, equal decimals,</text>
-<text class="r" x="954" y="1608">thousands told.</text>
+<text class="f" x="946" y="1579">Widgets.tsx</text>
+<text class="r" x="954" y="1593.5">What a window is made of, drawn the notebook's own way: boxes to put something in</text>
+<text class="r" x="954" y="1608">and boxes to show what came out</text>
 <line class="row" x1="946" x2="1358" y1="1614.5" y2="1614.5"/>
-<text class="f" x="946" y="1630.5">inline.tsx</text>
-<text class="r" x="954" y="1645">The words of the page as a web page reads them: bold, italic, code and links.</text>
+<text class="f" x="946" y="1630.5">figures.ts</text>
+<text class="r" x="954" y="1645">How the notebook sets the cells of a table: figures to the right, equal decimals,</text>
+<text class="r" x="954" y="1659.5">thousands told.</text>
+<line class="row" x1="946" x2="1358" y1="1666" y2="1666"/>
+<text class="f" x="946" y="1682">inline.tsx</text>
+<text class="r" x="954" y="1696.5">The words of the page as a web page reads them: bold, italic, code and links.</text>
 </g>
 <g>
 <rect class="box" x="476" y="1377" width="440" height="246" rx="9"/>

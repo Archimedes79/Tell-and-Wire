@@ -17,6 +17,7 @@ import type {
 } from '../../../graph/graph.ts';
 
 import type { GuiWidget } from '../../deployment/gui/kit/guiWidget';
+import type { AIProvider } from '../../../graph/authoring/providers.ts';
 
 export type { DataType, FormatGraph, ExecutionResult, GraphEdge, GuiWidget, NodeResult, NodeType, Port, WidgetKind };
 
@@ -27,8 +28,7 @@ export type { DataType, FormatGraph, ExecutionResult, GraphEdge, GuiWidget, Node
  */
 export type Wire = { source: string; target: string; sourceHandle?: string | null; targetHandle?: string | null; data?: { via?: string[] } };
 
-export type AIProvider =
-  'default' | 'ollama' | 'openai' | 'openai_compatible' | 'anthropic' | 'lmstudio' | 'google' | 'github_copilot';
+export type { AIProvider };
 
 /** What a run said: about one node, or about the whole run. */
 export type ExecutionStatus = NodeResult['status'] | ExecutionResult['status'];

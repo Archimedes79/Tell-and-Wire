@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1392" viewBox="0 0 1392 1789" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="1392" viewBox="0 0 1392 1817" role="img">
 <title>The backend: backend/</title>
-<desc>deployment/ runs a tool and is carried by every package; authoring/, cli/ and architecture/ write and check; editor/ and notebook/ are the two products' servers. 77 rows: each file with what it does.</desc>
+<desc>deployment/ runs a tool and is carried by every package; authoring/, cli/ and architecture/ write and check; editor/ and notebook/ are the two products' servers. 78 rows: each file with what it does.</desc>
 <style>svg{font-family:Segoe UI,Helvetica,Arial,sans-serif}.bg{fill:#ffffff}.h{font-size:19px;font-weight:600;fill:#1f1e1d}.n{font-size:12.5px;fill:#5f5e5a}.d{font-size:13px;font-weight:600;fill:#712B13}.f{font-family:Consolas,Menlo,monospace;font-size:11.5px;font-weight:600;fill:#1f1e1d}.r{font-size:11px;fill:#5f5e5a}.box{fill:#FAECE7;stroke:#993C1D;stroke-width:.6}.row{stroke:#993C1D;stroke-opacity:.25}@media (prefers-color-scheme:dark){.bg{fill:#1c1c1a}.h,.f{fill:#e8e6dc}.n,.r{fill:#b4b2a9}.d{fill:#F5C4B3}.box{fill:#262624;stroke:#F0997B}.row{stroke:#F0997B}}</style>
-<rect class="bg" width="1392" height="1789"/>
+<rect class="bg" width="1392" height="1817"/>
 <text class="h" x="20" y="34">The backend: backend/</text>
-<text class="n" x="20" y="54">deployment/ runs a tool and is carried by every package; authoring/, cli/ and architecture/ write and check; editor/ and notebook/ are the two products' servers. (77 rows)</text>
+<text class="n" x="20" y="54">deployment/ runs a tool and is carried by every package; authoring/, cli/ and architecture/ write and check; editor/ and notebook/ are the two products' servers. (78 rows)</text>
 <g>
 <rect class="box" x="20" y="78" width="440" height="260.5" rx="9"/>
 <text class="d" x="34" y="100">backend/architecture/</text>
@@ -26,7 +26,7 @@
 <text class="r" x="42" y="323">down as paths, and how they are drawn.</text>
 </g>
 <g>
-<rect class="box" x="476" y="78" width="440" height="231.5" rx="9"/>
+<rect class="box" x="476" y="78" width="440" height="334.5" rx="9"/>
 <text class="d" x="490" y="100">backend/authoring/</text>
 <text class="f" x="490" y="125">ask.ts</text>
 <text class="r" x="498" y="139.5">What writing with a model has in common: the transcript of its calls, how a fenced</text>
@@ -40,8 +40,16 @@
 <text class="r" x="498" y="242.5">The wire between a product and the page it serves, for the way to the other</text>
 <text class="r" x="498" y="257">product: who this is, and a switch to the other</text>
 <line class="row" x1="490" x2="902" y1="263.5" y2="263.5"/>
-<text class="f" x="490" y="279.5">write.ts</text>
-<text class="r" x="498" y="294">A graph written as a folder: the project, saved</text>
+<text class="f" x="490" y="279.5">settings.ts</text>
+<text class="r" x="498" y="294">The AI settings as a person sets them -- the ⚙ Settings of both products -- and</text>
+<text class="r" x="498" y="308.5">the one file behind them</text>
+<line class="row" x1="490" x2="902" y1="315" y2="315"/>
+<text class="f" x="490" y="331">settingsApi.ts</text>
+<text class="r" x="498" y="345.5">The wire between a product and its page for the AI settings: which AI runs and</text>
+<text class="r" x="498" y="360">which writes, and their keys and addresses</text>
+<line class="row" x1="490" x2="902" y1="366.5" y2="366.5"/>
+<text class="f" x="490" y="382.5">write.ts</text>
+<text class="r" x="498" y="397">A graph written as a folder: the project, saved</text>
 </g>
 <g>
 <rect class="box" x="932" y="78" width="440" height="165.5" rx="9"/>
@@ -63,276 +71,273 @@
 <text class="r" x="954" y="321">What a GUI does around the graph in use, as the host asks it</text>
 </g>
 <g>
-<rect class="box" x="476" y="325.5" width="440" height="497" rx="9"/>
-<text class="d" x="490" y="347.5">backend/deployment/host/</text>
-<text class="f" x="490" y="372.5">api.ts</text>
-<text class="r" x="498" y="387">The wire between a GUI and the server: the host's routes, and what travels each</text>
-<text class="r" x="498" y="401.5">way</text>
-<line class="row" x1="490" x2="902" y1="408" y2="408"/>
-<text class="f" x="490" y="424">browse.ts</text>
-<text class="r" x="498" y="438.5">Walking the machine's files, for a picker</text>
-<line class="row" x1="490" x2="902" y1="445" y2="445"/>
-<text class="f" x="490" y="461">chat.ts</text>
-<text class="r" x="498" y="475.5">A chat block's two asks of the model besides a round: the window it has, and a</text>
-<text class="r" x="498" y="490">long conversation shortened</text>
-<line class="row" x1="490" x2="902" y1="496.5" y2="496.5"/>
-<text class="f" x="490" y="512.5">clock.ts</text>
-<text class="r" x="498" y="527">The clock of a tool that runs by itself: what its start points start by</text>
-<text class="r" x="498" y="541.5">themselves, one round after another</text>
-<line class="row" x1="490" x2="902" y1="548" y2="548"/>
-<text class="f" x="490" y="564">find.ts</text>
-<text class="r" x="498" y="578.5">Finding a file that was dropped onto a page: a browser hands a page the name and</text>
-<text class="r" x="498" y="593">size of a dropped file, never where it is</text>
-<line class="row" x1="490" x2="902" y1="599.5" y2="599.5"/>
-<text class="f" x="490" y="615.5">http.ts</text>
-<text class="r" x="498" y="630">The few HTTP things a route handler needs, and nothing that knows a route</text>
-<line class="row" x1="490" x2="902" y1="636.5" y2="636.5"/>
-<text class="f" x="490" y="652.5">lifecycle.ts</text>
-<text class="r" x="498" y="667">What a served tool holds while it runs, and how it lets go of it</text>
-<line class="row" x1="490" x2="902" y1="673.5" y2="673.5"/>
-<text class="f" x="490" y="689.5">port.js</text>
-<text class="r" x="498" y="704">The reference client of the GUI port (port.ts, "The GUI port" in</text>
-<text class="r" x="498" y="718.5">docs/architecture.md): what a page written by hand uses to meet its tool</text>
-<line class="row" x1="490" x2="902" y1="725" y2="725"/>
-<text class="f" x="490" y="741">port.ts</text>
-<text class="r" x="498" y="755.5">The GUI port: the connection points a page has to the tool it shows</text>
-<line class="row" x1="490" x2="902" y1="762" y2="762"/>
-<text class="f" x="490" y="778">room.ts</text>
-<text class="r" x="498" y="792.5">What a core is told of the GUI, which it is not handed: the graph without it, and</text>
-<text class="r" x="498" y="807">the room each result is shown in</text>
-</g>
-<g>
-<rect class="box" x="932" y="352.5" width="440" height="217" rx="9"/>
-<text class="d" x="946" y="374.5">backend/deployment/host (cont.)/</text>
-<text class="f" x="946" y="399.5">rounds.ts</text>
-<text class="r" x="954" y="414">The rounds of one session: one at a time, watched while they go, stopped when</text>
-<text class="r" x="954" y="428.5">asked</text>
+<rect class="box" x="932" y="352.5" width="440" height="497" rx="9"/>
+<text class="d" x="946" y="374.5">backend/deployment/host/</text>
+<text class="f" x="946" y="399.5">api.ts</text>
+<text class="r" x="954" y="414">The wire between a GUI and the server: the host's routes, and what travels each</text>
+<text class="r" x="954" y="428.5">way</text>
 <line class="row" x1="946" x2="1358" y1="435" y2="435"/>
-<text class="f" x="946" y="451">serve.ts</text>
-<text class="r" x="954" y="465.5">The server: the built gui or editor, and the routes of api.ts</text>
+<text class="f" x="946" y="451">browse.ts</text>
+<text class="r" x="954" y="465.5">Walking the machine's files, for a picker</text>
 <line class="row" x1="946" x2="1358" y1="472" y2="472"/>
-<text class="f" x="946" y="488">session.ts</text>
-<text class="r" x="954" y="502.5">The graph in use, and what using it leaves behind</text>
-<line class="row" x1="946" x2="1358" y1="509" y2="509"/>
-<text class="f" x="946" y="525">states.ts</text>
-<text class="r" x="954" y="539.5">States saved under a name: what a person or a memory node keeps, written out on</text>
-<text class="r" x="954" y="554">request and read back on request</text>
+<text class="f" x="946" y="488">chat.ts</text>
+<text class="r" x="954" y="502.5">A chat block's two asks of the model besides a round: the window it has, and a</text>
+<text class="r" x="954" y="517">long conversation shortened</text>
+<line class="row" x1="946" x2="1358" y1="523.5" y2="523.5"/>
+<text class="f" x="946" y="539.5">clock.ts</text>
+<text class="r" x="954" y="554">The clock of a tool that runs by itself: what its start points start by</text>
+<text class="r" x="954" y="568.5">themselves, one round after another</text>
+<line class="row" x1="946" x2="1358" y1="575" y2="575"/>
+<text class="f" x="946" y="591">find.ts</text>
+<text class="r" x="954" y="605.5">Finding a file that was dropped onto a page: a browser hands a page the name and</text>
+<text class="r" x="954" y="620">size of a dropped file, never where it is</text>
+<line class="row" x1="946" x2="1358" y1="626.5" y2="626.5"/>
+<text class="f" x="946" y="642.5">http.ts</text>
+<text class="r" x="954" y="657">The few HTTP things a route handler needs, and nothing that knows a route</text>
+<line class="row" x1="946" x2="1358" y1="663.5" y2="663.5"/>
+<text class="f" x="946" y="679.5">lifecycle.ts</text>
+<text class="r" x="954" y="694">What a served tool holds while it runs, and how it lets go of it</text>
+<line class="row" x1="946" x2="1358" y1="700.5" y2="700.5"/>
+<text class="f" x="946" y="716.5">port.js</text>
+<text class="r" x="954" y="731">The reference client of the GUI port (port.ts, "The GUI port" in</text>
+<text class="r" x="954" y="745.5">docs/architecture.md): what a page written by hand uses to meet its tool</text>
+<line class="row" x1="946" x2="1358" y1="752" y2="752"/>
+<text class="f" x="946" y="768">port.ts</text>
+<text class="r" x="954" y="782.5">The GUI port: the connection points a page has to the tool it shows</text>
+<line class="row" x1="946" x2="1358" y1="789" y2="789"/>
+<text class="f" x="946" y="805">room.ts</text>
+<text class="r" x="954" y="819.5">What a core is told of the GUI, which it is not handed: the graph without it, and</text>
+<text class="r" x="954" y="834">the room each result is shown in</text>
 </g>
 <g>
-<rect class="box" x="20" y="354.5" width="440" height="128.5" rx="9"/>
-<text class="d" x="34" y="376.5">backend/deployment/project/</text>
-<text class="f" x="34" y="401.5">folder.ts</text>
-<text class="r" x="42" y="416">A graph as a folder: the project</text>
-<line class="row" x1="34" x2="446" y1="422.5" y2="422.5"/>
-<text class="f" x="34" y="438.5">layout.ts</text>
-<text class="r" x="42" y="453">Where things are in an install, and where a package keeps what is not the</text>
-<text class="r" x="42" y="467.5">project's own</text>
+<rect class="box" x="20" y="354.5" width="440" height="217" rx="9"/>
+<text class="d" x="34" y="376.5">backend/deployment/host (cont.)/</text>
+<text class="f" x="34" y="401.5">rounds.ts</text>
+<text class="r" x="42" y="416">The rounds of one session: one at a time, watched while they go, stopped when</text>
+<text class="r" x="42" y="430.5">asked</text>
+<line class="row" x1="34" x2="446" y1="437" y2="437"/>
+<text class="f" x="34" y="453">serve.ts</text>
+<text class="r" x="42" y="467.5">The server: the built gui or editor, and the routes of api.ts</text>
+<line class="row" x1="34" x2="446" y1="474" y2="474"/>
+<text class="f" x="34" y="490">session.ts</text>
+<text class="r" x="42" y="504.5">The graph in use, and what using it leaves behind</text>
+<line class="row" x1="34" x2="446" y1="511" y2="511"/>
+<text class="f" x="34" y="527">states.ts</text>
+<text class="r" x="42" y="541.5">States saved under a name: what a person or a memory node keeps, written out on</text>
+<text class="r" x="42" y="556">request and read back on request</text>
 </g>
 <g>
-<rect class="box" x="20" y="499" width="440" height="505" rx="9"/>
-<text class="d" x="34" y="521">backend/deployment/runtime/</text>
-<text class="f" x="34" y="546">confine.ts</text>
-<text class="r" x="42" y="560.5">Which files a graph may reach</text>
-<line class="row" x1="34" x2="446" y1="567" y2="567"/>
-<text class="f" x="34" y="583">examples.ts</text>
-<text class="r" x="42" y="597.5">A node's example: what its input.js gives one call, held to its output.js</text>
-<line class="row" x1="34" x2="446" y1="604" y2="604"/>
-<text class="f" x="34" y="620">executor.ts</text>
-<text class="r" x="42" y="634.5">Running a graph: initialise, wire, order, execute</text>
-<line class="row" x1="34" x2="446" y1="641" y2="641"/>
-<text class="f" x="34" y="657">latch.ts</text>
-<text class="r" x="42" y="671.5">What every node last produced, held until it runs again</text>
-<line class="row" x1="34" x2="446" y1="678" y2="678"/>
-<text class="f" x="34" y="694">localCore.ts</text>
-<text class="r" x="42" y="708.5">The JavaScript graph core, in the host's own process: the executor and the</text>
-<text class="r" x="42" y="723">runners, behind the protocol (protocol.ts)</text>
-<line class="row" x1="34" x2="446" y1="729.5" y2="729.5"/>
-<text class="f" x="34" y="745.5">lru.ts</text>
-<text class="r" x="42" y="760">A map that keeps the *limit* most recently used entries: reading one counts as</text>
-<text class="r" x="42" y="774.5">using it</text>
-<line class="row" x1="34" x2="446" y1="781" y2="781"/>
-<text class="f" x="34" y="797">offline.ts</text>
-<text class="r" x="42" y="811.5">A run that asks no model: the services as they are, and a model that says so when</text>
-<text class="r" x="42" y="826">it is asked</text>
-<line class="row" x1="34" x2="446" y1="832.5" y2="832.5"/>
-<text class="f" x="34" y="848.5">protocol.ts</text>
-<text class="r" x="42" y="863">What the host asks of a graph core, and what a core answers</text>
-<line class="row" x1="34" x2="446" y1="869.5" y2="869.5"/>
-<text class="f" x="34" y="885.5">reuse.ts</text>
-<text class="r" x="42" y="900">What a node produced last time, for a run that only needs it as context</text>
-<line class="row" x1="34" x2="446" y1="906.5" y2="906.5"/>
-<text class="f" x="34" y="922.5">services.ts</text>
-<text class="r" x="42" y="937">The runtime's services on a machine with a filesystem: Node today, Deno unchanged</text>
-<line class="row" x1="34" x2="446" y1="943.5" y2="943.5"/>
-<text class="f" x="34" y="959.5">stdio.ts</text>
-<text class="r" x="42" y="974">A graph core as a program of its own: the protocol (protocol.ts) over stdin and</text>
-<text class="r" x="42" y="988.5">stdout, one JSON object per line</text>
+<rect class="box" x="476" y="428.5" width="440" height="128.5" rx="9"/>
+<text class="d" x="490" y="450.5">backend/deployment/project/</text>
+<text class="f" x="490" y="475.5">folder.ts</text>
+<text class="r" x="498" y="490">A graph as a folder: the project</text>
+<line class="row" x1="490" x2="902" y1="496.5" y2="496.5"/>
+<text class="f" x="490" y="512.5">layout.ts</text>
+<text class="r" x="498" y="527">Where things are in an install, and where a package keeps what is not the</text>
+<text class="r" x="498" y="541.5">project's own</text>
 </g>
 <g>
-<rect class="box" x="932" y="585.5" width="440" height="217" rx="9"/>
-<text class="d" x="946" y="607.5">backend/deployment/runtime/ai/</text>
-<text class="f" x="946" y="632.5">providers.ts</text>
-<text class="r" x="954" y="647">The model clients: a table of OpenAI-compatible providers, plus those with a shape</text>
-<text class="r" x="954" y="661.5">of their own.</text>
-<line class="row" x1="946" x2="1358" y1="668" y2="668"/>
-<text class="f" x="946" y="684">settings.ts</text>
-<text class="r" x="954" y="698.5">Where the model configuration comes from</text>
-<line class="row" x1="946" x2="1358" y1="705" y2="705"/>
-<text class="f" x="946" y="721">tools.ts</text>
-<text class="r" x="954" y="735.5">Tools for a model, from MCP servers</text>
-<line class="row" x1="946" x2="1358" y1="742" y2="742"/>
-<text class="f" x="946" y="758">window.ts</text>
-<text class="r" x="954" y="772.5">How much a model takes in at once, and where that is known from: the person, the</text>
-<text class="r" x="954" y="787">provider, or a guess</text>
-</g>
-<g>
-<rect class="box" x="932" y="818.5" width="440" height="77" rx="9"/>
-<text class="d" x="946" y="840.5">backend/deployment/runtime/ai/fixtures/</text>
-<text class="f" x="946" y="865.5">echo-mcp-server.mjs</text>
-<text class="r" x="954" y="880">A tool server small enough to read in one go, for tools.test.ts</text>
-</g>
-<g>
-<rect class="box" x="476" y="838.5" width="440" height="165.5" rx="9"/>
-<text class="d" x="490" y="860.5">backend/deployment/runtime/nodes/</text>
-<text class="f" x="490" y="885.5">NodeRunner.ts</text>
-<text class="r" x="498" y="900">What a node does when the graph runs</text>
+<rect class="box" x="476" y="573" width="440" height="505" rx="9"/>
+<text class="d" x="490" y="595">backend/deployment/runtime/</text>
+<text class="f" x="490" y="620">confine.ts</text>
+<text class="r" x="498" y="634.5">Which files a graph may reach</text>
+<line class="row" x1="490" x2="902" y1="641" y2="641"/>
+<text class="f" x="490" y="657">examples.ts</text>
+<text class="r" x="498" y="671.5">A node's example: what its input.js gives one call, held to its output.js</text>
+<line class="row" x1="490" x2="902" y1="678" y2="678"/>
+<text class="f" x="490" y="694">executor.ts</text>
+<text class="r" x="498" y="708.5">Running a graph: initialise, wire, order, execute</text>
+<line class="row" x1="490" x2="902" y1="715" y2="715"/>
+<text class="f" x="490" y="731">latch.ts</text>
+<text class="r" x="498" y="745.5">What every node last produced, held until it runs again</text>
+<line class="row" x1="490" x2="902" y1="752" y2="752"/>
+<text class="f" x="490" y="768">localCore.ts</text>
+<text class="r" x="498" y="782.5">The JavaScript graph core, in the host's own process: the executor and the</text>
+<text class="r" x="498" y="797">runners, behind the protocol (protocol.ts)</text>
+<line class="row" x1="490" x2="902" y1="803.5" y2="803.5"/>
+<text class="f" x="490" y="819.5">lru.ts</text>
+<text class="r" x="498" y="834">A map that keeps the *limit* most recently used entries: reading one counts as</text>
+<text class="r" x="498" y="848.5">using it</text>
+<line class="row" x1="490" x2="902" y1="855" y2="855"/>
+<text class="f" x="490" y="871">offline.ts</text>
+<text class="r" x="498" y="885.5">A run that asks no model: the services as they are, and a model that says so when</text>
+<text class="r" x="498" y="900">it is asked</text>
 <line class="row" x1="490" x2="902" y1="906.5" y2="906.5"/>
-<text class="f" x="490" y="922.5">body.ts</text>
-<text class="r" x="498" y="937">How a body -- the JavaScript of a code node, written by a person or a model -- is</text>
-<text class="r" x="498" y="951.5">run.</text>
-<line class="row" x1="490" x2="902" y1="958" y2="958"/>
-<text class="f" x="490" y="974">registry.ts</text>
-<text class="r" x="498" y="988.5">The registry of runners: what runs each kind of node in a deployed tool</text>
+<text class="f" x="490" y="922.5">protocol.ts</text>
+<text class="r" x="498" y="937">What the host asks of a graph core, and what a core answers</text>
+<line class="row" x1="490" x2="902" y1="943.5" y2="943.5"/>
+<text class="f" x="490" y="959.5">reuse.ts</text>
+<text class="r" x="498" y="974">What a node produced last time, for a run that only needs it as context</text>
+<line class="row" x1="490" x2="902" y1="980.5" y2="980.5"/>
+<text class="f" x="490" y="996.5">services.ts</text>
+<text class="r" x="498" y="1011">The runtime's services on a machine with a filesystem: Node today, Deno unchanged</text>
+<line class="row" x1="490" x2="902" y1="1017.5" y2="1017.5"/>
+<text class="f" x="490" y="1033.5">stdio.ts</text>
+<text class="r" x="498" y="1048">A graph core as a program of its own: the protocol (protocol.ts) over stdin and</text>
+<text class="r" x="498" y="1062.5">stdout, one JSON object per line</text>
 </g>
 <g>
-<rect class="box" x="932" y="911.5" width="440" height="77" rx="9"/>
-<text class="d" x="946" y="933.5">backend/deployment/runtime/nodes/&lt;kind&gt;/</text>
-<text class="f" x="946" y="958.5">&lt;Kind&gt;NodeRunner.ts</text>
-<text class="r" x="954" y="973">The runner of each node kind: what executes it in a round.</text>
+<rect class="box" x="20" y="587.5" width="440" height="217" rx="9"/>
+<text class="d" x="34" y="609.5">backend/deployment/runtime/ai/</text>
+<text class="f" x="34" y="634.5">providers.ts</text>
+<text class="r" x="42" y="649">The model clients: a table of OpenAI-compatible providers, plus those with a shape</text>
+<text class="r" x="42" y="663.5">of their own.</text>
+<line class="row" x1="34" x2="446" y1="670" y2="670"/>
+<text class="f" x="34" y="686">settings.ts</text>
+<text class="r" x="42" y="700.5">Where the model configuration comes from</text>
+<line class="row" x1="34" x2="446" y1="707" y2="707"/>
+<text class="f" x="34" y="723">tools.ts</text>
+<text class="r" x="42" y="737.5">Tools for a model, from MCP servers</text>
+<line class="row" x1="34" x2="446" y1="744" y2="744"/>
+<text class="f" x="34" y="760">window.ts</text>
+<text class="r" x="42" y="774.5">How much a model takes in at once, and where that is known from: the person, the</text>
+<text class="r" x="42" y="789">provider, or a guess</text>
 </g>
 <g>
-<rect class="box" x="932" y="1004.5" width="440" height="114" rx="9"/>
-<text class="d" x="946" y="1026.5">backend/deployment/runtime/nodes/ai/</text>
-<text class="f" x="946" y="1051.5">ask.ts</text>
-<text class="r" x="954" y="1066">Asking a model, as a node does it -- and as a body may ask for it to be done</text>
-<line class="row" x1="946" x2="1358" y1="1072.5" y2="1072.5"/>
-<text class="f" x="946" y="1088.5">prompt.ts</text>
-<text class="r" x="954" y="1103">What an ai node actually sends, put together in one place</text>
+<rect class="box" x="20" y="820.5" width="440" height="77" rx="9"/>
+<text class="d" x="34" y="842.5">backend/deployment/runtime/ai/fixtures/</text>
+<text class="f" x="34" y="867.5">echo-mcp-server.mjs</text>
+<text class="r" x="42" y="882">A tool server small enough to read in one go, for tools.test.ts</text>
 </g>
 <g>
-<rect class="box" x="20" y="1020" width="440" height="77" rx="9"/>
-<text class="d" x="34" y="1042">backend/deployment/runtime/test/</text>
-<text class="f" x="34" y="1067">fakes.ts</text>
-<text class="r" x="42" y="1081.5">What tests stand a run on when the world it runs in is not what they are about</text>
+<rect class="box" x="932" y="865.5" width="440" height="165.5" rx="9"/>
+<text class="d" x="946" y="887.5">backend/deployment/runtime/nodes/</text>
+<text class="f" x="946" y="912.5">NodeRunner.ts</text>
+<text class="r" x="954" y="927">What a node does when the graph runs</text>
+<line class="row" x1="946" x2="1358" y1="933.5" y2="933.5"/>
+<text class="f" x="946" y="949.5">body.ts</text>
+<text class="r" x="954" y="964">How a body -- the JavaScript of a code node, written by a person or a model -- is</text>
+<text class="r" x="954" y="978.5">run.</text>
+<line class="row" x1="946" x2="1358" y1="985" y2="985"/>
+<text class="f" x="946" y="1001">registry.ts</text>
+<text class="r" x="954" y="1015.5">The registry of runners: what runs each kind of node in a deployed tool</text>
 </g>
 <g>
-<rect class="box" x="476" y="1020" width="440" height="239.5" rx="9"/>
-<text class="d" x="490" y="1042">backend/editor/assistant/</text>
-<text class="f" x="490" y="1067">confine.ts</text>
-<text class="r" x="498" y="1081.5">What the MCP server's tools may touch, and what they may say</text>
-<line class="row" x1="490" x2="902" y1="1088" y2="1088"/>
-<text class="f" x="490" y="1104">server.ts</text>
-<text class="r" x="498" y="1118.5">Tell &amp; Wire, offered to an assistant outside it</text>
-<line class="row" x1="490" x2="902" y1="1125" y2="1125"/>
-<text class="f" x="490" y="1141">spec.ts</text>
-<text class="r" x="498" y="1155.5">What the MCP server's nine tools say of themselves: limits, descriptions, and the</text>
-<text class="r" x="498" y="1170">guide to writing a graph.</text>
-<line class="row" x1="490" x2="902" y1="1176.5" y2="1176.5"/>
-<text class="f" x="490" y="1192.5">tools.ts</text>
-<text class="r" x="498" y="1207">The nine tools, over one folder: what each does, and nothing of how it is reached</text>
-<line class="row" x1="490" x2="902" y1="1213.5" y2="1213.5"/>
-<text class="f" x="490" y="1229.5">transport.ts</text>
-<text class="r" x="498" y="1244">stdio: JSON-RPC, one message per line</text>
+<rect class="box" x="20" y="913.5" width="440" height="77" rx="9"/>
+<text class="d" x="34" y="935.5">backend/deployment/runtime/nodes/&lt;kind&gt;/</text>
+<text class="f" x="34" y="960.5">&lt;Kind&gt;NodeRunner.ts</text>
+<text class="r" x="42" y="975">The runner of each node kind: what executes it in a round.</text>
 </g>
 <g>
-<rect class="box" x="20" y="1113" width="440" height="254" rx="9"/>
-<text class="d" x="34" y="1135">backend/editor/graph/</text>
-<text class="f" x="34" y="1160">brief.ts</text>
-<text class="r" x="42" y="1174.5">The variables of a node's prompts, filled from what the node and the graph hold.</text>
-<line class="row" x1="34" x2="446" y1="1181" y2="1181"/>
-<text class="f" x="34" y="1197">generate.ts</text>
-<text class="r" x="42" y="1211.5">Writing a node's files with a model</text>
-<line class="row" x1="34" x2="446" y1="1218" y2="1218"/>
-<text class="f" x="34" y="1234">generateGraph.ts</text>
-<text class="r" x="42" y="1248.5">Writing a whole graph with a model: one designed from a description, or the graph</text>
-<text class="r" x="42" y="1263">there is, changed as asked</text>
-<line class="row" x1="34" x2="446" y1="1269.5" y2="1269.5"/>
-<text class="f" x="34" y="1285.5">generatePrompts.ts</text>
-<text class="r" x="42" y="1300">What the model is told when ✨ writes a node's files, and when it designs or</text>
-<text class="r" x="42" y="1314.5">changes a whole graph: the prose around what the node and the graph hold</text>
-<line class="row" x1="34" x2="446" y1="1321" y2="1321"/>
-<text class="f" x="34" y="1337">graphPrompt.ts</text>
-<text class="r" x="42" y="1351.5">What the model is told before it designs a whole graph</text>
+<rect class="box" x="20" y="1006.5" width="440" height="114" rx="9"/>
+<text class="d" x="34" y="1028.5">backend/deployment/runtime/nodes/ai/</text>
+<text class="f" x="34" y="1053.5">ask.ts</text>
+<text class="r" x="42" y="1068">Asking a model, as a node does it -- and as a body may ask for it to be done</text>
+<line class="row" x1="34" x2="446" y1="1074.5" y2="1074.5"/>
+<text class="f" x="34" y="1090.5">prompt.ts</text>
+<text class="r" x="42" y="1105">What an ai node actually sends, put together in one place</text>
 </g>
 <g>
-<rect class="box" x="932" y="1134.5" width="440" height="165.5" rx="9"/>
-<text class="d" x="946" y="1156.5">backend/editor/host/</text>
-<text class="f" x="946" y="1181.5">api.ts</text>
-<text class="r" x="954" y="1196">The wire between the editor and the server: the routes only the editor serves, and</text>
-<text class="r" x="954" y="1210.5">what travels</text>
-<line class="row" x1="946" x2="1358" y1="1217" y2="1217"/>
-<text class="f" x="946" y="1233">commands.ts</text>
-<text class="r" x="954" y="1247.5">The commands only the editor has: check, test, one node, --bundle, --mcp.</text>
-<line class="row" x1="946" x2="1358" y1="1254" y2="1254"/>
-<text class="f" x="946" y="1270">routes.ts</text>
-<text class="r" x="954" y="1284.5">What the server answers only while a graph is being built</text>
+<rect class="box" x="932" y="1047" width="440" height="77" rx="9"/>
+<text class="d" x="946" y="1069">backend/deployment/runtime/test/</text>
+<text class="f" x="946" y="1094">fakes.ts</text>
+<text class="r" x="954" y="1108.5">What tests stand a run on when the world it runs in is not what they are about</text>
 </g>
 <g>
-<rect class="box" x="476" y="1275.5" width="440" height="180" rx="9"/>
-<text class="d" x="490" y="1297.5">backend/editor/project/</text>
-<text class="f" x="490" y="1322.5">files.ts</text>
-<text class="r" x="498" y="1337">The editor's view of the machine's files: finding projects and dropped files, and</text>
-<text class="r" x="498" y="1351.5">handing a node's file to the editor the person works in</text>
-<line class="row" x1="490" x2="902" y1="1358" y2="1358"/>
-<text class="f" x="490" y="1374">folderCheck.ts</text>
-<text class="r" x="498" y="1388.5">What is wrong with a project folder, and the check command's answer</text>
-<line class="row" x1="490" x2="902" y1="1395" y2="1395"/>
-<text class="f" x="490" y="1411">keptRounds.ts</text>
-<text class="r" x="498" y="1425.5">A round kept as a test: what it was started with and what it handed back, run</text>
-<text class="r" x="498" y="1440">again without asking a model</text>
+<rect class="box" x="476" y="1094" width="440" height="239.5" rx="9"/>
+<text class="d" x="490" y="1116">backend/editor/assistant/</text>
+<text class="f" x="490" y="1141">confine.ts</text>
+<text class="r" x="498" y="1155.5">What the MCP server's tools may touch, and what they may say</text>
+<line class="row" x1="490" x2="902" y1="1162" y2="1162"/>
+<text class="f" x="490" y="1178">server.ts</text>
+<text class="r" x="498" y="1192.5">Tell &amp; Wire, offered to an assistant outside it</text>
+<line class="row" x1="490" x2="902" y1="1199" y2="1199"/>
+<text class="f" x="490" y="1215">spec.ts</text>
+<text class="r" x="498" y="1229.5">What the MCP server's nine tools say of themselves: limits, descriptions, and the</text>
+<text class="r" x="498" y="1244">guide to writing a graph.</text>
+<line class="row" x1="490" x2="902" y1="1250.5" y2="1250.5"/>
+<text class="f" x="490" y="1266.5">tools.ts</text>
+<text class="r" x="498" y="1281">The nine tools, over one folder: what each does, and nothing of how it is reached</text>
+<line class="row" x1="490" x2="902" y1="1287.5" y2="1287.5"/>
+<text class="f" x="490" y="1303.5">transport.ts</text>
+<text class="r" x="498" y="1318">stdio: JSON-RPC, one message per line</text>
 </g>
 <g>
-<rect class="box" x="932" y="1316" width="440" height="151" rx="9"/>
-<text class="d" x="946" y="1338">backend/editor/project/deploy/</text>
-<text class="f" x="946" y="1363">bundle.ts</text>
-<text class="r" x="954" y="1377.5">Handing the graph to someone else</text>
-<line class="row" x1="946" x2="1358" y1="1384" y2="1384"/>
-<text class="f" x="946" y="1400">launchers.ts</text>
-<text class="r" x="954" y="1414.5">The two files that start something from the folder they sit in: run.sh and run.cmd</text>
-<line class="row" x1="946" x2="1358" y1="1421" y2="1421"/>
-<text class="f" x="946" y="1437">zip.ts</text>
-<text class="r" x="954" y="1451.5">A zip archive, written by hand</text>
+<rect class="box" x="20" y="1136.5" width="440" height="254" rx="9"/>
+<text class="d" x="34" y="1158.5">backend/editor/graph/</text>
+<text class="f" x="34" y="1183.5">brief.ts</text>
+<text class="r" x="42" y="1198">The variables of a node's prompts, filled from what the node and the graph hold.</text>
+<line class="row" x1="34" x2="446" y1="1204.5" y2="1204.5"/>
+<text class="f" x="34" y="1220.5">generate.ts</text>
+<text class="r" x="42" y="1235">Writing a node's files with a model</text>
+<line class="row" x1="34" x2="446" y1="1241.5" y2="1241.5"/>
+<text class="f" x="34" y="1257.5">generateGraph.ts</text>
+<text class="r" x="42" y="1272">Writing a whole graph with a model: one designed from a description, or the graph</text>
+<text class="r" x="42" y="1286.5">there is, changed as asked</text>
+<line class="row" x1="34" x2="446" y1="1293" y2="1293"/>
+<text class="f" x="34" y="1309">generatePrompts.ts</text>
+<text class="r" x="42" y="1323.5">What the model is told when ✨ writes a node's files, and when it designs or</text>
+<text class="r" x="42" y="1338">changes a whole graph: the prose around what the node and the graph hold</text>
+<line class="row" x1="34" x2="446" y1="1344.5" y2="1344.5"/>
+<text class="f" x="34" y="1360.5">graphPrompt.ts</text>
+<text class="r" x="42" y="1375">What the model is told before it designs a whole graph</text>
 </g>
 <g>
-<rect class="box" x="20" y="1383" width="440" height="114" rx="9"/>
-<text class="d" x="34" y="1405">backend/editor/settings/</text>
-<text class="f" x="34" y="1430">mcpServers.ts</text>
-<text class="r" x="42" y="1444.5">The tool servers that come with this installation, for the editor</text>
-<line class="row" x1="34" x2="446" y1="1451" y2="1451"/>
-<text class="f" x="34" y="1467">settings.ts</text>
-<text class="r" x="42" y="1481.5">The editor's settings dialog, and the one file behind it</text>
+<rect class="box" x="932" y="1140" width="440" height="165.5" rx="9"/>
+<text class="d" x="946" y="1162">backend/editor/host/</text>
+<text class="f" x="946" y="1187">api.ts</text>
+<text class="r" x="954" y="1201.5">The wire between the editor and the server: the routes only the editor serves, and</text>
+<text class="r" x="954" y="1216">what travels</text>
+<line class="row" x1="946" x2="1358" y1="1222.5" y2="1222.5"/>
+<text class="f" x="946" y="1238.5">commands.ts</text>
+<text class="r" x="954" y="1253">The commands only the editor has: check, test, one node, --bundle, --mcp.</text>
+<line class="row" x1="946" x2="1358" y1="1259.5" y2="1259.5"/>
+<text class="f" x="946" y="1275.5">routes.ts</text>
+<text class="r" x="954" y="1290">What the server answers only while a graph is being built</text>
 </g>
 <g>
-<rect class="box" x="476" y="1471.5" width="440" height="297.5" rx="9"/>
-<text class="d" x="490" y="1493.5">backend/notebook/</text>
-<text class="f" x="490" y="1518.5">api.ts</text>
-<text class="r" x="498" y="1533">The wire between the notebook and its server: the routes only the notebook's</text>
-<text class="r" x="498" y="1547.5">server answers, and what travels</text>
-<line class="row" x1="490" x2="902" y1="1554" y2="1554"/>
-<text class="f" x="490" y="1570">describe.ts</text>
-<text class="r" x="498" y="1584.5">Windows from a sentence: a tool said in words, or the windows there are changed as</text>
-<text class="r" x="498" y="1599">asked</text>
-<line class="row" x1="490" x2="902" y1="1605.5" y2="1605.5"/>
-<text class="f" x="490" y="1621.5">files.ts</text>
-<text class="r" x="498" y="1636">What the notebook reads and writes of a project besides the project's own files:</text>
-<text class="r" x="498" y="1650.5">nothing, any more</text>
-<line class="row" x1="490" x2="902" y1="1657" y2="1657"/>
-<text class="f" x="490" y="1673">main.ts</text>
-<text class="r" x="498" y="1687.5">The notebook's start file: node backend/notebook/main.ts [--port 8100] [--host</text>
-<text class="r" x="498" y="1702">127.0.0.1]</text>
-<line class="row" x1="490" x2="902" y1="1708.5" y2="1708.5"/>
-<text class="f" x="490" y="1724.5">routes.ts</text>
-<text class="r" x="498" y="1739">The routes of the notebook: open and save a project made of windows, and make</text>
-<text class="r" x="498" y="1753.5">windows from a sentence</text>
+<rect class="box" x="932" y="1321.5" width="440" height="180" rx="9"/>
+<text class="d" x="946" y="1343.5">backend/editor/project/</text>
+<text class="f" x="946" y="1368.5">files.ts</text>
+<text class="r" x="954" y="1383">The editor's view of the machine's files: finding projects and dropped files, and</text>
+<text class="r" x="954" y="1397.5">handing a node's file to the editor the person works in</text>
+<line class="row" x1="946" x2="1358" y1="1404" y2="1404"/>
+<text class="f" x="946" y="1420">folderCheck.ts</text>
+<text class="r" x="954" y="1434.5">What is wrong with a project folder, and the check command's answer</text>
+<line class="row" x1="946" x2="1358" y1="1441" y2="1441"/>
+<text class="f" x="946" y="1457">keptRounds.ts</text>
+<text class="r" x="954" y="1471.5">A round kept as a test: what it was started with and what it handed back, run</text>
+<text class="r" x="954" y="1486">again without asking a model</text>
+</g>
+<g>
+<rect class="box" x="476" y="1349.5" width="440" height="151" rx="9"/>
+<text class="d" x="490" y="1371.5">backend/editor/project/deploy/</text>
+<text class="f" x="490" y="1396.5">bundle.ts</text>
+<text class="r" x="498" y="1411">Handing the graph to someone else</text>
+<line class="row" x1="490" x2="902" y1="1417.5" y2="1417.5"/>
+<text class="f" x="490" y="1433.5">launchers.ts</text>
+<text class="r" x="498" y="1448">The two files that start something from the folder they sit in: run.sh and run.cmd</text>
+<line class="row" x1="490" x2="902" y1="1454.5" y2="1454.5"/>
+<text class="f" x="490" y="1470.5">zip.ts</text>
+<text class="r" x="498" y="1485">A zip archive, written by hand</text>
+</g>
+<g>
+<rect class="box" x="20" y="1406.5" width="440" height="77" rx="9"/>
+<text class="d" x="34" y="1428.5">backend/editor/settings/</text>
+<text class="f" x="34" y="1453.5">mcpServers.ts</text>
+<text class="r" x="42" y="1468">The tool servers that come with this installation, for the editor</text>
+</g>
+<g>
+<rect class="box" x="20" y="1499.5" width="440" height="297.5" rx="9"/>
+<text class="d" x="34" y="1521.5">backend/notebook/</text>
+<text class="f" x="34" y="1546.5">api.ts</text>
+<text class="r" x="42" y="1561">The wire between the notebook and its server: the routes only the notebook's</text>
+<text class="r" x="42" y="1575.5">server answers, and what travels</text>
+<line class="row" x1="34" x2="446" y1="1582" y2="1582"/>
+<text class="f" x="34" y="1598">describe.ts</text>
+<text class="r" x="42" y="1612.5">Windows from a sentence: a tool said in words, or the windows there are changed as</text>
+<text class="r" x="42" y="1627">asked</text>
+<line class="row" x1="34" x2="446" y1="1633.5" y2="1633.5"/>
+<text class="f" x="34" y="1649.5">files.ts</text>
+<text class="r" x="42" y="1664">What the notebook reads and writes of a project besides the project's own files:</text>
+<text class="r" x="42" y="1678.5">nothing, any more</text>
+<line class="row" x1="34" x2="446" y1="1685" y2="1685"/>
+<text class="f" x="34" y="1701">main.ts</text>
+<text class="r" x="42" y="1715.5">The notebook's start file: node backend/notebook/main.ts [--port 8100] [--host</text>
+<text class="r" x="42" y="1730">127.0.0.1]</text>
+<line class="row" x1="34" x2="446" y1="1736.5" y2="1736.5"/>
+<text class="f" x="34" y="1752.5">routes.ts</text>
+<text class="r" x="42" y="1767">The routes of the notebook: open and save a project made of windows, and make</text>
+<text class="r" x="42" y="1781.5">windows from a sentence</text>
 </g>
 </svg>

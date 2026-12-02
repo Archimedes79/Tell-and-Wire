@@ -341,7 +341,7 @@ async function editorProduct(dist: string): Promise<Product> {
   return {
     part: (await import('../editor/host/routes.ts')).editorPart(dist),
     name: 'editor',
-    setup: async () => (await import('../editor/settings/settings.ts')).setupLines(),
+    setup: async () => (await import('../authoring/settings.ts')).setupLines(),
   };
 }
 

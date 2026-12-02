@@ -70,7 +70,7 @@ One server, `node backend/cli/main.ts --editor frontend/dist` (`start.cmd`, `sta
 | **GUI editor** | `frontend/editor/gui/` | The GUI designer: the surface blocks are laid out on, the palette, a block's own editor (`widgets/`), what a block sends, fires and shows (`guiWrite.ts`), a GUI drawn from a graph (`guiFromGraph.ts`). |
 | **Graph editor** | `frontend/editor/graph/` | The canvas (`canvas/`), a node opened in place (`node/`), the views of a graph (`views/`), the builder and the panels of every node kind (`nodes/<kind>/`), and writing: ▶ Try, ✨ Generate, the chat for each file (`writing/`). |
 | (shell of both) | `frontend/editor/`, `frontend/editor/app/`, `frontend/editor/api/`, `frontend/editor/document/`, `frontend/editor/elements/`, `frontend/editor/fields/`, `frontend/editor/dialogs/` | One folder for each rank the layer test holds (`app/layers.test.ts`). `document/`: the open project -- the graph as the editor sees it, its model, store and undo. `elements/`: the builders of each element kind, by name (`registry.ts`). `fields/`: the fields the panels of the elements are made of. `dialogs/`: small dialogs that ask the person or the server something. `app/`: menus, tabs, toolbar, settings, Help, the application ▶ Run starts (`application.ts`), the link to the notebook (`notebookLink.ts`). `api/`: the editor's client of its backend. |
-| **Editor backend** | `backend/editor/`, `backend/editor/project/`, `backend/editor/graph/`, `backend/editor/settings/`, `backend/editor/assistant/`, `backend/editor/host/` | `project/`: finds and checks projects, keeps rounds (`keptRounds.ts`) and packs (`deploy/`: `bundle.ts`, `launchers.ts`, `zip.ts`). `graph/`: the AI that writes nodes and whole graphs (`generate.ts`, `generateGraph.ts`, `generatePrompts.ts`, `graphPrompt.ts`). `settings/`: the model and tool-server setup done for the person (`settings.ts`, `mcpServers.ts`). `assistant/`: Tell & Wire offered to an assistant outside it, an MCP server on stdio (`server.ts`, the nine `tools.ts`, `spec.ts`, `confine.ts`, `transport.ts`). `host/`: what only the editor's server answers (`api.ts`, `routes.ts`, `commands.ts`: `check`, `test`, `--bundle`, `--mcp`). |
+| **Editor backend** | `backend/editor/`, `backend/editor/project/`, `backend/editor/graph/`, `backend/editor/settings/`, `backend/editor/assistant/`, `backend/editor/host/` | `project/`: finds and checks projects, keeps rounds (`keptRounds.ts`) and packs (`deploy/`: `bundle.ts`, `launchers.ts`, `zip.ts`). `graph/`: the AI that writes nodes and whole graphs (`generate.ts`, `generateGraph.ts`, `generatePrompts.ts`, `graphPrompt.ts`). `settings/`: the tool-server setup done for the person (`mcpServers.ts`; the AI settings are both products', in `backend/authoring/`). `assistant/`: Tell & Wire offered to an assistant outside it, an MCP server on stdio (`server.ts`, the nine `tools.ts`, `spec.ts`, `confine.ts`, `transport.ts`). `host/`: what only the editor's server answers (`api.ts`, `routes.ts`, `commands.ts`: `check`, `test`, `--bundle`, `--mcp`). |
 | (the editor's part of the definitions) | `graph/editor/`, `gui/editor/` | What only the editor adds to graph and GUI, neutral so that the browser and Node share it: `prompts.ts` (the prompts that write a node and a whole graph), `pull.ts` (the files a node's Input and Output chats make), `scheduleEdit.ts` (where a card may be put in the table), `complete.ts` (a GUI written whole, with the start and end points its blocks need). |
 
 ### Design: the notebook
@@ -82,7 +82,7 @@ It imports nothing of the editor; the two know each other by a route and a query
 |---|---|---|
 | **Page** | `frontend/notebook/gui/` | The page and its windows: the blocks you type in and the three views Write, Markdown and As app (`Page.tsx`), a window with its inputs, its button and its outputs, a table, a text, a chart or a picture (`WindowBox.tsx`). |
 | **Cells** | `frontend/notebook/graph/` | The list of a window, Ask, Do and Show (`Cells.tsx`), what every window does, left to right (`Haube.tsx`), the debug of every round (`Debug.tsx`), in a dock under the page (`Dock.tsx`). |
-| (shell of both) | `frontend/notebook/`, `frontend/notebook/document/`, `frontend/notebook/elements/` | The notebook's page around the two: `document/` the open page -- store, undo, saving, running the windows in order (`runs.ts`), the link to the editor (`links.ts`); `elements/` the boxes a window shows (table, chart, picture, the file browser); the look (`look.ts`, `notebook.css`). Built by `vite.notebook.config.ts`. |
+| (shell of both) | `frontend/notebook/`, `frontend/notebook/document/`, `frontend/notebook/elements/` | The notebook's page around the two: `document/` the open page -- store, undo, saving, running the windows in order (`runs.ts`), the link to the editor (`links.ts`); `elements/` the boxes a window shows (table, chart, picture, the file browser) and ⚙ Settings; the look (`look.ts`, `notebook.css`). Built by `vite.notebook.config.ts`. |
 | **Notebook backend** | `backend/notebook/` | `main.ts` (its start file), `api.ts` and `routes.ts` (open and save a page, hand it to the session), `describe.ts` (windows from a sentence), `files.ts` (a project saved before the page was read from its graph). |
 | (its model) | `gui/notebook/` | Windows and the page as data, neutral so that the browser and Node share them: `windows.ts` (windows, and compiling them to a graph, a schedule and a GUI), `fromGraph.ts` (reading them back from those), `page.ts`, `pageModel.ts`, `edit.ts` (the edits, pure functions), `read.ts`. |
 
@@ -94,7 +94,7 @@ Stands under both products. The editor and the notebook import nothing of each o
 |---|---|---|
 | Graph definition | `graph/`, `graph/files/`, `graph/nodes/` | The format (`graph.ts`), `wiring.ts`, `order.ts`, `triggers.ts`, `schedule.ts` (the table the cards stand in), `batching.ts`, `interface.ts` (what a graph offers by name), `schema.ts`; `files/`: the project's file formats (flow, nodes, names, definitions, the run prompt); `nodes/`: the **definition** of every node kind -- start, ai, code, data, end, subgraph -- and its registry. |
 | GUI definition | `gui/`, `gui/widgets/`, `gui/windows/` | `gui.ts` (blocks, what they send and show), `interface.ts` (what a GUI adds to a graph's interface), `size.ts` (the grid's sizes); `widgets/`: the **definition** of every block kind; `windows/`: what the delivered page of windows shares with the notebook -- the grid, the scheme, the order windows run in. |
-| Authoring | `graph/authoring/`, `gui/authoring/`, `backend/authoring/` | What both products write with, and no package carries. `graph/authoring/nodes/` and `gui/authoring/widgets/`: the **design** of every kind (how an AI writes it, what `check` says, what a package needs); `generation.ts`, `history.ts` (the record of a writing), `handedOn.ts` (a graph without what only writing it needs); `check.ts` (the one list of problems), `gui.ts`. `backend/authoring/`: `write.ts` (writes projects), `ask.ts` (a model's transcript, how its answer is read, how a writing fails). |
+| Authoring | `graph/authoring/`, `gui/authoring/`, `backend/authoring/` | What both products write with, and no package carries. `graph/authoring/nodes/` and `gui/authoring/widgets/`: the **design** of every kind (how an AI writes it, what `check` says, what a package needs); `generation.ts`, `history.ts` (the record of a writing), `handedOn.ts` (a graph without what only writing it needs), `providers.ts` (the AI providers as ⚙ Settings tells of them); `check.ts` (the one list of problems), `gui.ts`. `backend/authoring/`: `write.ts` (writes projects), `ask.ts` (a model's transcript, how its answer is read, how a writing fails), `settings.ts` (the AI settings both products' ⚙ Settings read and save). |
 | Host and runtime | `backend/deployment/` | The deployment's, the same code that runs in Use below. |
 | Start-up | `backend/cli/` | The composition root: `main.ts` and `cli.ts` start a run or a server and put the parts together; `runServer` takes the page and the routes of the product it serves. |
 | Structure | `backend/architecture/` | The rules below, asserted on the imports and the folders. |
@@ -165,6 +165,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `graph/authoring/nodes/<kind>/<Kind>NodeDesign.ts` | The **design** of each node kind: how an AI writes it, what `check` says about it, what a package must carry for it. |
 | `graph/authoring/nodes/code/javascript.ts` | The language a code node's body is written in, as whoever writes and tries it needs it said: JavaScript, run by the Node the graph runs on |
 | `graph/authoring/nodes/registry.ts` | The registry of designs: what the editor asks of each kind of node |
+| `graph/authoring/providers.ts` | The AI providers as a person is told of them where one is chosen, so that both products' ⚙ Settings say the same of each |
 | `graph/batching.ts` | Running a node once per item instead of once for the list |
 | `graph/editor/prompts.ts` | The prompts a node is written with: the standard texts of each chat, and what every one sends |
 | `graph/editor/pull.ts` | Pull: the definition a node's wires imply |
@@ -295,6 +296,8 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `backend/authoring/ask.ts` | What writing with a model has in common: the transcript of its calls, how a fenced answer is read, how a writing fails. |
 | `backend/authoring/product.ts` | Switching from one product to the other: find the one that is running, or start it, and say where it is |
 | `backend/authoring/productApi.ts` | The wire between a product and the page it serves, for the way to the other product: who this is, and a switch to the other |
+| `backend/authoring/settings.ts` | The AI settings as a person sets them -- the ⚙ Settings of both products -- and the one file behind them |
+| `backend/authoring/settingsApi.ts` | The wire between a product and its page for the AI settings: which AI runs and which writes, and their keys and addresses |
 | `backend/authoring/write.ts` | A graph written as a folder: the project, saved |
 | `backend/cli/appWindow.ts` | Shows a served tool as a window of its own (Edge or Chrome, `--app`), else in the default browser |
 | `backend/cli/cli.ts` | Running a graph from a command line |
@@ -324,7 +327,6 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `backend/editor/project/folderCheck.ts` | What is wrong with a project folder, and the `check` command's answer |
 | `backend/editor/project/keptRounds.ts` | A round kept as a test: what it was started with and what it handed back, run again without asking a model |
 | `backend/editor/settings/mcpServers.ts` | The tool servers that come with this installation, for the editor |
-| `backend/editor/settings/settings.ts` | The editor's settings dialog, and the one file behind it |
 
 ### `backend/notebook/`
 
@@ -553,6 +555,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `frontend/notebook/elements/Browse.tsx` | Choosing a file or a folder on the machine the notebook runs on, and where a project is kept |
 | `frontend/notebook/elements/Chart.tsx` | The notebook's own charts: bars, lines, points, with their labels. |
 | `frontend/notebook/elements/ModelSaid.tsx` | What the model sent back when its answer could not be made into windows, beside the error. |
+| `frontend/notebook/elements/Settings.tsx` | ⚙ Settings of the notebook: which AI is asked, and what it takes to ask it -- its key, its address |
 | `frontend/notebook/elements/Widgets.tsx` | What a window is made of, drawn the notebook's own way: boxes to put something in and boxes to show what came out |
 | `frontend/notebook/elements/figures.ts` | How the notebook sets the cells of a table: figures to the right, equal decimals, thousands told. |
 | `frontend/notebook/elements/inline.tsx` | The words of the page as a web page reads them: bold, italic, code and links. |
@@ -926,7 +929,7 @@ For the editor only; a package leaves `backend/editor/` behind, so it answers no
 | `POST /api/ai/generate-graph` | The bar under the canvas: design a whole graph from a description, or change one |
 | `POST /api/windows/load`, `POST /api/windows/save` | The notebook: open a project with the windows it was made from (and whether the graph beside them is still what they made), and save windows as a project (`docs/notebook.md`) |
 | `POST /api/windows/describe` | Windows from a description, or the windows there are changed as it says; nothing is written |
-| `GET /api/ai/settings`, `POST /api/ai/settings`, `GET /api/ai/providers` | The two AI settings and the providers to choose from |
+| `GET /api/ai/settings`, `POST /api/ai/settings`, `GET /api/ai/providers` | The two AI settings and the providers to choose from. Both products answer these (`backend/authoring/settings.ts`) |
 | `GET /api/mcp/servers`, `POST /api/mcp/servers/:name` | The tool servers in `mcp/` and what this machine has set up; set one up (install its packages, write its entry, start it once) (loopback only) |
 | `POST /api/deploy/bundle` | Write the tool as a package zip |
 | `POST /api/files/open-external` | Open a node's file in the person's own editor (loopback only) |

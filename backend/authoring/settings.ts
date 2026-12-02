@@ -1,4 +1,4 @@
-// The editor's settings dialog, and the one file behind it.
+// The AI settings as a person sets them -- the ⚙ Settings of both products -- and the one file behind them.
 //
 // Two questions live here. Which endpoints and keys are configured, and which
 // AI the one setting names. The file is the same one the graph's code reads at run
@@ -6,19 +6,19 @@
 // run uses; the dialog never reads a key back, only whether one is set and
 // where it came from.
 //
-// Editor-only: a deployed tool is configured through its environment, and a
+// Authoring only: a deployed tool is configured through its environment, and a
 // gui that could write credentials into a file nobody asked for is not a GUI
-// a recipient should be handed. Hence `backend/editor/`.
+// a recipient should be handed. Hence `backend/authoring/`.
 
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import {
   aiSetting, configuredSettings, LOCAL_PROVIDERS, parseSettingsFile, probeLocal, readSettingsFile, settingsPath, type SettingsFile,
-} from '../../deployment/runtime/ai/settings.ts';
-import { Refusal } from '../../deployment/host/http.ts';
-import { CREDENTIALS, DEFAULT_SETTINGS, needsKey } from '../../deployment/runtime/ai/providers.ts';
-import type { ProviderStatus, SettingsPatch, SettingsStatus, Target } from '../host/api.ts';
-import { messageOf } from '../../../graph/errors.ts';
+} from '../deployment/runtime/ai/settings.ts';
+import { Refusal, type HandlersOf } from '../deployment/host/http.ts';
+import { CREDENTIALS, DEFAULT_SETTINGS, needsKey } from '../deployment/runtime/ai/providers.ts';
+import type { ProviderStatus, SETTINGS_API, SettingsPatch, SettingsStatus, Target } from './settingsApi.ts';
+import { messageOf } from '../../graph/errors.ts';
 
 type Env = Record<string, string | undefined>;
 
@@ -157,7 +157,7 @@ export async function setupLines(cwd = process.cwd(), env: Env = process.env): P
   const { target, problem, writing, writing_problem } = await providerStatus(cwd, env);
   const line = (what: string, chosen: Target, trouble: string) => `${what}: ${chosen.provider}/${chosen.model || '(no model)'}${trouble ? ` -- ${trouble}` : ''}`;
   const apart = writing.provider !== target.provider || writing.model !== target.model;
-  return [line(apart ? 'AI that runs the nodes' : 'AI (writing, ▶ Try, runs)', target, problem), ...(apart ? [line('AI that writes', writing, writing_problem)] : [])];
+  return [line(apart ? 'AI that runs' : 'AI', target, problem), ...(apart ? [line('AI that writes', writing, writing_problem)] : [])];
 }
 
 /** What a person calls each provider, in a sentence. */
@@ -209,4 +209,19 @@ export async function providerStatus(cwd = process.cwd(), env: Env = process.env
   const target = await aiSetting(cwd, env);
   const writing = await aiSetting(cwd, env, 'write');
   return { local, target, problem: troubleWith(target, local, cwd, env), writing, writing_problem: troubleWith(writing, local, cwd, env) };
+}
+
+/** The routes of `SETTINGS_API`, as either product's server answers them. */
+export function settingsRoutes(): HandlersOf<typeof SETTINGS_API> {
+  return {
+    aiSettings: () => status(),
+    async saveAiSettings(asked) {
+      try {
+        return await save(asked);
+      } catch (error) {
+        throw new Refusal(500, `Could not write ${settingsPath()}: ${messageOf(error)}`);
+      }
+    },
+    providers: () => providerStatus(),
+  };
 }

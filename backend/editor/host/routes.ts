@@ -7,7 +7,7 @@
 // Each handler takes the request the table promises and returns its response;
 // a refusal is thrown as a `Refusal` with its status. What the handlers do is
 // done elsewhere: running by the executor, files by `files.ts`, the project by
-// `backend/deployment/project/folder.ts`, generation by `generate.ts`, settings by `settings.ts`.
+// `backend/deployment/project/folder.ts`, generation by `generate.ts`, settings by `backend/authoring/settings.ts`.
 
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -24,13 +24,13 @@ import { builtGui } from '../../deployment/project/layout.ts';
 import { expandHome } from '../../deployment/host/browse.ts';
 import { zipMode } from '../project/deploy/launchers.ts';
 import { nodeRuntime } from '../../deployment/runtime/services.ts';
-import { aiSetting, settingsPath } from '../../deployment/runtime/ai/settings.ts';
+import { aiSetting } from '../../deployment/runtime/ai/settings.ts';
 import { Download, Refusal, type HandlersOf } from '../../deployment/host/http.ts';
 import { EDITOR_API, type AICall, type GraphFile } from './api.ts';
 import { holderOf, type SessionHolder } from '../../deployment/host/session.ts';
 import * as files from '../project/files.ts';
 import { NotAGraph, NotFound, messageOf } from '../../../graph/errors.ts';
-import * as settings from '../settings/settings.ts';
+import { settingsRoutes } from '../../authoring/settings.ts';
 import * as servers from '../settings/mcpServers.ts';
 import * as project from '../../deployment/project/folder.ts';
 import * as write from '../../authoring/write.ts';
@@ -227,17 +227,7 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
       return { stopped: true };
     },
 
-    aiSettings: () => settings.status(),
-
-    async saveAiSettings(asked) {
-      try {
-        return await settings.save(asked);
-      } catch (error) {
-        throw new Refusal(500, `Could not write ${settingsPath()}: ${messageOf(error)}`);
-      }
-    },
-
-    providers: () => settings.providerStatus(),
+    ...settingsRoutes(),
 
     mcpServers: () => servers.list(),
     saveMcpServer: (asked) => servers.save(String(asked.name ?? ''), asked.values ?? {}),
