@@ -85,7 +85,8 @@ export function handoffActions(
         // the GUI shows is still true and stays: pressing "Plot" must not
         // blank the summary beside it. A whole round starts from a clean slate.
         const shown = state.executionResult as ExecutionResult | null;
-        state.executionResult = (shown && round.started ? mergeResults(shown, made) : made) as never;
+        // Merged, it still says which nodes this round ran: what is remarked of a run is remarked of those.
+        state.executionResult = (shown && round.started ? { ...mergeResults(shown, made), fresh: made.node_results.map((one) => one.node_id) } : made) as never;
       });
     },
   };

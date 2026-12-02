@@ -78,6 +78,11 @@ describe('the report of a run', () => {
     expect(ran([]).well).toBe(false);
     // A value that is one, however small, is shown: a count of nought is an answer.
     expect(ran(0).well).toBe(true);
+    // One end point of two rightly empty -- what failed, what was turned down -- is nothing to remark; nor is what an earlier round left.
+    const two = [...typed, { id: 'errors', label: 'Errors', node_type: 'end' }];
+    const end = (node_id: string, value: unknown) => ({ node_id, status: 'success' as const, inputs: { value }, outputs: {} });
+    expect(runReport({ status: 'success', outputs: {}, node_results: [end('end', 'x'), end('errors', null)] }, two).well).toBe(true);
+    expect(runReport({ status: 'success', outputs: {}, node_results: [end('end', ''), end('errors', 'x')], fresh: ['errors'] }, two).well).toBe(true);
     expect(ran([{ a: 1 }]).summary).toBe('It went well: 2 of 2 nodes ran.');
   });
 
