@@ -121,7 +121,16 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
       await startFromGui(graph, runtime, registry);
       const { inputs, upstream } = await tries().arriving({ graph, node: String(asked.node_id ?? '') });
       const failed = upstream.node_results.find((result) => result.status === 'error');
-      return { inputs, error: failed ? `${failed.node_id}: ${failed.error}` : null };
+      // What else is to be known of where an example came from: a node that failed in part, one whose result does not fit
+      // its files, and one that was not run again -- without saying it, an example is taken for proof that they work now.
+      const doubts = upstream.node_results.flatMap((result) => {
+        const name = graph.nodes.find((one) => one.id === result.node_id)?.label || result.node_id;
+        if (result.status === 'partial') return [`part of "${name}" failed: ${result.error}`];
+        if (result.reused) return [`"${name}" was not run again -- this is what it made earlier, with nothing it depends on changed since`];
+        const off = result.messages?.find((message) => message.startsWith('Does not fit'));
+        return off ? [`"${name}": ${off}`] : [];
+      });
+      return { inputs, error: failed ? `${failed.node_id}: ${failed.error}` : null, ...(doubts.length ? { doubts } : {}) };
     },
 
     openGraph: (asked) => onFile(asked.path, 'load', (path) => project.loadGraph(path)),
