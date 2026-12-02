@@ -3,7 +3,7 @@ import type { GraphNode, Port, Wire } from '../../document/graph';
 import { NODE_KINDS } from '../../document/model/nodeKinds';
 import { definitionExample, typedefProperties } from '../../../../graph/files/definition.ts';
 import { inputFile, outputFile } from '../../../../graph/editor/pull.ts';
-import { modelsBefore, pullGap, pullable, pullableOutput, pulledOutputs, pulledPorts, statedPorts } from './pull';
+import { modelsBefore, onlyStated, pullGap, pullable, pullableOutput, pulledOutputs, pulledPorts, statedPorts } from './pull';
 
 /**
  * Pull: input.js read off the graph -- the type from the output.js of the node
@@ -60,6 +60,11 @@ describe('pulling an input', () => {
     // Each call of a node that runs per item makes one answer: what arrives after it is the list of them.
     const perItem: GraphNode = { ...reader, config: { ...reader.config, batch_mode: 'per_item' }, inputs: [port('input', { multi: true })], outputs: [port('text', { kind: 'output', multi: true })] };
     expect(statedPorts(only, [writer, perItem, only], edges)).toMatchObject([{ id: 'text', type: 'Array<string>', example: ['one two'] }]);
+    // An example a run did not bring is known as that: it is said with the pull, and is no proof that the node before works.
+    const none = { inputs: {}, texts: {} };
+    expect(onlyStated(only, pulledPorts(only, nodes, edges, none), nodes, edges, none)).toEqual(['text']);
+    const ran = { inputs: { text: 'Real text.' }, texts: {} };
+    expect(onlyStated(only, pulledPorts(only, nodes, edges, ran), nodes, edges, ran)).toEqual([]);
     // A wired input nothing states an example for is left to be asked: half an input.js is none.
     expect(statedPorts(counter, [writer, NODE_KINDS.code.create('reader'), counter], edges)).toBeUndefined();
   });

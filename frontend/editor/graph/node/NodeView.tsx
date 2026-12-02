@@ -180,6 +180,14 @@ function Opened({ node, panel, onClose, onOpenGui }: {
     }), ONCE);
     setOpen(SETTINGS);
   };
+  /** A port taken away where it was added: its wire goes with it, and its key in the definition (`withPorts`). One undo step. */
+  const removePort = (side: 'inputs' | 'outputs', id: string) => {
+    panel.change((current) => withPorts(current, {
+      inputs: current.inputs,
+      outputs: current.outputs,
+      [side]: current[side].filter((port) => port.id !== id),
+    }), ONCE);
+  };
 
   // The input is pulled, not chatted: what feeds it says what it is.
   const asking = modelsBefore(node, graphNodes, wires, columnsOf(table)).map((one) => labels[one.id]);
@@ -206,13 +214,18 @@ function Opened({ node, panel, onClose, onOpenGui }: {
       }]
         : part === 'example' ? []
           : [{ id: 'chat', label: 'Chat', title: `Say what ${file} should hold: it is written, and changed as you say` }];
+    const editable = !!side && ownPorts && builder.portEditing[side] === 'edit';
     return {
       id: part,
       label: partName(node, part),
-      ports: side ? { kind: part as 'input' | 'output', names: portIdsOf(node, part as 'input' | 'output'), ...(strayDefinition(node, part as 'input' | 'output') ? { stray: { file } } : {}) } : undefined,
+      ports: side ? {
+        kind: part as 'input' | 'output', names: portIdsOf(node, part as 'input' | 'output'),
+        ...(strayDefinition(node, part as 'input' | 'output') ? { stray: { file } } : {}),
+        ...(editable ? { remove: (name: string) => removePort(side, name) } : {}),
+      } : undefined,
       actions: [...first, { id: 'file', label: 'File', title: `${file}: read it and edit it here`, written: isWritten(node, part) }],
-      add: side && ownPorts && builder.portEditing[side] === 'edit'
-        ? { title: `Add ${side === 'inputs' ? 'an input' : 'an output'}`, onClick: () => addPort(side) }
+      add: side && editable
+        ? { title: `Add ${side === 'inputs' ? 'an input' : 'an output'}: it is named, typed and removed in the node's settings, which open`, onClick: () => addPort(side) }
         : undefined,
     };
   });
