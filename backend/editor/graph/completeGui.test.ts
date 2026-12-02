@@ -89,6 +89,29 @@ describe('a GUI written whole', () => {
     const each = graph.nodes.find((one) => one.id === 'each')!;
     expect([each.config.batch_mode, each.inputs.find((port) => port.id === 'file')!.multi]).toEqual(['per_item', true]);
   });
+
+  it('takes back no choice: a node a change left as it was, an input declared a list, a block set to send the path', () => {
+    const built = () => parseGraph({
+      nodes: [
+        { id: 'go', node_type: 'start', config: { started_by: 'gui' } },
+        { id: 'sort', node_type: 'code', inputs: [{ id: 'names', name: 'Names', kind: 'input', data_type: 'list', field: 'folder' }, { id: 'where', name: 'Where', kind: 'input', data_type: 'any', field: 'pick' }], outputs: [] },
+        { id: 'old', node_type: 'code', inputs: [{ id: 'files', name: 'Files', kind: 'input', data_type: 'any', field: 'folder' }], outputs: [] },
+      ],
+      edges: [
+        { id: 'a', source_node_id: 'go', source_port_id: 'data', target_node_id: 'sort', target_port_id: 'names' },
+        { id: 'b', source_node_id: 'go', source_port_id: 'data', target_node_id: 'sort', target_port_id: 'where' },
+        { id: 'c', source_node_id: 'go', source_port_id: 'data', target_node_id: 'old', target_port_id: 'files' },
+      ],
+      gui: { blocks: [
+        { id: 'folder', kind: 'input_picker', mode: 'directory', sends_to: ['go'] },
+        { id: 'pick', kind: 'input_picker', mode: 'file', send: 'path', sends_to: ['go'] },
+      ] },
+    });
+    const graph = built();
+    completeGui(graph, registry, new Set(['old']));
+    const types = graph.nodes.flatMap((node) => node.inputs.filter((port) => node.node_type === 'code').map((port) => `${port.id}:${port.data_type}`));
+    expect(types).toEqual(['names:list', 'where:any', 'files:any']);
+  });
 });
 
 describe('a graph a model wired by naming outputs', () => {

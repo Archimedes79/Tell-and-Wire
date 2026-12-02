@@ -52,7 +52,8 @@ export function paramsOf(node: Pick<GraphNode, 'config'>): Param[] {
     const type = PARAM_TYPES.includes(one.type as ParamType) ? one.type as ParamType : 'text';
     found.push({
       name: one.name, type,
-      ...(typeof one.default === 'string' && one.default !== '' ? { default: one.default } : {}),
+      // As typed on a command line; written in a graph file as the number or the true it stands for, it is the same default.
+      ...(['string', 'number', 'boolean'].includes(typeof one.default) && one.default !== '' ? { default: String(one.default) } : {}),
       ...(one.required === true ? { required: true } : {}),
       ...(typeof one.description === 'string' && one.description.trim() ? { description: one.description.trim() } : {}),
     });
@@ -101,9 +102,9 @@ function typed(param: Param, given: string | true): string | number | boolean {
 /**
  * The package's values for what was given: every parameter by its name, typed, the default where nothing was
  * given, and nothing for one that has neither. Refused, in a sentence, for a name that is no parameter, a
- * value of the wrong kind, and a parameter that must be given and was not.
+ * value of the wrong kind, and a parameter that must be given and was not -- by a flag, or another way (*said*).
  */
-export function valuesFromFlags(params: Param[], flags: Flags): Record<string, unknown> {
+export function valuesFromFlags(params: Param[], flags: Flags, said: ReadonlySet<string> = new Set()): Record<string, unknown> {
   const names = params.map((param) => `--${param.name}`);
   for (const given of Object.keys(flags)) {
     if (!params.some((param) => param.name === given)) {
@@ -118,7 +119,7 @@ export function valuesFromFlags(params: Param[], flags: Flags): Record<string, u
     if (given !== undefined) values[param.name] = typed(param, given);
     else if (param.type === 'flag') values[param.name] = param.default === 'true';
     else if (param.default !== undefined) values[param.name] = typed(param, param.default);
-    else if (param.required) missing.push(`--${param.name}`);
+    else if (param.required && !said.has(param.name)) missing.push(`--${param.name}`);
   }
   if (missing.length) throw new Error(`Missing ${missing.join(', ')}: ${missing.length > 1 ? 'they are' : 'it is'} required. --help says what ${missing.length > 1 ? 'each is' : 'it is'}.`);
   return values;

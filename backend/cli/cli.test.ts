@@ -150,6 +150,12 @@ describe("a start point's command line", () => {
       expect(told((await printed([dir, '--text', 'a b c d e'])).out)).toBe('a b c');
       // What --value says still wins: it names exactly what it means.
       expect(told((await printed([dir, '--text', 'a b', '--value', 'text=x y'])).out)).toBe('x y');
+      // A required parameter given by --value alone is given; a package's --serve with the tool's words runs the tool.
+      expect(told((await printed([dir, '--event', 'say', '--value', 'text=hi'])).out)).toBe('hi');
+      expect(told((await printed([dir, '--serve', '--text', 'hi'])).out)).toBe('hi');
+      // A mistyped option is said, never passed over.
+      await expect(printed([dir, '--mcp', '--mcp-rot', '.'])).rejects.toThrow(/Unknown option "--mcp-rot"/);
+      await expect(printed([dir, '--serve', '--prot', '9000'])).rejects.toThrow(/Unknown option "--prot"/);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

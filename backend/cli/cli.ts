@@ -367,9 +367,14 @@ export async function main(argv: string[]): Promise<number> {
   const options = parseArgs(argv);
   // First, and needing no graph: nothing below may get the chance to write a
   // line to stdout, which from here on belongs to the protocol.
+  // A mistyped option is said, never passed over: "--mcp-rot ./project" served the whole current folder.
+  if (options.mcp || options.bundle || options.editor) refuseFlags(options.flags);
   if (options.mcp) return (await editorCommands()).runMcp(options.mcpRoot || undefined);
   if (options.bundle) return (await editorCommands()).makeBundle(options.graphPath, options.bundle);
-  if (options.serve || options.editor) return runServer(options);
+  // A package with a GUI starts with --serve. What is typed for the tool's command line after it -- or --help -- means it
+  // is to be run from there, not served: the words would otherwise be dropped, and a window opened instead.
+  const called = options.help || Object.keys(options.flags).length > 0;
+  if (options.editor || (options.serve && !called)) return runServer(options);
   if (options.help) {
     process.stdout.write(`${await helpFor(options)}
 `);
@@ -392,6 +397,14 @@ export async function main(argv: string[]): Promise<number> {
   if (options.keep && options.every) throw new Error('--keep keeps one round: run it without --every.');
   return withCore((core) => (options.every ? runEvery(graph, trigger, options, core) : runOnce(graph, trigger, options, core)));
 }
+
+/** Refuse what no option of this command is, where there is no tool whose parameter it could be. */
+function refuseFlags(flags: Flags): void {
+  const [first] = Object.keys(flags);
+  if (first !== undefined) throw new Error(`Unknown option "--${first}". ${KNOWN_OPTIONS}.`);
+}
+
+const KNOWN_OPTIONS = 'This command knows --value, --event, --keep, --every, --limit, --bundle, --serve, --port, --editor, --host, --mcp, --mcp-root and --help';
 
 /** The start points a call starts that declare parameters: the tool's command line, by start point. */
 function commandLines(graph: Graph): { node: Graph['nodes'][number]; params: ReturnType<typeof paramsOf> }[] {
@@ -418,11 +431,11 @@ async function resolveCommandLine(graph: Graph, options: CliOptions): Promise<vo
     if (!options.event && lines.length > 1) {
       throw new Error(`This tool has more than one command line, so say which with --event: ${lines.map((one) => one.node.id).join(', ')}.`);
     }
-    throw new Error(
-      `Unknown option "--${typed[0]}". This command knows --value, --event, --keep, --every, --limit, --bundle, `
-        + '--serve, --port, --editor, --host, --mcp, --mcp-root and --help; and this tool\'s start point declares no parameters of its own.',
-    );
+    throw new Error(`Unknown option "--${typed[0]}". ${KNOWN_OPTIONS}; and this tool's start point declares no parameters of its own.`);
   }
+  // Nothing typed and no event named: a tool that starts itself, by a clock above all, is run as that -- picking its
+  // command line then ran the call's branch on every tick, and the clock's branch never.
+  if (!typed.length && !options.event && graphTriggers(graph, registry).length) return;
   const flags: Flags = { ...options.flags };
   let stdin: Promise<string> | undefined;
   for (const [name, given] of Object.entries(flags)) {
@@ -436,8 +449,8 @@ async function resolveCommandLine(graph: Graph, options: CliOptions): Promise<vo
     }
   }
   options.event = line.node.id;
-  // What was said with --value still wins: it names exactly what it means.
-  options.values = { ...valuesFromFlags(line.params, flags), ...options.values };
+  // What was said with --value still wins: it names exactly what it means -- and a required parameter given that way is given.
+  options.values = { ...valuesFromFlags(line.params, flags, new Set(Object.keys(options.values ?? {}))), ...options.values };
 }
 
 /** What `--help` prints: the tool's own command line where it declares one, else what this command takes. */
