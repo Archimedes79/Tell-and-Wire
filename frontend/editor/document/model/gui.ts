@@ -204,7 +204,8 @@ export function defaultField(blocks: GuiWidget[], start: GraphNode, port?: Port)
     const part = (key: string | undefined) => (key ? choices.find((choice) => choice.value === `${block.id}.${key}`) : undefined);
     return { choice: part(port?.id) ?? part(main) ?? choices[0], name: block.label || block.id };
   }
-  const choices = exampleChoices(start);
+  // What its command line declares, and what a call sends it for example: with no block sending, this is what it takes.
+  const choices = fieldChoices([], start);
   const parts = choices.filter((choice) => !choice.value.includes('.'));
   const choice = choices.find((one) => one.value === port?.id) ?? (parts.length === 1 ? parts[0] : undefined);
   return choice ? { choice, name: choice.label } : undefined;

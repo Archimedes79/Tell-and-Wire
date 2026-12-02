@@ -57,11 +57,14 @@ export async function sweepGraph({ say, stopped }: { say: (message: string) => v
   const nodesOf = () => live().rfNodes.map((item) => item.data.graphNode);
   const dslEdges = (): GraphEdge[] => live().rfEdges.map(graphEdge);
 
-  const missing = missingExamples(nodesOf(), dslEdges(), live().gui);
+  // Asked for only where there is something to write: a finished tool with an empty picker has nothing to wait for.
+  const missing = nodesOf().some((node) => missingOf(node).length) ? missingExamples(nodesOf(), dslEdges(), live().gui) : [];
   if (missing.length) {
     // A step to take, not a failure: this is the first thing said to someone whose tool was just built from a sentence.
-    say(`⚠ Next: choose an example for ${missing.map((n) => `"${n.label || n.id}"`).join(', ')} -- on the GUI tab, in the block's Folder or File field. `
-      + 'The nodes are then written against it, by themselves; without one they would be written against a guess.');
+    // A block's path is chosen on the GUI tab, a start point's in its own settings.
+    const where = missing.every((one) => 'node_type' in one) ? "in the start point's settings" : "on the GUI tab, in the block's Folder or File field";
+    say(`⚠ Next: choose an example for ${missing.map((n) => `"${n.label || n.id}"`).join(', ')} -- ${where}. `
+      + 'The nodes are then written against it, by themselves, once you have left the field; without one they would be written against a guess.');
     return 'waiting';
   }
 
@@ -121,6 +124,12 @@ const asked = create<{ count: number }>(() => ({ count: 0 }));
 
 /** How long an example chosen must stand unchanged before a sweep that waited for it goes on (ms). */
 const SETTLED = 1500;
+
+/** Whether a field is being typed into: a path half typed -- a folder above the one meant is a folder too -- is not one chosen. */
+const typing = (): boolean => document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
+
+/** The ids of the nodes of the open graph that have something still to be written. */
+const unwritten = (): string => useGraphStore.getState().rfNodes.filter((item) => missingOf(item.data.graphNode).length).map((item) => item.id).sort().join(' ');
 export const requestSweep = (): void => asked.setState((state) => ({ count: state.count + 1 }));
 
 export function useGraphSweep(): SweepState {
@@ -128,35 +137,45 @@ export function useGraphSweep(): SweepState {
   const [message, setMessage] = useState('');
   const stopping = useRef(false);
 
-  // The graph a sweep stopped in for want of an example: once it has one, the sweep goes on without a second press.
-  const [waiting, setWaiting] = useState<number | null>(null);
+  // The document a sweep stopped in for want of an example, and what it had still to write: once the example is there, the
+  // sweep goes on without a second press. Anything else that changes what is to be written ends the wait: a sweep that
+  // started by itself long after, for a node added since, would ask a model nobody had asked for.
+  const [waiting, setWaiting] = useState<{ opened: number; nodes: string } | null>(null);
 
   const run = useCallback(async () => {
     stopping.current = false;
     setBusy(true);
     setWaiting(null);
+    setMessage('Generating…');
     try {
       const outcome = await sweepGraph({ say: setMessage, stopped: () => stopping.current });
-      if (outcome === 'waiting') setWaiting(useGraphStore.getState().document);
+      if (outcome === 'waiting') setWaiting({ opened: useGraphStore.getState().opened, nodes: unwritten() });
     } finally {
       setBusy(false);
     }
   }, []);
 
-  const opened = useGraphStore((s) => s.document);
+  const opened = useGraphStore((s) => s.opened);
   const gui = useGraphStore((s) => s.gui);
   const rfNodes = useGraphStore((s) => s.rfNodes);
   useEffect(() => {
-    if (waiting === null || busy) return undefined;
-    if (opened !== waiting) {
+    if (!waiting || busy) return undefined;
+    if (opened !== waiting.opened) {
       setWaiting(null);
       return undefined;
     }
+    // Inside a node's graph the canvas shows other nodes: the wait goes on until the canvas is back out.
+    if (useGraphStore.getState().subgraphStack.length) return undefined;
+    if (unwritten() !== waiting.nodes) {
+      setWaiting(null);
+      setMessage('');
+      return undefined;
+    }
     const nodes = rfNodes.map((item) => item.data.graphNode);
-    const ready = !missingExamples(nodes, useGraphStore.getState().rfEdges.map(graphEdge), gui).length && nodes.some((node) => missingOf(node).length);
-    if (!ready) return undefined;
-    // A path is typed a letter at a time: it is taken once it has stood still.
-    const timer = setTimeout(() => { void run(); }, SETTLED);
+    if (missingExamples(nodes, useGraphStore.getState().rfEdges.map(graphEdge), gui).length) return undefined;
+    let timer: ReturnType<typeof setTimeout>;
+    const whenLeft = () => { timer = setTimeout(() => { if (typing()) whenLeft(); else void run(); }, SETTLED); };
+    whenLeft();
     return () => clearTimeout(timer);
   }, [waiting, busy, opened, gui, rfNodes, run]);
 

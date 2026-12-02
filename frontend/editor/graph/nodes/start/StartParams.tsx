@@ -47,7 +47,8 @@ export default function StartParams({ node, setConfig }: Pick<NodePanelProps, 's
             />
             <select
               className={`${input} w-24`} style={FIELD} value={param.type}
-              onChange={(event) => change(at, { type: event.target.value as Param['type'] })} aria-label={`Parameter ${at + 1} kind`}
+              // A flag has no default and is never required, and its fields for both are hidden: left behind, they could not be cleared.
+              onChange={(event) => change(at, event.target.value === 'flag' ? { type: 'flag', default: undefined, required: undefined } : { type: event.target.value as Param['type'] })} aria-label={`Parameter ${at + 1} kind`}
             >
               {PARAM_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
             </select>
