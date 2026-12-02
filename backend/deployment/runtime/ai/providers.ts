@@ -260,6 +260,19 @@ function isRetryable(error: unknown): boolean {
   return error instanceof UnreachableError && error.transient;
 }
 
+/**
+ * A provider's answer, read as the JSON it should be. A web page in its place
+ * means the address leads to some other server: said so, with where to look,
+ * not as a parse error that reads like a fault of the model.
+ */
+function answerOf(text: string, url: string): Record<string, unknown> {
+  try {
+    return JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    throw new Error(`${hostOf(url)} answered with something other than the AI's JSON, a web page most likely. Check the address in ⚙ Settings.`);
+  }
+}
+
 async function post(
   provider: string,
   url: string,
@@ -293,7 +306,7 @@ async function post(
       const next = remedy(provider, response.status, said);
       throw new HttpError(response.status, `${response.status}: ${said}${next && !/[.!?]\s*$/.test(said) ? '.' : ''}${next}`);
     }
-    return JSON.parse(text) as Record<string, unknown>;
+    return answerOf(text, url);
   } catch (error) {
     // Said as what it was. Left as an AbortError it reads as a dropped
     // connection, and a dropped connection is retried.
