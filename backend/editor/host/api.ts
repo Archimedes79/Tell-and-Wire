@@ -246,7 +246,7 @@ export const EDITOR_API = {
   runNode: route<OnNode & { inputs: Record<string, unknown> }, NodeResult>('POST', '/api/execute/node'),
 
   /** What would arrive at a node: what feeds it is run, the node is not. */
-  nodeInputs: route<OnNode, { inputs: Record<string, unknown>; error: string | null }>('POST', '/api/execute/inputs'),
+  nodeInputs: route<OnNode, { inputs: Record<string, unknown>; error: string | null; doubts?: string[] }>('POST', '/api/execute/inputs'),
 
   /** ▶ Try: one call of a node on the example in its input.js, held to its output.js. */
   testNode: route<OnNode, ExampleRun>('POST', '/api/execute/example'),
