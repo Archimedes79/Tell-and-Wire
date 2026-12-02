@@ -89,7 +89,8 @@ export default function TableWidgetView({ widget, value, incoming }: WidgetViewP
 
   return (
     <div className="relative group h-full">
-      <div className="h-full overflow-auto">
+      {/* Placed in the block, not part of what sizes it: a table of a thousand rows scrolls where it stands, and what is under it stays put. */}
+      <div className="absolute inset-0 overflow-auto">
         <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: TABLE_TEXT }}>
           <thead>
             <tr>

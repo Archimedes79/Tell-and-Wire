@@ -99,7 +99,9 @@ export default function ChatWidgetView({ value, onChange, onTrigger, busy, contr
 
   return (
     <div className="flex flex-col gap-2 h-full min-h-0">
-      <div className="flex-1 min-h-0 overflow-auto flex flex-col gap-2 pr-1" style={{ minHeight: 60 }}>
+      {/* The conversation scrolls in a frame that keeps the block's size, however long it gets. */}
+      <div className="relative flex-1" style={{ minHeight: 60 }}>
+      <div className="absolute inset-0 overflow-auto flex flex-col gap-2 pr-1">
         {messages.length === 0 && !sending && (
           <div className="m-auto text-sm" style={{ color: DIMMER }}>Say something to start.</div>
         )}
@@ -123,6 +125,7 @@ export default function ChatWidgetView({ value, onChange, onTrigger, busy, contr
           </div>
         )}
         <div ref={end} />
+      </div>
       </div>
 
       <Meter tokens={sentTokens(chat)} model={model} problem={problem} />

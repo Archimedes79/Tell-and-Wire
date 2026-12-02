@@ -33,7 +33,9 @@ export default function ImageViewWidgetView({ widget, value, incoming }: WidgetV
   const problems = items.filter((item) => !item.startsWith('data:') && !item.startsWith('http'));
 
   return (
-    <div className="h-full overflow-auto rounded-lg p-2" style={{ background: SUNKEN }}>
+    <div className="relative h-full">
+    {/* Placed in the block, not part of what sizes it: many pictures scroll where they stand. */}
+    <div className="absolute inset-0 overflow-auto rounded-lg p-2" style={{ background: SUNKEN }}>
       {/* Said as the other blocks say it: this is what whoever uses the tool
           sees, and how the graph is wired is not theirs to do. */}
       {images.length === 0 && problems.length === 0 && (
@@ -60,6 +62,7 @@ export default function ImageViewWidgetView({ widget, value, incoming }: WidgetV
       {images.length > 1 && (
         <p className="text-xs mt-2 px-1" style={{ color: MUTED }}>{images.length} images</p>
       )}
+    </div>
     </div>
   );
 }
