@@ -63,6 +63,8 @@ export interface Arrived {
   /** The inputs whose file could not be read. */
   unread: string[];
   error: string | null;
+  /** What else is to be known of where the examples came from: said with the pull. */
+  doubts?: string[];
 }
 
 /**
@@ -85,7 +87,7 @@ export async function arrivedAt(node: GraphNode, graph: Graph): Promise<Arrived>
       unread.push(port);
     }
   }
-  return { inputs: got.inputs, texts, unread, error: null };
+  return { inputs: got.inputs, texts, unread, error: null, doubts: got.doubts };
 }
 
 /** The inputs of *node* as a pull writes them (`inputFile`), from what *arrived* of a run before it. */
@@ -203,7 +205,12 @@ export const pullableOutput = (node: GraphNode, nodes: GraphNode[], edges: Wire[
  * against it, and against none is written against nothing.
  */
 export function pullGap(node: GraphNode, ports: PulledPort[], edges: Wire[], arrived: Arrived): string {
-  if (arrived.error) return `there is no example from a run: ${arrived.error}`;
+  if (arrived.error) {
+    // An example may be there all the same: the one the node before states in its output.js, which is no sign that it works.
+    return ports.some((port) => port.example !== undefined)
+      ? `a run of what feeds it failed: ${arrived.error}. An example in it may be the one output.js states, not what was made.`
+      : `there is no example from a run: ${arrived.error}`;
+  }
   const wired = new Set(edges.filter((edge) => edge.target === node.id).map((edge) => edge.targetHandle));
   const bare = ports.filter((port) => port.example === undefined && wired.has(port.id)).map((port) => `"${port.id}"`);
   if (!bare.length) return '';
