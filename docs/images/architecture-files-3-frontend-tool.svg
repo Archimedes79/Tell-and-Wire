@@ -310,8 +310,8 @@
 <text class="r" x="954" y="1505">the error.</text>
 <line class="row" x1="946" x2="1358" y1="1511.5" y2="1511.5"/>
 <text class="f" x="946" y="1527.5">Settings.tsx</text>
-<text class="r" x="954" y="1542">⚙ Settings of the notebook: which AI is asked, and what it takes to ask it -- its</text>
-<text class="r" x="954" y="1556.5">key, its address</text>
+<text class="r" x="954" y="1542">⚙ Settings of the notebook: which AI runs the tool, which one builds it, and what</text>
+<text class="r" x="954" y="1556.5">it takes to ask them -- a key, an address</text>
 <line class="row" x1="946" x2="1358" y1="1563" y2="1563"/>
 <text class="f" x="946" y="1579">Widgets.tsx</text>
 <text class="r" x="954" y="1593.5">What a window is made of, drawn the notebook's own way: boxes to put something in</text>

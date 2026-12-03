@@ -149,7 +149,7 @@ export default function App() {
         >
           {look === 'dark' ? '☀ Light' : '☾ Dark'}
         </button>
-        <button className="nb-btn quiet" onClick={() => setSettings(true)} title="Which AI is asked, and its key">⚙ Settings</button>
+        <button className="nb-btn quiet" onClick={() => setSettings(true)} title="Which AI runs the tool, which builds it, and their keys">⚙ Settings</button>
         {doc && (going
           ? <button className="nb-btn" onClick={() => { void stopRuns(); }}>■ Stop</button>
           : <button className="nb-btn primary" disabled={problems.length > 0} onClick={() => { void runAll(); }} title="Run every window that is not current, in order">▶ Run all</button>)}

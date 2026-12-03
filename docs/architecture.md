@@ -555,7 +555,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `frontend/notebook/elements/Browse.tsx` | Choosing a file or a folder on the machine the notebook runs on, and where a project is kept |
 | `frontend/notebook/elements/Chart.tsx` | The notebook's own charts: bars, lines, points, with their labels. |
 | `frontend/notebook/elements/ModelSaid.tsx` | What the model sent back when its answer could not be made into windows, beside the error. |
-| `frontend/notebook/elements/Settings.tsx` | ⚙ Settings of the notebook: which AI is asked, and what it takes to ask it -- its key, its address |
+| `frontend/notebook/elements/Settings.tsx` | ⚙ Settings of the notebook: which AI runs the tool, which one builds it, and what it takes to ask them -- a key, an address |
 | `frontend/notebook/elements/Widgets.tsx` | What a window is made of, drawn the notebook's own way: boxes to put something in and boxes to show what came out |
 | `frontend/notebook/elements/figures.ts` | How the notebook sets the cells of a table: figures to the right, equal decimals, thousands told. |
 | `frontend/notebook/elements/inline.tsx` | The words of the page as a web page reads them: bold, italic, code and links. |

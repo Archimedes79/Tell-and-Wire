@@ -10,7 +10,7 @@ const status: SettingsStatus = {
   ai: { provider: '', model: '', environment: [] },
   writing: { provider: '', model: '', environment: [] },
   endpoints: { ollama: 'http://localhost:11434', google: GEMINI },
-  credentials: { google: { configured: false, source: '' } },
+  credentials: { google: { configured: false, source: '' }, openai: { configured: false, source: '' } },
 };
 const saved: SettingsPatch[] = [];
 vi.mock('../document/api', async (actual) => ({
@@ -44,7 +44,7 @@ async function enter(box: Element, value: string): Promise<void> {
 }
 
 describe('the notebook\'s settings', () => {
-  it('says what is in the way, takes a provider and its key, and saves them as the one AI', async () => {
+  it('says what is in the way, and saves one AI to run the tool and another to build it, each with its key', async () => {
     const closed = vi.fn();
     screen = document.createElement('div');
     document.body.appendChild(screen);
@@ -54,10 +54,18 @@ describe('the notebook\'s settings', () => {
     expect(screen.querySelector('[role="status"]')!.textContent).toBe('Ollama is not running.');
     expect(save.disabled).toBe(true);
 
-    await enter(screen.querySelector('select')!, 'google');
-    await enter(screen.querySelector('input[type="password"]')!, ' my-key ');
+    const [runs, builds] = screen.querySelectorAll('section');
+    await enter(runs.querySelector('select')!, 'google');
+    await enter(runs.querySelector('input[type="password"]')!, ' my-key ');
+    // Left unset it is the one above, and asks for nothing of its own.
+    expect(builds.querySelector('input[type="password"]')).toBeNull();
+    await enter(builds.querySelector('select')!, 'openai');
+    await enter(builds.querySelector('input[type="password"]')!, 'other-key');
     await act(async () => { save.click(); });
-    expect(saved).toEqual([{ ai: { provider: 'google', model: '' }, endpoints: status.endpoints, api_keys: { google: 'my-key' }, clear_keys: [] }]);
+    expect(saved).toEqual([{
+      ai: { provider: 'google', model: '' }, writing: { provider: 'openai', model: '' },
+      endpoints: status.endpoints, api_keys: { google: 'my-key', openai: 'other-key' }, clear_keys: [],
+    }]);
     expect(closed).toHaveBeenCalled();
   });
 });

@@ -312,6 +312,9 @@ textarea.nb-pre { width: 100%; min-height: 150px; resize: vertical; border: 0; }
 .nb-settings .row input { flex: 1; min-width: 0; }
 .nb-settings .trouble { color: var(--red); font-size: 13px; }
 .nb-settings label .nb-note { font-weight: 400; }
+.nb-settings section { display: flex; flex-direction: column; gap: 10px; }
+.nb-settings section + section { border-top: 1px solid var(--line); padding-top: 14px; }
+.nb-settings h3 { margin: 0; font-size: 14px; }
 
 /* the first page */
 .nb-start { flex: 1; overflow: auto; }
