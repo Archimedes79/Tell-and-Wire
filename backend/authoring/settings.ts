@@ -10,12 +10,13 @@
 // gui that could write credentials into a file nobody asked for is not a GUI
 // a recipient should be handed. Hence `backend/authoring/`.
 
-import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import {
   aiSetting, configuredSettings, LOCAL_PROVIDERS, parseSettingsFile, probeLocal, readSettingsFile, settingsPath, type SettingsFile,
 } from '../deployment/runtime/ai/settings.ts';
 import { Refusal, type HandlersOf } from '../deployment/host/http.ts';
+import { writeWhole } from '../deployment/project/writeWhole.ts';
 import { CREDENTIALS, DEFAULT_SETTINGS, needsKey } from '../deployment/runtime/ai/providers.ts';
 import type { ProviderStatus, SETTINGS_API, SettingsPatch, SettingsStatus, Target } from './settingsApi.ts';
 import { messageOf } from '../../graph/errors.ts';
@@ -78,16 +79,8 @@ export async function edit(change: (file: SettingsFile) => void, cwd = process.c
   }
   change(file);
   await mkdir(dirname(path), { recursive: true });
-  // Beside, then over: a crash mid-write leaves the old file whole. It holds keys, so
-  // it is the owner's alone (0600, where the OS honours a mode).
-  const beside = `${path}.${process.pid}.tmp`;
-  try {
-    await writeFile(beside, `${JSON.stringify(file, null, 2)}\n`, { mode: 0o600 });
-    await rename(beside, path);
-  } catch (error) {
-    await rm(beside, { force: true });
-    throw error;
-  }
+  // It holds keys, so it is the owner's alone (0600, where the OS honours a mode).
+  await writeWhole(path, `${JSON.stringify(file, null, 2)}\n`, 0o600);
 }
 
 /** A provider and a model as the file keeps them: 'default' and a blank are "not set" and left out. */

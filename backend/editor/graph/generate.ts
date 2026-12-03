@@ -83,6 +83,20 @@ function codeBlocks(reply: string): string[] {
   return [...reply.replace(/\r\n/g, '\n').matchAll(new RegExp(FENCED, 'g'))].map((match) => match[2].trim());
 }
 
+/**
+ * The code in an answer: its first block that is a body, or the whole answer where it fenced none. A model that asked back, or whose
+ * answer was cut off inside a block, wrote none -- which must be said, and the code there was kept, not written over with its words.
+ */
+function codeIn(reply: string, isBody: (text: string) => boolean): string {
+  const closed = codeBlocks(reply);
+  const first = firstBlock(reply)?.code;
+  const candidates = closed.length ? closed : first !== undefined ? [first] : /^[ \t]*```/m.test(reply) ? [] : [reply.trim()];
+  const code = candidates.find(isBody);
+  if (code !== undefined) return code;
+  const said = reply.trim();
+  throw new Error(`The model's answer holds no code that could be used -- it asked something back, or was cut off -- so nothing was changed.${said ? ` It said: ${said.length > 300 ? `${said.slice(0, 300)} …` : said}` : ''}`);
+}
+
 /** The text a changed body's answer restated, and the answer without it. */
 function descriptionIn(raw: string): { description?: string; rest: string } {
   const match = /<description>([\s\S]*?)<\/description>/.exec(raw);
@@ -163,7 +177,7 @@ function outputIn(rest: string, shape: Shape): string | undefined {
 async function askForCode(ai: AiService, target: Target, prompt: string, shape: Shape, asked: OutputAsked): Promise<{ text: string; description?: string; output?: string }> {
   const { description, rest } = descriptionIn(await ai.complete({ prompt, system: shape.language!.system, ...target }));
   const output = asked ? outputIn(rest, shape) : undefined;
-  return { text: fileIn(rest), ...(description ? { description } : {}), ...(output ? { output } : {}) };
+  return { text: codeIn(rest, shape.language!.isBody), ...(description ? { description } : {}), ...(output ? { output } : {}) };
 }
 
 /** A node as a first attempt left it, for its repair: the text a change restated, the output.js it brought. */

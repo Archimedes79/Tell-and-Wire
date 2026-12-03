@@ -47,6 +47,19 @@ describe('a GUI written whole', () => {
     // A button holds nothing to send: it means to fire the start point it names.
     const ask = graph.gui!.blocks.find((block) => block.id === 'ask')!;
     expect([ask.fires, ask.sends_to]).toEqual(['a', undefined]);
+
+    // A memory field a block shows is there already, and a node named in other capitals is that node: neither gets a point of
+    // its own, which could never be saved.
+    const there = parseGraph({
+      nodes: [{ id: 'total', node_type: 'end', config: {} }, { id: 'tally', node_type: 'data', config: { data_value: { count: 0 } } }],
+      gui: { blocks: [
+        { id: 'sum', kind: 'text_io', mode: 'output', shows: 'Total' },
+        { id: 'n', kind: 'text_io', mode: 'output', shows: 'tally.count' },
+      ] },
+    });
+    completeGui(there, registry);
+    expect(there.nodes.map((n) => n.id)).toEqual(['total', 'tally']);
+    expect(there.gui!.blocks.map((block) => block.shows)).toEqual(['total', 'tally.count']);
   });
 
   it('wires an input that takes a part of the start package from the start point, where a model wired the gate and forgot the input', () => {
