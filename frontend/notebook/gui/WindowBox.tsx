@@ -4,7 +4,7 @@
 // nothing stands in the first output's place, not under it.
 
 import { NO_CHAT, chatsOf, numbering, inBlock, outEnd, startValue } from '../document/values';
-import { runWindow, stopRuns } from '../document/runs';
+import { runOnChange, runWindow, stopRuns } from '../document/runs';
 import { useNotebook } from '../document/store';
 import { chipClass, STATE_WORDS, windowState } from '../document/status';
 import Boundary from '../elements/Boundary';
@@ -17,9 +17,6 @@ const basis = (share: number | undefined): React.CSSProperties => {
   const part = Math.min(1, Math.max(0.1, share ?? 1));
   return { flex: `${part >= 1 ? 1 : 0} 1 calc(${(part * 100).toFixed(2)}% - 10px)`, maxWidth: '100%' };
 };
-
-/** A change of an input starts a window that says so, once the typing has paused. */
-const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
 export default function WindowBox({ window, writing }: { window: Window; writing: boolean }) {
   const state = useNotebook((s) => windowState(s, window.id));
@@ -36,10 +33,7 @@ export default function WindowBox({ window, writing }: { window: Window; writing
 
   const set = (blockId: string, value: unknown): void => {
     setValue(blockId, value);
-    if (trigger.onChange) {
-      clearTimeout(timers.get(window.id));
-      timers.set(window.id, setTimeout(() => { void runWindow(window.id); }, 600));
-    }
+    if (trigger.onChange) runOnChange(window.id);
   };
   /** Say something in a chat: it stands in hand, with what was said before it, and is answered by a round of the window. */
   const send = (blockId: string, text: string): void => {
@@ -106,7 +100,7 @@ export default function WindowBox({ window, writing }: { window: Window; writing
                 {out.kind === 'chat'
                   ? (
                     <>
-                      <ChatBox value={values[id] ?? NO_CHAT} rows={out.rows} busy={state === 'running' || state === 'waiting'} error={failed?.message} onSend={(text) => send(id, text)} />
+                      <ChatBox value={values[id] ?? NO_CHAT} rows={out.rows} busy={state === 'running' || state === 'waiting'} held={going} error={failed?.message} onSend={(text) => send(id, text)} />
                       {failed && <div className={`nb-out msg ${failed.outcome}`} style={{ marginTop: 6 }}>{failed.message}</div>}
                     </>
                   )

@@ -4,7 +4,7 @@
 // what comes out is a card for each output. A step takes what its sentence points at with `@Name`, and the chips say so; the
 // wires of the graph are these chips, and nothing else is drawn.
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   addInput, addOutput, addStep, kindOfOutput, moveCell, patchInput, patchOutput, patchStep, patchWindow, removeCell, renameInput, renameStep, setHow,
   type CellRef,
@@ -39,6 +39,33 @@ function Sentence({ value, label, readOnly, onChange }: { value: string; label: 
     node.style.height = `${node.scrollHeight}px`;
   }, [value]);
   return <textarea ref={box} rows={1} className="nb-sentence" aria-label={label} value={value} readOnly={readOnly} onChange={(event) => onChange?.(event.target.value)} />;
+}
+
+/**
+ * The box a name is typed in. The name is taken when the box is left, or by Enter -- not letter by letter: the sentences follow a rename,
+ * and a name half typed may be another's. Escape leaves it as it was.
+ */
+function NameBox({ label, value, onName }: { label: string; value: string; onName: (name: string) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const take = useRef(() => {});
+  take.current = () => {
+    take.current = () => {};
+    const name = typed?.trim();
+    if (name && name !== value) onName(name);
+  };
+  // A box taken away while it is typed in -- another window clicked on -- is left all the same.
+  useEffect(() => () => take.current(), []);
+  return (
+    <input
+      aria-label={label} value={typed ?? value}
+      onChange={(event) => setTyped(event.target.value)}
+      onBlur={() => { take.current(); setTyped(null); }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
+        if (event.key === 'Escape') setTyped(null);
+      }}
+    />
+  );
 }
 
 function Seg<T extends string | number>({ label, value, options, onPick }: { label: string; value: T | undefined; options: [string, T][]; onPick: (value: T) => void }) {
@@ -125,7 +152,7 @@ export default function Cells({ doc, window }: { doc: Windows; window: Window })
             return (
               <InputRow
                 key={at} cellKey={key} one={one} others={others} lit={hot === key} first={at === 0} last={at === lastOf('inputs')} point={pointAt}
-                onName={(name) => edit((d) => renameInput(d, id, at, name), `in-name-${at}`)}
+                onName={(name) => edit((d) => renameInput(d, id, at, name))}
                 onPatch={(patch, name) => edit((d) => patchInput(d, id, at, patch), name && `${name}-${at}`)}
                 onUp={() => move({ list: 'inputs', at }, -1)} onDown={() => move({ list: 'inputs', at }, 1)} onRemove={() => remove({ list: 'inputs', at })}
               />
@@ -168,7 +195,7 @@ export default function Cells({ doc, window }: { doc: Windows; window: Window })
               window={window} at={at} status={status} takes={takes.map((one) => one.name)} bad={said.filter((one) => !known.has(idOf(one.name))).map((one) => one.name)}
               available={available} hasFolder={hasFolder} first={at === 0} last={at === lastOf('steps')}
               onUp={() => move({ list: 'steps', at }, -1)} onDown={() => move({ list: 'steps', at }, 1)} onRemove={() => remove({ list: 'steps', at })}
-              onName={(name) => edit((d) => renameStep(d, id, at, name), `step-name-${at}`)}
+              onName={(name) => edit((d) => renameStep(d, id, at, name))}
               onSentence={(sentence) => edit((d) => patchStep(d, id, at, { sentence }), `step-${at}`)}
               onCode={(code) => edit((d) => patchStep(d, id, at, { code }), `code-${at}`)}
               onHow={(how) => edit((d) => setHow(d, id, at, how))}
@@ -230,7 +257,7 @@ function Choices({ options, onChange }: { options: string[]; onChange: (options:
   const lines = (text: string): string[] => text.split('\n').filter((line) => line.trim());
   const [raw, setRaw] = useState(options.join('\n'));
   // Changed from elsewhere (undo): what is shown follows.
-  if (lines(raw).join('\n') !== options.join('\n')) setRaw(options.join('\n'));
+  if (lines(raw).join('\n') !== lines(options.join('\n')).join('\n')) setRaw(options.join('\n'));
   return <textarea aria-label="Choices" rows={2} value={raw} onChange={(event) => { setRaw(event.target.value); onChange(lines(event.target.value)); }} />;
 }
 
@@ -243,7 +270,7 @@ function InputRow({ cellKey, one, others, lit, first, last, point, onName, onPat
   const source = others.find((other) => other.id === one.from?.window);
   return (
     <div className={`nb-row${lit ? ' lit' : ''}`} id={`cell-${cellKey}`} onMouseEnter={() => point(cellKey)} onMouseLeave={() => point(null)}>
-      <label className="grow">Name<input aria-label="Name" value={one.name} onChange={(event) => onName(event.target.value)} /></label>
+      <label className="grow">Name<NameBox label="Name" value={one.name} onName={onName} /></label>
       <label>Kind
         <select
           aria-label="Kind" value={one.kind}
@@ -266,7 +293,7 @@ function InputRow({ cellKey, one, others, lit, first, last, point, onName, onPat
         </label>
       )}
       {one.kind === 'number' && (['min', 'max', 'step'] as const).map((part) => (
-        <label key={part} style={{ width: 70 }}>{part}<input aria-label={part} type="number" value={one[part] ?? ''} onChange={(event) => onPatch({ [part]: event.target.value === '' ? undefined : Number(event.target.value) }, part)} /></label>
+        <label key={part} style={{ width: 70 }}>{part}<input aria-label={part} type="number" placeholder={{ min: '0', max: '100', step: '1' }[part]} value={one[part] ?? ''} onChange={(event) => onPatch({ [part]: event.target.value === '' ? undefined : Number(event.target.value) }, part)} /></label>
       ))}
       {one.kind === 'number' && <label style={{ width: 80 }}>starts at<input aria-label="starts at" type="number" value={one.value ?? ''} onChange={(event) => onPatch({ value: event.target.value === '' ? undefined : Number(event.target.value) }, 'start')} /></label>}
       {(one.kind === 'file' || one.kind === 'folder') && (
@@ -331,7 +358,7 @@ function StepCell({ window, at, status, takes, bad, available, hasFolder, first,
           const meant = available.find((one) => tag(one).toLowerCase().startsWith(`${name.toLowerCase()}_`));
           return <Pill key={name} bad>@{name}: nothing of that name before this{meant ? <> -- did you mean <b>@{tag(meant)}</b>?</> : null}</Pill>;
         })}
-        <Pill>gives: <input aria-label="Name of the result" value={step.name} onChange={(event) => onName(event.target.value)} /></Pill>
+        <Pill>gives: <NameBox label="Name of the result" value={step.name} onName={onName} /></Pill>
         <span className="nb-sp" />
         <span className="nb-note" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           Done by
@@ -379,7 +406,7 @@ function ShowCell({ cellKey, window, out, shown, results, lit, first, last, poin
       <p className="nb-sentence" style={{ margin: 0 }}>Show “{of}” as {KIND_WORD[out.kind]}.</p>
       <div className="nb-chips"><Pill>takes: <b>{of}</b></Pill></div>
       <div className="nb-row">
-        <label className="grow">Name<input aria-label="Name" value={out.name} onChange={(event) => onPatch({ name: event.target.value }, 'out-name')} /></label>
+        <label className="grow">Name<NameBox label="Name" value={out.name} onName={(name) => onPatch({ name })} /></label>
         <label>Kind
           <select aria-label="Kind" value={out.kind} onChange={(event) => onKind(event.target.value as OutKind)}>
             {OUT_KINDS.map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}

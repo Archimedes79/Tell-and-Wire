@@ -29,6 +29,7 @@ const LiveWindows = memo(function LiveWindows({ design, onEvent, cell, decorate,
   const runs = useWindowRuns((s) => s.runs);
   const going = useWindowRuns((s) => s.going);
   const problems = useWindowRuns((s) => s.problems);
+  const partly = useWindowRuns((s) => s.partly);
 
   const windows = pageWindows(design.blocks);
   const designed = designValues(design.blocks);
@@ -48,6 +49,7 @@ const LiveWindows = memo(function LiveWindows({ design, onEvent, cell, decorate,
       onEvent={onEvent}
       states={states}
       problems={problems}
+      partly={partly}
       cell={cell}
       decorate={decorate}
       only={only}

@@ -146,40 +146,56 @@ export function moveCell(doc: Windows, id: string, ref: CellRef, by: -1 | 1): Wi
   });
 }
 
+/** Whether one of *names* is *name*, as a sentence reads them. */
+const holds = (names: readonly string[], name: string): boolean => names.some((one) => idOf(one) === idOf(name));
+
+/** What a sentence of *window* can point at -- inputs, results, chats -- apart from the one called *old*, which is being renamed. */
+function otherNames(window: Window, old: string): string[] {
+  const names = [...namesIn(window), ...window.outputs.filter((one) => one.kind === 'chat').map((one) => one.name)];
+  const own = names.findIndex((one) => idOf(one) === idOf(old));
+  return names.filter((_, at) => at !== own);
+}
+
 /**
  * An input renamed, with the sentences that point at it: `@Old` becomes `@New`, so renaming is not
- * a way to break a window. The same for a step's name and an output that shows it.
+ * a way to break a window. The same for a step's name and an output that shows it. A name that is in
+ * use gets a number, and where something else is called the old name too the mentions stay as they
+ * are: a rename never takes over what points at another.
  */
-export function renameInput(doc: Windows, id: string, at: number, name: string): Windows {
+export function renameInput(doc: Windows, id: string, at: number, wanted: string): Windows {
   return inWindow(doc, id, (window) => {
     const old = window.inputs[at]?.name;
     if (old === undefined) return window;
+    const others = otherNames(window, old);
+    const name = freshName(wanted, others);
     return {
       ...window,
       inputs: window.inputs.map((one, place) => (place === at ? { ...one, name } : one)),
-      steps: window.steps.map((step) => ({ ...step, sentence: repoint(step.sentence, old, name) })),
+      steps: holds(others, old) ? window.steps : window.steps.map((step) => ({ ...step, sentence: repoint(step.sentence, old, name) })),
     };
   });
 }
 
-export function renameStep(doc: Windows, id: string, at: number, name: string): Windows {
-  return inWindow(doc, id, (window) => {
-    const was = window.steps[at];
-    if (!was) return window;
-    const old = was.results?.length ? undefined : was.name;
-    return {
-      ...window,
-      steps: window.steps.map((step, place) => {
-        if (place === at) return { ...step, name };
-        return old === undefined ? step : { ...step, sentence: repoint(step.sentence, old, name) };
-      }),
-      // An output that shows it and is called by the same name goes on being called what it shows.
-      outputs: window.outputs.map((out) => {
-        const shows = old !== undefined && (out.of ? idOf(out.of) === idOf(old) : at === window.steps.length - 1);
-        return shows ? { ...out, of: name, ...(idOf(out.name) === idOf(old!) ? { name } : {}) } : out;
-      }),
-    };
-  });
+export function renameStep(doc: Windows, id: string, at: number, wanted: string): Windows {
+  const window = doc.windows.find((one) => one.id === id);
+  const was = window?.steps[at];
+  if (!window || !was) return doc;
+  // A step that lists its results is not pointed at by its own name.
+  const old = was.results?.length ? undefined : was.name;
+  const others = old === undefined ? [] : otherNames(window, old);
+  const name = freshName(wanted, [...others, ...window.steps.filter((_, place) => place !== at).map((step) => step.name)]);
+  const follows = old !== undefined && !holds(others, old);
+  const shows = (out: WindowOut): boolean => follows && (out.of ? idOf(out.of) === idOf(old) : at === window.steps.length - 1);
+  const renamed = inWindow(doc, id, (one) => ({
+    ...one,
+    steps: one.steps.map((step, place) => {
+      if (place === at) return { ...step, name };
+      return follows ? { ...step, sentence: repoint(step.sentence, old, name) } : step;
+    }),
+    outputs: one.outputs.map((out) => (shows(out) ? { ...out, of: name } : out)),
+  }));
+  // An output that shows it and is called by the same name goes on being called what it shows.
+  return window.outputs.reduce((made, out, place) => (shows(out) && idOf(out.name) === idOf(old!) ? patchOutput(made, id, place, { name }) : made), renamed);
 }
 
 /** *sentence* with every `@old` made `@new` -- a mention's part (`@File.path`) stays, and a longer name that starts alike does not change. */
@@ -201,15 +217,20 @@ export const patchStep = (doc: Windows, id: string, at: number, patch: Partial<S
  * (`from`), and -- for a chat, whose name is what `@Chat.message` says -- the cells of its own window.
  */
 export function patchOutput(doc: Windows, id: string, at: number, patch: Partial<WindowOut>): Windows {
-  const was = doc.windows.find((window) => window.id === id)?.outputs[at];
-  const changed = inWindow(doc, id, (window) => ({ ...window, outputs: window.outputs.map((one, place) => (place === at ? { ...one, ...patch } : one)) }));
-  if (!was || patch.name === undefined || patch.name === was.name) return changed;
-  const name = patch.name;
+  const window = doc.windows.find((one) => one.id === id);
+  const was = window?.outputs[at];
+  const change = (over: Partial<WindowOut>) => inWindow(doc, id, (one) => ({ ...one, outputs: one.outputs.map((out, place) => (place === at ? { ...out, ...over } : out)) }));
+  if (!window || !was || patch.name === undefined || patch.name === was.name) return change(patch);
+  const outputs = window.outputs.filter((_, place) => place !== at).map((one) => one.name);
+  const pointed = was.kind === 'chat' ? otherNames(window, was.name) : [];
+  const name = freshName(patch.name, [...outputs, ...pointed]);
+  const changed = change({ ...patch, name });
   return {
     ...changed,
-    windows: changed.windows.map((window) => {
-      if (window.id === id) return was.kind === 'chat' ? { ...window, steps: window.steps.map((step) => ({ ...step, sentence: repoint(step.sentence, was.name, name) })) } : window;
-      return { ...window, inputs: window.inputs.map((one) => (one.from?.window === id && one.from.output === was.name ? { ...one, from: { ...one.from, output: name } } : one)) };
+    windows: changed.windows.map((one) => {
+      if (one.id === id) return was.kind !== 'chat' || holds(pointed, was.name) ? one : { ...one, steps: one.steps.map((step) => ({ ...step, sentence: repoint(step.sentence, was.name, name) })) };
+      if (holds(outputs, was.name)) return one;
+      return { ...one, inputs: one.inputs.map((input) => (input.from?.window === id && idOf(input.from.output) === idOf(was.name) ? { ...input, from: { ...input.from, output: name } } : input)) };
     }),
   };
 }

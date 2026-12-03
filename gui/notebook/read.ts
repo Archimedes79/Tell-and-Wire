@@ -4,6 +4,7 @@
 // default, a kind nobody knows means the plainest, a number out of range is brought into it. What
 // cannot be read at all is thrown as a `NotWindows`, saying what is wrong where.
 
+import { selectOptions } from '../widgets/select/choice.ts';
 import { BLOCK_KINDS } from './pageModel.ts';
 import { SIZES, idOf, type BlockKind, type PageBlock, type InKind, type OutKind, type Step, type Trigger, type Window, type WindowIn, type WindowOut, type Windows } from './windows.ts';
 
@@ -20,17 +21,26 @@ const clamp = (value: unknown, low: number, high: number, fallback: number): num
   return Math.min(high, Math.max(low, number));
 };
 
+/** A number, or text that says one: a model writes either. */
+const numberOf = (value: unknown): number | undefined => (
+  (typeof value === 'number' || (typeof value === 'string' && value.trim())) && Number.isFinite(Number(value)) ? Number(value) : undefined);
+
 function inputOf(raw: unknown, where: string): WindowIn {
   if (!isObject(raw) || !text(raw.name).trim()) throw new NotWindows(`${where}: every input needs a "name".`);
-  const kind = IN_KINDS.includes(raw.kind as InKind) ? raw.kind as InKind : 'text';
+  const said = IN_KINDS.includes(raw.kind as InKind) ? raw.kind as InKind : 'text';
   const from = isObject(raw.from) && text(raw.from.window) && text(raw.from.output) ? { window: text(raw.from.window), output: text(raw.from.output) } : undefined;
-  const options = list(raw.options).filter((one): one is string => typeof one === 'string');
+  const kind: InKind = from ? 'from' : said === 'from' ? 'text' : said;
+  // What a dropdown offers, as the tool reads it: a number is a choice too, a blank is none.
+  const options = selectOptions(list(raw.options).filter((one) => ['string', 'number', 'boolean'].includes(typeof one)).join('\n'));
+  // What it starts at, as its kind holds it: a number for a number, text for every other.
+  const written = typeof raw.value === 'string' || typeof raw.value === 'number' ? String(raw.value) : undefined;
+  const value = kind === 'number' ? numberOf(raw.value) : kind === 'choice' ? written?.trim() : written;
   return {
-    name: text(raw.name).trim(), kind: from ? 'from' : kind === 'from' ? 'text' : kind,
+    name: text(raw.name).trim(), kind,
     ...(options.length ? { options } : {}),
     ...(text(raw.extensions) ? { extensions: text(raw.extensions) } : {}),
-    ...(typeof raw.min === 'number' ? { min: raw.min } : {}), ...(typeof raw.max === 'number' ? { max: raw.max } : {}), ...(typeof raw.step === 'number' ? { step: raw.step } : {}),
-    ...(typeof raw.value === 'string' || typeof raw.value === 'number' ? { value: raw.value } : {}),
+    ...Object.fromEntries((['min', 'max', 'step'] as const).flatMap((key) => (numberOf(raw[key]) === undefined ? [] : [[key, numberOf(raw[key])]]))),
+    ...(value !== undefined ? { value } : {}),
     ...(from ? { from } : {}),
     ...(typeof raw.width === 'number' ? { width: clamp(raw.width, 0.1, 1, 1) } : {}),
     ...(typeof raw.rows === 'number' ? { rows: Math.round(clamp(raw.rows, 1, 9, 1)) } : {}),

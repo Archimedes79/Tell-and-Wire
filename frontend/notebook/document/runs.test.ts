@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { patchStep } from '../../../gui/notebook/edit.ts';
 import type { Windows } from '../../../gui/notebook/windows.ts';
 import type { NodeResult } from '../../../graph/graph.ts';
 import type { RoundSnapshot } from '../../../backend/deployment/host/api.ts';
@@ -94,6 +95,17 @@ describe('running windows', () => {
     expect(useNotebook.getState().results.first.message).toMatch(/nothing to ask/);
     // ...and says so, rather than standing there as if nothing had been asked of it.
     expect(useNotebook.getState().results.second).toMatchObject({ outcome: 'empty', message: expect.stringMatching(/^Not run:/) });
+  });
+
+  it('keeps what a window made while another is written, and says it is out of date where its own input changed meanwhile', async () => {
+    nodesOf = (event) => {
+      useNotebook.getState().edit((doc) => patchStep(doc, 'second', 0, { sentence: 'Do @Prior again.' }));
+      useNotebook.getState().setValue('first_in_text', 'typed meanwhile');
+      return [ok(event), ok(event + '_result')];
+    };
+    await runWindow('first');
+    expect(useNotebook.getState().results.first.outcome).toBe('done');
+    expect([...useNotebook.getState().done.changed]).toContain('first');
   });
 
   it('says why a round failed, on the window, and stops there', async () => {

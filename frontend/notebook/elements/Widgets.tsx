@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { asText } from '../../../gui/widgets/text_io/text.ts';
 import { chatValue } from '../../../gui/widgets/chat/value.ts';
+import { sliderRange } from '../../../gui/widgets/slider/range.ts';
 import type { InKind, OutKind, WindowIn } from '../../../gui/notebook/windows.ts';
 import { call, wordsOf } from '../document/api';
 import { carriesFiles, droppedFile, droppedPath } from '../../../gui/widgets/input_picker/dropped.ts';
@@ -20,6 +21,8 @@ export const ROW = 30;
 export function Input({ id, one, value, onChange, onRun, fromTitle }: { id: string; one: WindowIn; value: unknown; onChange: (value: unknown) => void; onRun: () => void; fromTitle?: string }) {
   const kind: InKind = one.kind;
   const rows = one.rows ?? (kind === 'text' ? 2 : 1);
+  // A number's range as the tool has it, said or not (0 to 100): a run says so of a number outside it.
+  const { min, max } = sliderRange({ min: one.min, max: one.max });
   return (
     <>
       {kind === 'text' && (
@@ -31,7 +34,7 @@ export function Input({ id, one, value, onChange, onRun, fromTitle }: { id: stri
       )}
       {kind === 'number' && (
         <input
-          id={id} type="number" value={String(value ?? '')} min={one.min} max={one.max} step={one.step}
+          id={id} type="number" value={String(value ?? '')} min={min} max={max} step={one.step} title={`From ${min} to ${max}`}
           onChange={(event) => onChange(event.target.value === '' ? '' : Number(event.target.value))}
           onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) onRun(); }}
         />
@@ -189,12 +192,17 @@ function Pictures({ value }: { value: unknown }) {
  * in the transcript while it is answered, and stays there, marked, when nobody answered it. The box is as tall as its rows and the
  * transcript scrolls inside it.
  */
-export function ChatBox({ value, rows, busy, error, onSend }: { value: unknown; rows: number; busy: boolean; error?: string; onSend: (text: string) => void }) {
+export function ChatBox({ value, rows, busy, held = false, error, onSend }: {
+  value: unknown; rows: number; busy: boolean;
+  /** Something else is running: the message can be written, and is sent once that is done. */
+  held?: boolean;
+  error?: string; onSend: (text: string) => void;
+}) {
   const { messages, pending } = chatValue(value);
   const [draft, setDraft] = useState('');
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [messages.length, busy, pending]);
-  const send = (): void => { if (draft.trim() && !busy) { onSend(draft.trim()); setDraft(''); } };
+  const send = (): void => { if (draft.trim() && !busy && !held) { onSend(draft.trim()); setDraft(''); } };
   return (
     <div className="nb-chat" style={{ height: Math.max(3, rows) * ROW + 12 + 64 }}>
       <div className="nb-chat-log" ref={log} role="log" aria-label="Conversation">
@@ -210,7 +218,7 @@ export function ChatBox({ value, rows, busy, error, onSend }: { value: unknown; 
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); } }}
         />
-        <button type="submit" className="nb-btn primary" disabled={busy || !draft.trim()}>Send</button>
+        <button type="submit" className="nb-btn primary" disabled={busy || held || !draft.trim()}>Send</button>
       </form>
     </div>
   );

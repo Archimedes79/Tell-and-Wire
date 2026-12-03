@@ -10,6 +10,7 @@ import Dock from './graph/Dock';
 import Page from './gui/Page';
 import Start from './Start';
 import ModelSaid from './elements/ModelSaid';
+import Boundary from './elements/Boundary';
 import { runAll, stopRuns } from './document/runs';
 import { saveNote } from './document/status';
 import { folderName } from './document/values';
@@ -95,18 +96,14 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // The tab says when there is something to save, as an editor's tab does.
+  // The tab says when there is something to save, as an editor's tab does. (Leaving the browser's page then asks first: `main.tsx`.)
   useEffect(() => { document.title = `${dirty ? '● ' : ''}${doc?.name || 'Notebook'} — Tell & Wire`; }, [dirty, doc?.name]);
 
-  // Leaving a page that is not saved asks first.
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent): void => { event.preventDefault(); };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
-
   const saveHere = (): void => { if (path) void save(path); else setBrowsing('save'); };
+  /** Going to another page (Open…, New) is asked where this one is not saved. */
+  const mayLeave = (): boolean => !dirty || window.confirm('Leave this page without saving it?');
+  /** Why no other page can be taken now: what is still coming is for this one. */
+  const staying = going ? 'Stop the windows that run first' : busy === 'describing' ? 'The model is still building this page' : undefined;
 
   return (
     <div className={`nb-app${doc && writing && docked ? ' dock-open' : ''}`}>
@@ -154,7 +151,7 @@ export default function App() {
         {note.words && <span className={`nb-save ${note.kind}`} role="status" title={note.kind === 'saved' ? path : 'Press Ctrl+S to save'}>{note.kind === 'saved' ? '✓ ' : '● '}{note.words}</span>}
         {doc && <button className={`nb-btn${dirty ? ' attention' : ''}`} disabled={busy === 'saving' || problems.length > 0} onClick={saveHere} title="Save as a project folder (Ctrl+S)">{busy === 'saving' ? 'Saving…' : 'Save'}</button>}
         {doc && <button className="nb-btn" onClick={() => setBrowsing('save')}>Save as…</button>}
-        <button className="nb-btn" disabled={going} title={going ? 'Stop the windows that run first' : undefined} onClick={() => setBrowsing('open')}>Open…</button>
+        <button className="nb-btn" disabled={!!staying} title={staying} onClick={() => { if (mayLeave()) setBrowsing('open'); }}>Open…</button>
         {path && canSwitch && (
           <button
             className="nb-btn quiet" title="Open the saved project in the full version, the graph editor (started if it is not running). Save first to take over what changed."
@@ -163,7 +160,7 @@ export default function App() {
             Open in editor
           </button>
         )}
-        {doc && <button className="nb-btn quiet" disabled={going} title={going ? 'Stop the windows that run first' : undefined} onClick={() => { if (!dirty || window.confirm('Leave this page without saving it?')) start(startPage()); }}>New</button>}
+        {doc && <button className="nb-btn quiet" disabled={!!staying} title={staying} onClick={() => { if (mayLeave()) start(startPage()); }}>New</button>}
       </header>
 
       {error && doc && <div className="nb-banner error" role="alert"><span>{error}</span><button className="nb-btn small quiet" onClick={clearError}>Dismiss</button></div>}
@@ -186,7 +183,7 @@ export default function App() {
 
       {doc ? (
         <>
-          <div className="nb-doc"><Page doc={doc} writing={writing} /></div>
+          <div className="nb-doc"><Boundary value={doc} what="The page could not be shown. Undo takes back the last change"><Page doc={doc} writing={writing} /></Boundary></div>
           {writing && <Dock doc={doc} />}
         </>
       ) : <Start onOpen={() => setBrowsing('open')} />}

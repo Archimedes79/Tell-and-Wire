@@ -37,6 +37,7 @@ import { tableLines } from '../../graph/schedule.ts';
 import { RUN_PORT, START_PORT } from '../../graph/triggers.ts';
 import type { Problem } from '../../graph/wiring.ts';
 import { afterRun as orderAfterRun, currentWindows as orderCurrent, runOrder as orderRun, type Done, type Linked } from '../windows/order.ts';
+import { owns } from '../windows/owns.ts';
 
 /** What can go into a window. `from` takes what another window made. */
 export type InKind = 'file' | 'folder' | 'text' | 'number' | 'choice' | 'from';
@@ -153,10 +154,10 @@ export interface Windows {
   page?: PageBlock[];
 }
 
-/** An element's name as an id: letters and digits, the rest `_`. */
+/** An element's name as an id: letters, of any alphabet, and digits, the rest `_`; an accent is dropped. */
 export function idOf(name: string): string {
   const plain = name.trim().toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
-  return plain.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'x';
+  return plain.normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC').replace(/[^\p{L}\p{Nd}]+/gu, '_').replace(/^_+|_+$/g, '') || 'x';
 }
 
 // ---- how big a window is ---------------------------------------------------
@@ -355,6 +356,17 @@ export function windowProblems(doc: Windows): Problem[] {
       } else if (source.id === window.id || takesFrom(doc, source.id, window.id)) {
         say(`"${one.name}" would make the window wait for itself.`, 'Take from a window that does not take from this one.');
       }
+    }
+  }
+  // A node is named after its window and what it is, so two names can make one: a cell "Out Result" beside an output "Result".
+  const nodes = new Map<string, string>();
+  for (const window of doc.windows) {
+    // (Outputs of one window that are alike are said above.)
+    const outputs = new Map(window.outputs.map((one) => [outEnd(window, one), `output "${one.name}"`]));
+    for (const [node, what] of [[window.id, `window "${window.title}"`], ...window.steps.map((step) => [stepNode(window, step), `cell "${step.name}"`]), ...outputs]) {
+      const other = nodes.get(node);
+      if (other) problems.push({ where: `window "${window.id}"`, problem: `The ${what} and the ${other} would be one node, "${node}".`, fix: 'Rename one of them.' });
+      nodes.set(node, what);
     }
   }
   return problems;
@@ -598,11 +610,17 @@ export function windowsSchedule(doc: Windows, edges: GraphEdge[]): string[] {
  * in files of its own -- is not the windows' to say: it is what a model made
  * of the sentence, and a new sentence is no reason to lose it. So a step of the
  * graph that is made again takes it from the same step of *before*, unless the
- * windows give it a text of their own.
+ * windows give it a text of their own. A step that was renamed has another id
+ * and is the same step: the one of its window (*windows*) that is nowhere any
+ * more and says the same.
  */
-function keepWriting(graph: Graph, before: Graph): void {
+function keepWriting(graph: Graph, before: Graph, windows: readonly string[]): void {
+  const made = new Set(graph.nodes.map((node) => node.id));
+  const windowOf = (node: string): string | undefined => windows.find((id) => owns(id, node, windows));
   for (const node of graph.nodes) {
-    const old = before.nodes.find((one) => one.id === node.id && one.node_type === node.node_type);
+    const alike = before.nodes.filter((one) => one.node_type === node.node_type);
+    const old = alike.find((one) => one.id === node.id)
+      ?? alike.find((one) => !made.has(one.id) && one.description === node.description && windowOf(one.id) === windowOf(node.id));
     if (!old) continue;
     for (const text of registry.node(node.node_type)?.texts(node) ?? []) {
       if (old.config[text.field] !== undefined && !node.config[text.field]) node.config[text.field] = old.config[text.field];
@@ -652,6 +670,6 @@ export function windowsToGraph(doc: Windows, before?: Graph): Graph {
     gui: { blocks: [...doc.windows.flatMap((window) => blocksOf(doc, window)), ...noteBlocks(doc)] },
   };
   graph.schedule = windowsSchedule(doc, edges);
-  if (before) keepWriting(graph, before);
+  if (before) keepWriting(graph, before, doc.windows.map((window) => window.id));
   return graph;
 }

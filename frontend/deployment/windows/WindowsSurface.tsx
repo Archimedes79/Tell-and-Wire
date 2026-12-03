@@ -55,7 +55,7 @@ export interface Decoration {
  * It knows no editor. An editor draws chrome on it through *decorate*, and says a size for the cell
  * when it has less room than a page (*cell*); without one the cell is the page's own.
  */
-export function WindowsSurface({ gui, onValue, onEvent, states, problems, cell: fixedCell, decorate, only }: {
+export function WindowsSurface({ gui, onValue, onEvent, states, problems, partly, cell: fixedCell, decorate, only }: {
   gui: GuiModel;
   onValue: (block: GuiWidget, value: unknown) => void;
   onEvent: (block: GuiWidget) => void;
@@ -63,6 +63,8 @@ export function WindowsSurface({ gui, onValue, onEvent, states, problems, cell: 
   states?: Readonly<Record<string, WindowState>>;
   /** Why a window came to nothing, by id, said in the place of its first result (the window does not grow). */
   problems?: Readonly<Record<string, { state: 'failed' | 'empty'; message: string }>>;
+  /** What failed of a window that went through only in part, by id: said under it, so that its results are still seen. */
+  partly?: Readonly<Record<string, string>>;
   /** A cell of this many pixels, in place of one a sixteenth of the page. */
   cell?: number;
   decorate?: Decoration;
@@ -155,6 +157,9 @@ export function WindowsSurface({ gui, onValue, onEvent, states, problems, cell: 
                   );
                 })}
               </div>
+              {partly?.[window.id] && (
+                <div role="alert" style={{ marginTop: GUI_GAP, padding: '6px 10px', borderRadius: 8, fontSize: 13, background: WARNING_FILL, color: WARNING_TEXT, wordBreak: 'break-word' }}>{partly[window.id]}</div>
+              )}
               {extra?.children}
             </section>
           );

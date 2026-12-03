@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { startPage } from '../../../gui/notebook/page.ts';
+import { patchInput } from '../../../gui/notebook/edit.ts';
 import { inBlock } from '../../../gui/notebook/windows.ts';
 import Cells from './Cells';
 import { useNotebook } from '../document/store';
@@ -82,10 +83,14 @@ describe('the cells of a window', () => {
     expect(screen.textContent).toContain('takes:');
   });
 
-  it('renames a field and the sentences that point at it, in the box that stays the same box', async () => {
+  it('renames a field and the sentences that point at it once the box is left, in the box that stays the same box', async () => {
     const box = field('Name', 0);
+    await act(async () => { box.focus(); });
     await type(box, 'Sto');
+    // Half a name rewires nothing.
+    expect(window0().steps[0].sentence).toBe('Say it more simply: @Text');
     await type(box, 'Story');
+    await act(async () => { box.blur(); });
     expect(field('Name', 0)).toBe(box);
     expect(window0().inputs[0].name).toBe('Story');
     expect(window0().steps[0].sentence).toBe('Say it more simply: @Story');
@@ -118,6 +123,9 @@ describe('the cells of a window', () => {
     expect(window0().inputs[0].options).toEqual(['One']);
     await type(field('Choices'), 'One\nTwo\n\n');
     expect(window0().inputs[0].options).toEqual(['One', 'Two']);
+    // A blank among the choices from elsewhere (a model's "none", a new line at the end in gui.json) is drawn, not a crash.
+    await act(async () => { store().edit((doc) => patchInput(doc, window0().id, 0, { options: ['', 'One', ''] })); });
+    expect((field('Choices') as HTMLTextAreaElement).value).toBe('\nOne\n');
   });
 
   it('gives the window the share of the page it is as wide as', async () => {

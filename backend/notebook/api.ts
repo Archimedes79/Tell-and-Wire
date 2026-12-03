@@ -40,10 +40,11 @@ export const NOTEBOOK_API = {
   openWindows: route<{ path: string }, WindowsFile>('POST', '/api/windows/load'),
 
   /**
-   * The windows saved as a project folder: the graph, the schedule and the gui they make, and the windows beside them.
-   * One that is already there is written over only when *replace* says so (409, `Failure.taken`).
+   * The windows saved as a project folder: the graph, the schedule and the gui they make.
+   * One that is already there is written over only when *replace* says so (409, `Failure.taken`). *from* is the project the page
+   * was opened from or saved to before: what was written for its steps goes along.
    */
-  saveWindows: route<{ path: string; windows: Windows; replace?: boolean }, WindowsFile>('POST', '/api/windows/save'),
+  saveWindows: route<{ path: string; windows: Windows; replace?: boolean; from?: string }, WindowsFile>('POST', '/api/windows/save'),
 
   /** Windows from a description -- or, given the windows there are, those changed as it says. Nothing is written. */
   describeWindows: route<{ description: string; windows?: Windows }, { windows: Windows; explanation: string }>('POST', '/api/windows/describe'),
