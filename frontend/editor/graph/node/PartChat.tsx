@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useGraphStore } from '../../document/store/graphStore';
+import { placeOf, useGraphStore } from '../../document/store/graphStore';
 import type { AICall } from '../../api/client';
 import { errorText } from '../../../deployment/gui/kit/api/errorText';
 import type { GraphNode } from '../../document/graph';
@@ -47,7 +47,7 @@ export default function PartChat({ node, write, writing, trying, setConfig }: {
     failed: one.failed,
     note: one.failed ? `${file} was not written` : one.fix ? `${file} repaired` : `${file} written`,
   }));
-  const draftKey = `${useGraphStore.getState().document}:${node.id}:${write}`;
+  const draftKey = `${placeOf(useGraphStore.getState())}:${node.id}:${write}`;
   const [text, setText] = useState(() => drafts.get(draftKey) ?? '');
   const onText = (words: string) => {
     if (words) drafts.set(draftKey, words);

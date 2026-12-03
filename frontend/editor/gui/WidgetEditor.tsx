@@ -26,6 +26,14 @@ interface WidgetEditorProps {
  */
 export default function WidgetEditor({ widget, onChange }: WidgetEditorProps) {
   const element = WIDGET_BUILDERS[widget.kind];
+  // A kind nobody knows -- from a model, a paste, a gui.json written by hand: said, with the way out.
+  if (!element) {
+    return (
+      <p className="text-sm" style={{ color: MUTED }}>
+        This editor does not know blocks of kind "{widget.kind}". The block is kept as it is; its bin, or Del, takes it off the GUI.
+      </p>
+    );
+  }
   const Panel = element.Panel;
   const entry = entryOf(widget.kind, widget.mode);
   const Icon = entry?.icon;

@@ -16,6 +16,13 @@ import type { GraphStore } from './graphStore';
 
 type RFNode = Node<RFNodeData>;
 
+/**
+ * Ids no new node is given: something still on its way -- a ✨ answer -- is for
+ * the node that has or had one, and would land in the new one. Each under a key
+ * of whoever waits, which takes it out again.
+ */
+export const awaitedIds = new Map<string, string>();
+
 /** The store's actions that change the nodes and wires of the open graph. */
 export function editActions(
   set: (recipe: (state: GraphStore) => void) => void,
@@ -25,7 +32,7 @@ export function editActions(
     addNode: (nodeType, at, fill, step) => {
       get().commit(step);
       const kind = NODE_KINDS[nodeType];
-      const id = freeId(kind.idBase ?? nodeType, get().rfNodes.map((existing) => existing.id));
+      const id = freeId(kind.idBase ?? nodeType, [...get().rfNodes.map((existing) => existing.id), ...awaitedIds.values()]);
       // Inside a graph a node holds, a node may start otherwise (`placedInside`).
       const made = get().subgraphStack.length ? kind.placedInside?.(kind.create(id)) ?? kind.create(id) : kind.create(id);
       const defaults = kind.placedAmong?.(made, get().rfNodes.map((existing: RFNode) => existing.data.graphNode)) ?? made;

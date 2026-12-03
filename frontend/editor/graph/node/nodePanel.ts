@@ -20,7 +20,7 @@
 
 import { useEffect, useReducer, useState } from 'react';
 import type { GraphNode } from '../../document/graph';
-import { useGraphStore } from '../../document/store/graphStore';
+import { placeOf, useGraphStore } from '../../document/store/graphStore';
 import { whenFlushed } from '../../document/store/flushPanels';
 import { trackPorts } from '../../document/store/portRenames';
 import { ONCE, type UndoStep } from '../nodes/NodeGuiBuilder';
@@ -88,10 +88,10 @@ export interface NodePanel {
   watch(onChange: () => void): () => void;
 }
 
-/** The panel of node *nodeId*, in the graph open now: nothing it holds is written into another. */
+/** The panel of node *nodeId*, where the canvas is now (`placeOf`): nothing it holds is written into another graph. */
 export function nodePanel(nodeId: string): NodePanel {
   const store = () => useGraphStore.getState();
-  const opened = store().document;
+  const place = placeOf(store());
   let edited: GraphNode | null = null;
   // What waits to be written: the node's fields that changed (`overlay`),
   // and the fields typed into, which name its undo step.
@@ -101,7 +101,7 @@ export function nodePanel(nodeId: string): NodePanel {
   let tracked: { of: GraphNode; node: GraphNode } | null = null;
   let changed = () => {};
 
-  const stored = (): GraphNode | undefined => (store().document === opened
+  const stored = (): GraphNode | undefined => (placeOf(store()) === place
     ? store().rfNodes.find((item) => item.id === nodeId)?.data.graphNode
     : undefined);
   // Its ports marked with the ids they have (`trackPorts`), once per version
