@@ -38,7 +38,8 @@ export function recording(ai: AiService, calls: AICall[]): AiService {
         const reply = await ai.complete(request);
         entry.reply = reply;
         entry.reply_chars = reply.length;
-        return reply;
+        // A model that thinks aloud first drafts there: what it drafted is not what it answers.
+        return reply.replace(/^\s*<think>[\s\S]*?<\/think>/, '');
       } catch (error) {
         entry.error = messageOf(error);
         throw error;

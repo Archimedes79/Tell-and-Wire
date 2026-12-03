@@ -31,6 +31,8 @@ export interface Language {
   system: string;
   /** The empty function the model completes, for these input and output ids. */
   skeleton: (inputs: string[], outputs: string[]) => string;
+  /** Whether a text a model wrote is such a body at all: it declares what is run. */
+  isBody: (text: string) => boolean;
   /** What a body may use and what it may not -- its standard library, no packages. */
   limits: string;
 }

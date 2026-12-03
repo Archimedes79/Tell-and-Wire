@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { editorRoutes } from './routes.ts';
@@ -53,6 +53,12 @@ describe('saving onto a graph that is there', () => {
     // Said so -- Save, or Save as after the person said replace it -- it is written.
     await save(tool, graph('Other'), true);
     expect((await loadGraph(tool)).metadata.name).toBe('Other');
+
+    // Saved as another, a project takes along what it holds beside its graph: its own page, its kept rounds.
+    await mkdir(join(tool, 'frontend'), { recursive: true });
+    await writeFile(join(tool, 'frontend', 'index.html'), '<title>Mine</title>');
+    await routes.saveGraph!({ path: join(dir, 'copy'), graph: graph('Copy'), from: tool }, loopback);
+    expect(await readFile(join(dir, 'copy', 'frontend', 'index.html'), 'utf8')).toBe('<title>Mine</title>');
   });
 });
 

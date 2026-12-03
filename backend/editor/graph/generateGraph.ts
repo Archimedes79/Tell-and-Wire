@@ -15,6 +15,7 @@ import { changePrompt } from './generatePrompts.ts';
 import { GenerationFailed, firstBlock, recording } from './generate.ts';
 import type { AICall, Target } from '../host/api.ts';
 import { messageOf } from '../../../graph/errors.ts';
+import { unsavableIds } from '../../../graph/files/flow.ts';
 
 /** A value as JSON with every object's keys in one order: two that say the same compare equal. */
 const canonical = (value: unknown): string => JSON.stringify(value, (_key, item: unknown) => (
@@ -58,17 +59,26 @@ function keptFrom(current: Graph, answer: unknown, entry: string): unknown {
     : document.nodes;
   return {
     ...document, metadata: { ...current.metadata, ...(document.metadata ?? {}) }, nodes,
+    ...((document as { edges?: unknown }).edges === undefined ? { edges: current.edges } : {}),
     ...(document.gui === undefined && current.gui ? { gui: current.gui } : {}),
     // How the cards stand is the person's: a node the change adds comes in at the left, and one it removes leaves (`tableFor`).
     ...(current.schedule ? { schedule: current.schedule } : {}),
   };
 }
 
-/** One node of an answer, as `keptFrom` hands it on: *was* is the node of that id in the graph that was sent. */
+/**
+ * One node of an answer, as `keptFrom` hands it on: *was* is the node of that id in the graph that was sent.
+ *
+ * The model was shown all a node says and holds, and told to keep what the change does not touch. So what it left out of
+ * a node of the same kind is as it was: taken as deleted, a rename cost a node its code and its definitions, and their
+ * files, at the next save.
+ */
 function keptNode(was: GraphNode | undefined, given: unknown, entry: string): unknown {
   if (!given || typeof given !== 'object') return given;
-  const node = { ...given } as Record<string, unknown> & GraphNode;
-  const config = { ...(node.config && typeof node.config === 'object' ? node.config : {}) } as Record<string, unknown>;
+  const answered = given as Record<string, unknown>;
+  const before = was && (answered.node_type === undefined || answered.node_type === was.node_type) ? was : undefined;
+  const node = { ...before, ...answered } as Record<string, unknown> & GraphNode;
+  const config = { ...before?.config, ...(answered.config && typeof answered.config === 'object' ? answered.config : {}) } as Record<string, unknown>;
   for (const key of WRITING_KEYS) delete config[key];
   if (was) {
     for (const key of ['position', 'width', 'height'] as const) if (node[key] === undefined) (node as Record<string, unknown>)[key] = was[key];
@@ -84,6 +94,35 @@ function keptNode(was: GraphNode | undefined, given: unknown, entry: string): un
   const keepsHistory = !!element?.texts(node).some((text) => text.field === 'history');
   if (keepsHistory && (!was || said(was) !== said(node))) config.history = withExchange(String(config.history ?? ''), entry);
   return node;
+}
+
+/**
+ * The graph in what a model's answer parsed to -- itself, or what it wraps as "graph" -- with an id for every wire that
+ * lacks one. Null where it names no node: `{}` or `{"error": …}` is no graph, and was taken as an empty one.
+ */
+function graphIn(answer: unknown): Record<string, unknown> | null {
+  const outer = answer as { nodes?: unknown; graph?: unknown } | null;
+  const document = (outer && outer.nodes === undefined && outer.graph ? outer.graph : outer) as Record<string, unknown> | null;
+  if (!document || typeof document !== 'object' || !Array.isArray(document.nodes) || !document.nodes.length) return null;
+  if (!Array.isArray(document.edges)) return document;
+  return {
+    ...document,
+    edges: document.edges.map((edge: Record<string, unknown>) => (edge && typeof edge === 'object' && typeof edge.id !== 'string'
+      ? { id: `${edge.source_node_id}.${edge.source_port_id} -> ${edge.target_node_id}.${edge.target_port_id}`, ...edge }
+      : edge)),
+  };
+}
+
+/** Why the document a model wrote cannot be taken, or '': it cannot be read, or -- where *current* could be saved -- it could not. */
+function unusable(document: unknown, current: Graph | undefined): string {
+  let read: Graph;
+  try {
+    read = parseGraph(document);
+  } catch (error) {
+    return `cannot be read as a graph (${messageOf(error)})`;
+  }
+  const [unsavable] = current && unsavableIds(current).length ? [] : unsavableIds(read);
+  return unsavable ? `makes a graph that could not be saved -- ${unsavable.where}: ${unsavable.problem}` : '';
 }
 
 /**
@@ -121,9 +160,11 @@ export async function generateGraph(
       calls,
     );
   }
-  return {
-    graph: current ? keptFrom(current, graph, exchangeEntry(`Change of the graph: ${description}`, calls, new Date())) : graph,
-    explanation: fenced?.after ?? '',
-    calls,
-  };
+  const document = graphIn(graph);
+  const taken = document && current ? keptFrom(current, document, exchangeEntry(`Change of the graph: ${description}`, calls, new Date())) : document;
+  const wrong = taken ? unusable(taken, current) : 'holds no node';
+  if (wrong) {
+    throw new GenerationFailed(`The answer of ${deps.target.provider} / ${deps.target.model} ${wrong}, so nothing was changed. Try again, or say it another way.`, calls);
+  }
+  return { graph: taken, explanation: fenced?.after ?? '', calls };
 }

@@ -5,7 +5,7 @@
 // What is written, and where, is described there.
 
 import { existsSync, readFileSync } from 'node:fs';
-import { mkdir, readdir, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 
 import type { Graph } from '../../graph/graph.ts';
@@ -18,8 +18,9 @@ import { tableFor, tableLines } from '../../graph/schedule.ts';
 import { NotAGraph, NotFound } from '../../graph/errors.ts';
 import {
   ABSENT, FileChanged, SCHEDULE_FILE, NODES_DIR, derivePorts, fileFor, heldIn, isProjectFolder, keyOf, looksLikeGraph, nestedGraphs, nodeFolder, projectFolderOf,
-  projectTexts, readProject, readStructure, remember, seen, signature, textFields, toFile, withoutEmptyGui, type Guard,
+  projectText, projectTexts, readProject, readStructure, remember, seen, signature, textFields, toFile, withoutEmptyGui, type Guard,
 } from '../deployment/project/folder.ts';
+import { writeWhole } from '../deployment/project/writeWhole.ts';
 
 // ---------------------------------------------------------------------------
 // Writing
@@ -150,9 +151,7 @@ async function commit(plan: Plan, guard?: Guard): Promise<void> {
       if (existsSync(path)) await rm(path);
     } else {
       await mkdir(dirname(path), { recursive: true });
-      // Beside, then over: a crash mid-write leaves the old file whole.
-      await writeFile(`${path}.tmp`, content, 'utf8');
-      await rename(`${path}.tmp`, path);
+      await writeWhole(path, content);
     }
     await remember(path);
   }
@@ -185,7 +184,8 @@ async function tidy(directory: string, claimed: Set<string>, untouched: Set<stri
     const path = join(directory, entry.name);
     if (entry.isDirectory()) {
       if (untouched.has(keyOf(path))) empty = false;
-      else if (await tidy(path, claimed, untouched)) await rmdir(path);
+      // A folder somebody stands in (a terminal, Explorer) cannot be removed: it is left, empty, and the save has gone through.
+      else if (await tidy(path, claimed, untouched)) await rmdir(path).catch(() => { empty = false; });
       else empty = false;
     } else if (!claimed.has(keyOf(path)) && seen.has(path)) {
       await rm(path);
@@ -201,13 +201,13 @@ async function tidy(directory: string, claimed: Set<string>, untouched: Set<stri
 async function writeGraphFile(path: string, graph: Graph, guard?: Guard): Promise<void> {
   await guard?.(path);
   await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, `${JSON.stringify(graph, null, 2)}\n`, 'utf8');
+  await writeWhole(path, `${JSON.stringify(graph, null, 2)}\n`);
 }
 
 /** Whether the file at *path* is a graph (`looksLikeGraph`). */
 function isGraphFile(path: string): boolean {
   try {
-    return looksLikeGraph(JSON.parse(readFileSync(path, 'utf8')));
+    return looksLikeGraph(JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, '')));
   } catch {
     return false;
   }
@@ -304,8 +304,12 @@ export async function nodeFileOf(folder: string, nodeId: string, file?: string, 
  * Taken as seen only once every one has been read, as `changedUnder` does: a
  * JSON text caught half-written throws, and a change marked seen on the way to
  * that was never handed over -- nor refused by the next save, which wrote over it.
+ *
+ * *unsaved* is that whoever asks has work that is not saved. A graph a node holds
+ * comes back whole, which they cannot take in then: it is not looked at, so not
+ * marked as seen, and their save is refused instead of writing over the edit.
  */
-export async function changesOnDisk(folder: string): Promise<TextChange[]> {
+export async function changesOnDisk(folder: string, unsaved = false): Promise<TextChange[]> {
   const { graph } = await readStructure(folder);
   const changes: TextChange[] = [];
   const looked = new Map<string, string>();
@@ -314,7 +318,7 @@ export async function changesOnDisk(folder: string): Promise<TextChange[]> {
     const known = seen.get(path);
     const now = await signature(path);
     if (known === undefined || known === now) continue;
-    const held = now === ABSENT ? undefined : heldIn(await readFile(path, 'utf8'), text, text.path);
+    const held = now === ABSENT ? undefined : heldIn(await projectText(path), text, text.path);
     const value = held ? held.value : text.json ? null : '';
     looked.set(path, now);
     changes.push({ node_id: text.node_id, field: text.field, value });
@@ -322,7 +326,7 @@ export async function changesOnDisk(folder: string): Promise<TextChange[]> {
   // A node that holds a graph: anything changed in its folder is that graph
   // changed, and it comes back whole. Which file it was is a distinction
   // nobody taking the change can do anything with.
-  for (const nested of nestedGraphs(graph)) {
+  for (const nested of unsaved ? [] : nestedGraphs(graph)) {
     const inside = join(folder, nested.folder);
     if (!isProjectFolder(inside)) continue;
     try {

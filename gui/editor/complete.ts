@@ -52,6 +52,14 @@ export function completeGui(graph: Graph, registry: Kinds): void {
     if (widget.fires && !element.event(widget)) delete stored.fires;
     if (widget.shows && !element.showsEnd(widget)) delete stored.shows;
   }
+  // A name that is a node's but for its capitals is that node: a point made beside it would be one of two ids that differ only so,
+  // and a graph with two such cannot be saved.
+  const node = (name: string): string => graph.nodes.find((one) => one.id.toLowerCase() === name.toLowerCase())?.id ?? name;
+  for (const stored of guiBlocks(graph)) {
+    if (Array.isArray(stored.sends_to)) stored.sends_to = stored.sends_to.map((name) => (typeof name === 'string' ? node(name) : name));
+    if (typeof stored.fires === 'string' && stored.fires) stored.fires = node(stored.fires);
+    if (typeof stored.shows === 'string' && stored.shows) stored.shows = node(stored.shows);
+  }
   const blocks = guiBlocks(graph).flatMap((stored) => {
     const widget = parseWidget(stored);
     const element = widgetElement(widget.kind);
@@ -75,12 +83,14 @@ export function completeGui(graph: Graph, registry: Kinds): void {
   };
   const ids = () => graph.nodes.map((node) => node.id);
 
-  // What a block names that the graph does not have.
+  // What a block names that the graph does not have. Not a memory node's field it shows ("tally.count"): that is there, and no
+  // node's id has a dot.
   for (const { widget, element } of blocks) {
     for (const name of new Set([...widget.sends_to, ...(widget.fires ? [widget.fires] : [])])) {
-      if (!ids().includes(name) && (element.sends(widget) || element.event(widget))) make('start', name, words(name));
+      if (!ids().includes(name) && !name.includes('.') && (element.sends(widget) || element.event(widget))) make('start', name, words(name));
     }
-    if (widget.shows && !ids().includes(widget.shows) && element.showsEnd(widget)) make('end', widget.shows, widget.label || words(widget.shows));
+    const shows = widget.shows;
+    if (shows && !shows.includes('.') && !ids().includes(shows) && element.showsEnd(widget)) make('end', shows, widget.label || words(shows));
   }
 
   // What a block leaves unsaid.

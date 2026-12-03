@@ -14,6 +14,7 @@ import { RUN_ON_ITS_OWN } from '../../graph/nodes/code/CodeNodeDefinition.ts';
 import { registry } from '../../graph/nodes/registry.ts';
 import { FileChanged, forgetSeen, isProjectFolder, loadGraph, readProject } from '../deployment/project/folder.ts';
 import { changesOnDisk, graphAt, saveGraph, writeProject } from './write.ts';
+import { writeWhole } from '../deployment/project/writeWhole.ts';
 
 const port = (id: string, kind: 'input' | 'output') => ({ id, name: id, kind, data_type: 'any', multi: false, required: false, description: '' });
 
@@ -286,6 +287,25 @@ describe('a project folder', () => {
   });
 });
 
+describe('a file somebody holds for a moment', () => {
+  it('is written once it is free, and left whole, with nothing beside it, if it stays held', async () => {
+    const path = join(dir, 'held.json');
+    await writeFile(path, 'before');
+    // As Windows refuses the move while a synced folder or a scanner has the file open.
+    const held = (times: number) => {
+      let left = times;
+      return (async (from: string, to: string) => {
+        if (left-- > 0) throw Object.assign(new Error('held'), { code: 'EPERM' });
+        await rename(from, to);
+      }) as typeof rename;
+    };
+    await writeWhole(path, 'after', undefined, held(3));
+    expect(await readFile(path, 'utf8')).toBe('after');
+    await expect(writeWhole(path, 'never', undefined, held(100))).rejects.toThrow('held');
+    expect([await readFile(path, 'utf8'), (await readdir(dir)).filter((name) => name.endsWith('.tmp'))]).toEqual(['after', []]);
+  }, 20_000);
+});
+
 describe('two editors on one folder', () => {
   it('refuses to overwrite a file changed outside since it was read, or a node another writer added, and writes nothing over either', async () => {
     const graph = sample();
@@ -382,6 +402,12 @@ describe('a graph inside a node', () => {
     expect(rest).toEqual([]);
     expect(change).toMatchObject({ node_id: 'part', field: 'nested_graph' });
     expect((change.value as Graph).nodes[0].config.code).toContain('"hi"');
+
+    // With unsaved work the page cannot take a whole graph in: it is not looked at, so the save is refused, not written over it.
+    const open = await readProject(dir);
+    await touch(join(dir, 'nodes/part/nodes/shorten/code.js'), 'function run() { return { short: "by hand" }; }\n');
+    expect(await changesOnDisk(dir, true)).toEqual([]);
+    await expect(writeProject(dir, open)).rejects.toBeInstanceOf(FileChanged);
   });
 
   // Where the disk does not tell cases apart a folder is the node's whatever its spelling: Save must not take it for a stray one.

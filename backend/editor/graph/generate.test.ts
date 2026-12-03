@@ -80,6 +80,11 @@ describe('✨ writes a node\'s files', () => {
     expect(ai.asked[0].prompt).toContain('Add one.');
     expect(reply.description).toBe('Count the lines, plus one.');
     expect(reply.result).not.toContain('<description>');
+
+    // A model that asks back, or is cut off inside its block, wrote no code: said, so that the code there is not written over.
+    const there = { node: node('code', { code: 'function run(i) { return { lines: 2 }; }' }), refine: { change: 'Add one.' } };
+    await expect(generate(there, deps(scripted(['Which one do you mean: the lines or the words?'])))).rejects.toThrow(/holds no code.*It said: Which one/s);
+    await expect(generate(there, deps(scripted(['```js\nfunction run(i) {\n  const'])))).rejects.toThrow(/holds no code/);
   }, 30_000);
 
   it('writes a data node\'s fields as the text says, a list as one field, and drops one called as the node\'s own port is -- the gate it is wired to a start point by', async () => {
@@ -164,7 +169,7 @@ describe('a whole graph, changed as said', () => {
     gui: { blocks: [{ id: 'text', kind: 'text_io', mode: 'input', sends_to: ['count'] }] },
   });
 
-  it('keeps what the answer leaves out: the graph\'s name and scheme, where each node stands, its size, the GUI', async () => {
+  it('keeps what the answer leaves out: the graph\'s name and scheme, where each node stands, its size and settings, the GUI', async () => {
     // An answer that says nothing of the metadata, of positions, of a size or of the GUI.
     const answer = {
       nodes: [
@@ -181,12 +186,18 @@ describe('a whole graph, changed as said', () => {
       ['count', 'Count words', { x: 420, y: 120 }], ['notes', 'Notes', { x: 40, y: 80 }], ['shown', 'Words', { x: 800, y: 120 }],
     ]);
     expect(graph.nodes[1]).toMatchObject({ width: 340, height: 300 });
+    // Renamed with nothing said of what it holds: its code is not deleted with the next save.
+    expect(graph.nodes[0].config.code).toBe('function run() { return {}; }');
     expect(graph.gui).toEqual(current.gui);
-    // What the answer does say is what it says: a new name is a change.
+    // What the answer does say is what it says: a new name is a change. Wrapped as "graph", after thinking aloud, is the same answer.
     const renamed = await generateGraph('Rename it.', {
-      ai: scripted(['```json\n{"metadata":{"name":"Counter"},"nodes":[],"edges":[]}\n```']), target,
+      ai: scripted(['<think>\n```json\n{}\n```\n</think>\n```json\n{"graph":{"metadata":{"name":"Counter"},"nodes":[{"id":"count","node_type":"code"}]}}\n```']), target,
     }, current);
     expect(parseGraph(renamed.graph).metadata).toMatchObject({ name: 'Counter', gui_scheme: 'paper' });
+    // No node in it, or two that would share one folder: refused, not taken as an empty or unsavable tool.
+    const answered = (json: string) => generateGraph('x', { ai: scripted([`\`\`\`json\n${json}\n\`\`\``]), target });
+    await expect(answered('{"error": "no"}')).rejects.toThrow(/holds no node/);
+    await expect(answered('{"nodes":[{"id":"Total","node_type":"end"},{"id":"total","node_type":"code"}],"edges":[]}')).rejects.toThrow(/could not be saved/);
   });
 
   it('is not sent how each node was written, and loses none of it: a kept node\'s history comes back from the graph that was sent', async () => {

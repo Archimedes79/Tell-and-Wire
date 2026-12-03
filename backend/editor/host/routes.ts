@@ -9,7 +9,8 @@
 // done elsewhere: running by the executor, files by `files.ts`, the project by
 // `backend/deployment/project/folder.ts`, generation by `generate.ts`, settings by `settings.ts`.
 
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseGraph } from '../../../graph/graph.ts';
@@ -144,6 +145,7 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
           + 'Replace it, or save under another name.', { taken: true });
       }
       await write.saveGraph(path, graph);
+      if (asked.from) await takeAlong(resolve(expandHome(asked.from)), path);
       return graph;
     }),
 
@@ -155,7 +157,8 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
       const folder = asked.path ? project.projectFolderOf(resolve(expandHome(asked.path))) : null;
       if (!folder) return { changes: [] };
       try {
-        return { changes: await write.changesOnDisk(folder) };
+        // From a query string: "true" is true.
+        return { changes: await write.changesOnDisk(folder, String(asked.unsaved) === 'true') };
       } catch (error) {
         // Half-written by another editor, most likely: asked again in a moment.
         throw new Refusal(409, messageOf(error));
@@ -255,6 +258,19 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
 }
 
 /** The editor as a part of a server (`serve`): the page it serves, the routes it adds, and what answers them. */
+/**
+ * What a project holds beside its graph -- the page it is served with, its kept rounds -- copied from the project at *from*
+ * into the one at *to*, where that has none: saved as another, a tool lost them, and was deployed without its page.
+ */
+async function takeAlong(from: string, to: string): Promise<void> {
+  const source = project.projectFolderOf(from);
+  const target = project.projectFolderOf(to);
+  if (!source || !target || project.keyOf(source) === project.keyOf(target)) return;
+  for (const name of [project.FRONTEND_DIR, TESTS_DIR]) {
+    if (existsSync(join(source, name)) && !existsSync(join(target, name))) await cp(join(source, name), join(target, name), { recursive: true });
+  }
+}
+
 export function editorPart(dist: string) {
   return { dist, api: EDITOR_API, handlers: (held?: SessionHolder) => ({ ...productRoutes('editor'), ...editorRoutes(held) }) };
 }

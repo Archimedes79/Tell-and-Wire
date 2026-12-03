@@ -268,9 +268,11 @@ export const EDITOR_API = {
   /**
    * A `.json` path is written as one file; any other path as a project folder.
    * A graph already there -- a project, a graph file -- is written over only
-   * when *replace* says so: refused otherwise (409, `Failure.taken`).
+   * when *replace* says so: refused otherwise (409, `Failure.taken`). *from* is
+   * the project this one was saved as another from: what it holds beside its
+   * graph -- a page of its own, kept rounds -- comes along.
    */
-  saveGraph: route<{ path: string; graph: Graph; replace?: boolean }, GraphFile>('POST', '/api/graphs/file/save'),
+  saveGraph: route<{ path: string; graph: Graph; replace?: boolean; from?: string }, GraphFile>('POST', '/api/graphs/file/save'),
 
   /**
    * Project folders with this name under where the editor runs: for a folder
@@ -279,8 +281,8 @@ export const EDITOR_API = {
    */
   findProjects: local(route<{ name: string }, { paths: string[]; searched: string }>('GET', '/api/graphs/find')),
 
-  /** The code and prompts of an open project that changed on disk since last asked. */
-  projectChanges: route<{ path: string }, { changes: TextChange[] }>('GET', '/api/graphs/file/changes'),
+  /** The code and prompts of an open project that changed on disk since last asked. *unsaved*: the page has work not saved yet. */
+  projectChanges: route<{ path: string; unsaved?: boolean }, { changes: TextChange[] }>('GET', '/api/graphs/file/changes'),
 
   generate: route<GenerateRequest & Watched, GenerateResponse>('POST', '/api/ai/generate'),
 
