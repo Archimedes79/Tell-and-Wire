@@ -152,7 +152,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `start-notebook.cmd`, `start-notebook.ps1`, `start-notebook.sh` | Start the notebook (:8100), the same way (`scripts/start-notebook.mjs`). |
 | `start.cmd`, `start.ps1`, `start.sh` | Start the editor (:8000): install on first use, build what is stale, restart one that runs, open the page. All three call `scripts/start.mjs`. |
 | `stop-notebook.cmd`, `stop-notebook.ps1`, `stop-notebook.sh` | Stop the notebook (`scripts/stop-notebook.mjs`). |
-| `stop.cmd`, `stop.ps1`, `stop.sh` | Stop the editor, and only a Tell & Wire server (`scripts/stop.mjs`). |
+| `stop.cmd`, `stop.ps1`, `stop.sh` | Stop the editor, and only the editor: a running tool or notebook on its port is left (`scripts/stop.mjs`). |
 
 ### `graph/`: the graph definition
 
@@ -261,6 +261,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `backend/deployment/host/states.ts` | States saved under a name: what a person or a memory node keeps, written out on request and read back on request |
 | `backend/deployment/project/folder.ts` | A graph as a folder: the project |
 | `backend/deployment/project/layout.ts` | Where things are in an install, and where a package keeps what is not the project's own |
+| `backend/deployment/project/writeWhole.ts` | A file written whole: beside it first, then over it, tried again while somebody holds it |
 | `backend/deployment/runtime/ai/fixtures/echo-mcp-server.mjs` | A tool server small enough to read in one go, for `tools.test.ts` |
 | `backend/deployment/runtime/ai/providers.ts` | The model clients: a table of OpenAI-compatible providers, plus those with a shape of their own. |
 | `backend/deployment/runtime/ai/settings.ts` | Where the model configuration comes from |
@@ -551,7 +552,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `frontend/notebook/document/status.ts` | Where a window stands, in a word, for the chip on it and the status of its cells |
 | `frontend/notebook/document/store.ts` | The open notebook: the document, where it is kept, undo, what its windows made, and what is asked of the server. |
 | `frontend/notebook/document/values.ts` | What a window's inputs hold to begin with, and the ids the page and the graph share |
-| `frontend/notebook/elements/Boundary.tsx` | A box that shows what a step made and cannot be taken down by it. |
+| `frontend/notebook/elements/Boundary.tsx` | A part of the notebook that cannot take the rest down with it: what failed is said in its place, not on a white page. |
 | `frontend/notebook/elements/Browse.tsx` | Choosing a file or a folder on the machine the notebook runs on, and where a project is kept |
 | `frontend/notebook/elements/Chart.tsx` | The notebook's own charts: bars, lines, points, with their labels. |
 | `frontend/notebook/elements/ModelSaid.tsx` | What the model sent back when its answer could not be made into windows, beside the error. |
@@ -790,8 +791,8 @@ my_tool/
 - `backend/deployment/project/folder.ts` reads folders -- for the editor, the CLI, a served tool and
   the MCP server -- and `backend/authoring/write.ts` writes them. The same graph as one
   `.json` file has everything inline.
-- A save refuses to overwrite a file changed on disk since it was read; the editor takes outside
-  changes in as one undo step.
+- A save refuses to overwrite a file changed on disk since it was read. The editor takes outside
+  changes in, in every Undo state; a text it has unsaved work in stays on disk, and is said.
 - A kept round (`backend/editor/project/keptRounds.ts`) holds `event`, `by`, `given` (what came from
   outside or from before, by node id: packages, model answers, memory) and `outputs`. `test` replays
   it with `given` handed in, asks no model, and compares the end points.

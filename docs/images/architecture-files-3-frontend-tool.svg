@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1392" viewBox="0 0 1392 1732" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="1392" viewBox="0 0 1392 1746.5" role="img">
 <title>The pages: frontend/ (a delivered tool, the notebook, the build)</title>
 <desc>deployment/ is what a delivered tool's browser loads and is also the kit the editor and notebook build on. 82 rows: each file with what it does.</desc>
 <style>svg{font-family:Segoe UI,Helvetica,Arial,sans-serif}.bg{fill:#ffffff}.h{font-size:19px;font-weight:600;fill:#1f1e1d}.n{font-size:12.5px;fill:#5f5e5a}.d{font-size:13px;font-weight:600;fill:#085041}.f{font-family:Consolas,Menlo,monospace;font-size:11.5px;font-weight:600;fill:#1f1e1d}.r{font-size:11px;fill:#5f5e5a}.box{fill:#E1F5EE;stroke:#0F6E56;stroke-width:.6}.row{stroke:#0F6E56;stroke-opacity:.25}@media (prefers-color-scheme:dark){.bg{fill:#1c1c1a}.h,.f{fill:#e8e6dc}.n,.r{fill:#b4b2a9}.d{fill:#9FE1CB}.box{fill:#262624;stroke:#5DCAA5}.row{stroke:#5DCAA5}}</style>
-<rect class="bg" width="1392" height="1732"/>
+<rect class="bg" width="1392" height="1746.5"/>
 <text class="h" x="20" y="34">The pages: frontend/ (a delivered tool, the notebook, the build)</text>
 <text class="n" x="20" y="54">deployment/ is what a delivered tool's browser loads and is also the kit the editor and notebook build on. (82 rows)</text>
 <g>
@@ -293,36 +293,37 @@
 <text class="r" x="42" y="1435.5">share</text>
 </g>
 <g>
-<rect class="box" x="932" y="1303.5" width="440" height="408.5" rx="9"/>
+<rect class="box" x="932" y="1303.5" width="440" height="423" rx="9"/>
 <text class="d" x="946" y="1325.5">frontend/notebook/elements/</text>
 <text class="f" x="946" y="1350.5">Boundary.tsx</text>
-<text class="r" x="954" y="1365">A box that shows what a step made and cannot be taken down by it.</text>
-<line class="row" x1="946" x2="1358" y1="1371.5" y2="1371.5"/>
-<text class="f" x="946" y="1387.5">Browse.tsx</text>
-<text class="r" x="954" y="1402">Choosing a file or a folder on the machine the notebook runs on, and where a</text>
-<text class="r" x="954" y="1416.5">project is kept</text>
-<line class="row" x1="946" x2="1358" y1="1423" y2="1423"/>
-<text class="f" x="946" y="1439">Chart.tsx</text>
-<text class="r" x="954" y="1453.5">The notebook's own charts: bars, lines, points, with their labels.</text>
-<line class="row" x1="946" x2="1358" y1="1460" y2="1460"/>
-<text class="f" x="946" y="1476">ModelSaid.tsx</text>
-<text class="r" x="954" y="1490.5">What the model sent back when its answer could not be made into windows, beside</text>
-<text class="r" x="954" y="1505">the error.</text>
-<line class="row" x1="946" x2="1358" y1="1511.5" y2="1511.5"/>
-<text class="f" x="946" y="1527.5">Settings.tsx</text>
-<text class="r" x="954" y="1542">⚙ Settings of the notebook: which AI runs the tool, which one builds it, and what</text>
-<text class="r" x="954" y="1556.5">it takes to ask them -- a key, an address</text>
-<line class="row" x1="946" x2="1358" y1="1563" y2="1563"/>
-<text class="f" x="946" y="1579">Widgets.tsx</text>
-<text class="r" x="954" y="1593.5">What a window is made of, drawn the notebook's own way: boxes to put something in</text>
-<text class="r" x="954" y="1608">and boxes to show what came out</text>
-<line class="row" x1="946" x2="1358" y1="1614.5" y2="1614.5"/>
-<text class="f" x="946" y="1630.5">figures.ts</text>
-<text class="r" x="954" y="1645">How the notebook sets the cells of a table: figures to the right, equal decimals,</text>
-<text class="r" x="954" y="1659.5">thousands told.</text>
-<line class="row" x1="946" x2="1358" y1="1666" y2="1666"/>
-<text class="f" x="946" y="1682">inline.tsx</text>
-<text class="r" x="954" y="1696.5">The words of the page as a web page reads them: bold, italic, code and links.</text>
+<text class="r" x="954" y="1365">A part of the notebook that cannot take the rest down with it: what failed is said</text>
+<text class="r" x="954" y="1379.5">in its place, not on a white page.</text>
+<line class="row" x1="946" x2="1358" y1="1386" y2="1386"/>
+<text class="f" x="946" y="1402">Browse.tsx</text>
+<text class="r" x="954" y="1416.5">Choosing a file or a folder on the machine the notebook runs on, and where a</text>
+<text class="r" x="954" y="1431">project is kept</text>
+<line class="row" x1="946" x2="1358" y1="1437.5" y2="1437.5"/>
+<text class="f" x="946" y="1453.5">Chart.tsx</text>
+<text class="r" x="954" y="1468">The notebook's own charts: bars, lines, points, with their labels.</text>
+<line class="row" x1="946" x2="1358" y1="1474.5" y2="1474.5"/>
+<text class="f" x="946" y="1490.5">ModelSaid.tsx</text>
+<text class="r" x="954" y="1505">What the model sent back when its answer could not be made into windows, beside</text>
+<text class="r" x="954" y="1519.5">the error.</text>
+<line class="row" x1="946" x2="1358" y1="1526" y2="1526"/>
+<text class="f" x="946" y="1542">Settings.tsx</text>
+<text class="r" x="954" y="1556.5">⚙ Settings of the notebook: which AI runs the tool, which one builds it, and what</text>
+<text class="r" x="954" y="1571">it takes to ask them -- a key, an address</text>
+<line class="row" x1="946" x2="1358" y1="1577.5" y2="1577.5"/>
+<text class="f" x="946" y="1593.5">Widgets.tsx</text>
+<text class="r" x="954" y="1608">What a window is made of, drawn the notebook's own way: boxes to put something in</text>
+<text class="r" x="954" y="1622.5">and boxes to show what came out</text>
+<line class="row" x1="946" x2="1358" y1="1629" y2="1629"/>
+<text class="f" x="946" y="1645">figures.ts</text>
+<text class="r" x="954" y="1659.5">How the notebook sets the cells of a table: figures to the right, equal decimals,</text>
+<text class="r" x="954" y="1674">thousands told.</text>
+<line class="row" x1="946" x2="1358" y1="1680.5" y2="1680.5"/>
+<text class="f" x="946" y="1696.5">inline.tsx</text>
+<text class="r" x="954" y="1711">The words of the page as a web page reads them: bold, italic, code and links.</text>
 </g>
 <g>
 <rect class="box" x="476" y="1377" width="440" height="246" rx="9"/>

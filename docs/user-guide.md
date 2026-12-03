@@ -371,7 +371,9 @@ that is already there asks first (**Replace**). Anything that would drop unsaved
 first too: **Save**, **Discard** or **Cancel**.
 
 The editor watches the folder. Change a file in your own editor or with git, and the change
-comes in as one undo step. **File → Reload from disk** reopens everything.
+comes in; Undo does not bring the old text back. Where you have changed the same thing here and
+not saved it, yours stays and a notice says so: **Save** writes over the file, **File → Reload from
+disk** takes what is on disk and reopens everything.
 
 ## 9. Keep a run as a test
 
