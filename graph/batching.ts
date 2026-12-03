@@ -110,6 +110,13 @@ export function mergeBatchOutputs(
   return merged;
 }
 
+/** The one key of *result* that is port *port* written another way -- "chart_figure" for "chartfigure", "Value" for "value" -- or none. */
+function writtenAs(result: object, port: string): string | null {
+  const plain = (name: string): string => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const keys = Object.keys(result);
+  return !Array.isArray(result) && keys.length === 1 && plain(keys[0]) === plain(port) ? keys[0] : null;
+}
+
 /**
  * Which keys a body returned, when none of them is a port of a node with exactly one output -- a body that meant the whole object, which
  * `reconcileOutputs` takes as the result. Null when it is something else. (`wrappedNote` says it.)
@@ -119,7 +126,8 @@ export function wrappedKeys(node: GraphNode, result: Record<string, unknown>): s
   if (!result || typeof result !== 'object' || Array.isArray(result) || !portIds.length) return null;
   if (portIds.some((id) => id in result)) return null;
   const keys = Object.keys(result);
-  return keys.length && portIds.filter((id) => id !== ERROR_PORT).length === 1 ? keys : null;
+  const answers = portIds.filter((id) => id !== ERROR_PORT);
+  return keys.length && answers.length === 1 && !writtenAs(result, answers[0]) ? keys : null;
 }
 
 /** What a node that handed on the whole object, because none of its keys is a port, is told: which it returned, and which it was to. */
@@ -133,7 +141,8 @@ export function wrappedNote(node: GraphNode, keys: string[]): string {
  *
  * A body that returns keys matching none of them, on a node with exactly one
  * output, meant the whole object — `return {"count": 3}` from a node whose port
- * is called `output` — and it is wrapped under that port. With several ports
+ * is called `output` — and it is wrapped under that port. One key that is the port
+ * written another way is the port's value itself, not an object to wrap. With several ports
  * there is no honest guess, so the value passes through and the mismatch shows
  * up downstream.
  *
@@ -148,6 +157,7 @@ export function reconcileOutputs(
   if (!result || typeof result !== 'object' || !portIds.length) return result;
   if (portIds.some((id) => id in result)) return result;
   const answers = portIds.filter((id) => id !== ERROR_PORT);
-  if (answers.length === 1) return { [answers[0]]: result };
-  return result;
+  if (answers.length !== 1) return result;
+  const meant = writtenAs(result, answers[0]);
+  return { [answers[0]]: meant === null ? result : result[meant] };
 }

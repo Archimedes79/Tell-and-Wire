@@ -1,5 +1,5 @@
-// Stop the notebook: `node scripts/stop-notebook.mjs [--port 8100]`, which stop-notebook.cmd, .ps1 and .sh call. Only a Tell & Wire
-// server is stopped; see editorProcess.mjs.
+// Stop the notebook: `node scripts/stop-notebook.mjs [--port 8100]`, which stop-notebook.cmd, .ps1 and .sh call. Only the notebook
+// is stopped; see editorProcess.mjs.
 
 import { readPort, stopEditor } from './editorProcess.mjs';
 

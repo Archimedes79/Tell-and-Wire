@@ -31,7 +31,7 @@
 // file, so that more than one needs no change to what is said about each.
 
 import { randomUUID } from 'node:crypto';
-import { readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { mergeResults, type ExecutionResult, type Graph } from '../../../graph/graph.ts';
 import { triggeredNodes, type Trigger } from '../../../graph/triggers.ts';
@@ -44,7 +44,8 @@ import { registry } from '../../../graph/nodes/registry.ts';
 import type { GuiHooks } from '../gui/hooks.ts';
 import type { AiService, ProgressEvent, Runtime } from '../../../graph/nodes/Runtime.ts';
 import { stateFileOf } from '../project/folder.ts';
-import { NotFound } from '../../../graph/errors.ts';
+import { writeWhole } from '../project/writeWhole.ts';
+import { NotFound, messageOf } from '../../../graph/errors.ts';
 import { nodeRuntime } from '../runtime/services.ts';
 import { Rounds, type RoundWork } from './rounds.ts';
 import { hostCore } from './room.ts';
@@ -196,6 +197,8 @@ export class Session {
   private readonly told = new Map<string, number>();
   /** The last write of the file, so the next waits for it: two at once would leave half of each. */
   private writing: Promise<void> = Promise.resolve();
+  /** Whether it has been said that the file cannot be written. */
+  private unwritten = false;
 
   private constructor(id: string, design: Graph, options: SessionOptions) {
     this.id = id;
@@ -216,7 +219,7 @@ export class Session {
     let unreadable = false;
     if (file) {
       try {
-        kept = JSON.parse(await readFile(file, 'utf8')) as StateFile;
+        kept = JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')) as StateFile;
       } catch (error) {
         unreadable = (error as NodeJS.ErrnoException).code !== 'ENOENT';
       }
@@ -524,7 +527,7 @@ export class Session {
     // a conversation must not be told twice -- reaches the blocks that show
     // them; a message the GUI sent with it is said, and emptied.
     const fresh = { ...result, node_results: result.node_results.filter((one) => !one.held && (one.status === 'success' || one.status === 'partial')) };
-    const shown = await around.settle(copy, outputsOf(copy, fresh, registry), runtime);
+    const shown = await around.settle(copy, outputsOf(copy, fresh, registry), runtime, result.status === 'success');
     ({ nodes: this.keptNodes, gui: this.keptBlocks } = keptOf(copy, design, this.gui));
     // A design handed over while the round ran is the one that holds now.
     if (this.design !== design) this.fit(this.keptNodes, this.keptBlocks);
@@ -656,10 +659,13 @@ export class Session {
           rounds: this.count,
           finished_at: this.finishedAt,
         };
-        await writeFile(`${file}.tmp`, `${JSON.stringify(kept, null, 2)}\n`);
-        await rename(`${file}.tmp`, file);
-      } catch {
-        // A tool in a folder it may not write to still runs; it only forgets on restart.
+        await writeWhole(file, `${JSON.stringify(kept, null, 2)}\n`);
+      } catch (error) {
+        // A tool in a folder it may not write to still runs; it only forgets on restart -- which is said, the first time.
+        if (!this.unwritten) {
+          process.stderr.write(`What is kept could not be written to ${file} (${messageOf(error)}). A restart goes on from what was written last.\n`);
+        }
+        this.unwritten = true;
       }
     });
     return this.writing;

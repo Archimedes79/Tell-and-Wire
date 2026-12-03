@@ -363,6 +363,11 @@ export abstract class NodeDefinition<C = unknown> extends ElementDefinition<Grap
     return false;
   }
 
+  /** The tool servers this node asks for, by name: what the machine it runs on must have set up. */
+  toolServers(_node: GraphNode): string[] {
+    return [];
+  }
+
   /**
    * Who starts this node's events: the GUI, a call from outside, or the
    * graph itself -- none, for a node that starts nothing. A graph the GUI or

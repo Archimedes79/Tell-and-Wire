@@ -18,6 +18,7 @@
 // And it holds the two AI settings -- the one that writes (✨) and the one the nodes run on --
 // which `aiSetting` alone resolves.
 
+import { isUtf8 } from 'node:buffer';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -95,7 +96,11 @@ export interface SettingsFile {
  */
 export function parseSettingsFile(path: string): SettingsFile {
   if (!existsSync(path)) return {};
-  const parsed = JSON.parse(readFileSync(path, 'utf8')) as unknown;
+  const bytes = readFileSync(path);
+  // Saved over, what did not read would be lost.
+  if (!isUtf8(bytes)) throw new Error('it is not UTF-8 text');
+  // Without the mark Windows puts first, which JSON does not take: the file read as empty, and its keys as not there.
+  const parsed = JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, '')) as unknown;
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('it is not a JSON object');
   return parsed as SettingsFile;
 }

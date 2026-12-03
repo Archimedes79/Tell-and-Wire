@@ -108,7 +108,8 @@ export class CodeNodeDefinition extends NodeDefinition {
 
   /** A file of a kind it may load or read, other than the ones it keeps its writing in. */
   override fieldOfFile(name: string): string | undefined {
-    return ASIDE_NAME.test(name) && !CODE_TEXTS.some((text) => text.file === name) ? ASIDE_PREFIX + name : undefined;
+    // Whatever its capitals: on Windows `Code.js` is code.js, and taken for a file beside it, its old text was written over every edit.
+    return ASIDE_NAME.test(name) && !CODE_TEXTS.some((text) => text.file.toLowerCase() === name.toLowerCase()) ? ASIDE_PREFIX + name : undefined;
   }
 
   override definitions(node: GraphNode): Definitions {

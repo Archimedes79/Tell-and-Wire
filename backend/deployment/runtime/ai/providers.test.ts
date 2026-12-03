@@ -7,7 +7,8 @@ import { aiService, EmptyCompletionError, settingsFromEnv, TimedOutError, type P
  * *model* -- filled into each request first, as `nodeRuntime` fills it.
  */
 function service({ provider, model, ...settings }: Partial<ProviderSettings> & ModelChoice): AiService {
-  const ai = aiService(settings);
+  // The network is `fetch` here, so that a stub of it stands in.
+  const ai = aiService({ send: (url, init) => fetch(url, init), ...settings });
   return { complete: (request) => ai.complete({ ...request, ...lent(request, { provider, model }) }) };
 }
 

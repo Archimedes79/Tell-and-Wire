@@ -4,6 +4,7 @@ import type { AiRequest, Runtime } from '../../../../../graph/nodes/Runtime.ts';
 import { runners } from '../registry.ts';
 import { nodeCode } from '../../services.ts';
 import { quietRuntime } from '../../test/fakes.ts';
+import { assemblePrompt } from './prompt.ts';
 
 /**
  * `node.llm`: a body asking the process that holds the keys for a model call.
@@ -29,6 +30,17 @@ function recording(reply: (request: AiRequest) => string = () => 'an answer'): R
 }
 
 const code = runners.node('code')!;
+
+describe('the request of an ai node', () => {
+  it('sends one input as it is, and under its name where the instructions quote that name', () => {
+    expect(assemblePrompt('Summarize the story.', { folder: 'Once.' }).user).toBe('Once.');
+    // "Summarize "Folder"" with the story alone was answered "Folder".
+    expect(assemblePrompt('Summarize in one sentence: "Folder"', { folder: 'Once.' }).user).toBe('Folder:\nOnce.');
+    expect(assemblePrompt('Compare "a" and "b".', { a: 1, b: 2 }).user).toBe('a:\n1\n\nb:\n2');
+    // A key in an example of the output is not the input being named.
+    expect(assemblePrompt('Answer as module.exports = { "text": "" };', { text: 'Once.' }).user).toBe('Once.');
+  });
+});
 
 describe('a code node', () => {
   it('may ask a model, on the graph\'s default, and it may ask only so often', async () => {

@@ -1,6 +1,6 @@
 // Stop the editor: `node scripts/stop.mjs [--port 8000]`, which stop.cmd,
-// stop.ps1 and stop.sh call. Only a Tell & Wire server is stopped; see
-// editorProcess.mjs.
+// stop.ps1 and stop.sh call. Only the editor is stopped, not a delivered tool
+// on the same port; see editorProcess.mjs.
 
 import { readPort, stopEditor } from './editorProcess.mjs';
 

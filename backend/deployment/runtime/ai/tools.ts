@@ -154,7 +154,8 @@ function stdioTransport(label: string, config: { command: string; args?: string[
   const pending = new Map<number, { fulfil(value: unknown): void; fail(error: Error): void; release(): void }>();
   let nextId = 1;
   let stderr = '';
-  let buffered = '';
+  /** The pieces of the line not yet ended: a long document read by a tool comes in many. */
+  let unended: string[] = [];
   /** Set once, the moment the child is known to be gone; every later request fails with it. */
   let gone: Error | undefined;
 
@@ -220,11 +221,12 @@ function stdioTransport(label: string, config: { command: string; args?: string[
 
   child.stdout?.setEncoding('utf8');
   child.stdout?.on('data', (chunk: string) => {
-    buffered += chunk;
-    let end: number;
-    while ((end = buffered.indexOf('\n')) >= 0) {
-      const line = buffered.slice(0, end).trim();
-      buffered = buffered.slice(end + 1);
+    // Joined once, when the line ends: searched anew with every piece, a long one held the whole server up.
+    const [first, ...rest] = chunk.split('\n');
+    unended.push(first);
+    for (const next of rest) {
+      const line = unended.join('').trim();
+      unended = [next];
       if (line) receive(line);
     }
   });

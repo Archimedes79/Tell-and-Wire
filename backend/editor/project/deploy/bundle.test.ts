@@ -84,6 +84,15 @@ describe('a bundle', () => {
       await writeBundle(graph, dir, { dataFrom: source });
       expect(await readdir(join(dir, 'data'))).toEqual(['a.csv']);
 
+      // Nor does a file picked from elsewhere go over the project's own of the same name.
+      await mkdir(join(source, 'elsewhere'));
+      await writeFile(join(source, 'elsewhere', 'a.csv'), 'theirs\n');
+      const picks = [join(source, 'elsewhere', 'a.csv'), 'data/a.csv'].map((value, at) => ({ id: `pick${at}`, kind: 'input_picker', value }));
+      const both = join(dir, 'both');
+      await writeBundle(parseGraph({ ...graph, gui: { blocks: picks } }), both, { dataFrom: source });
+      expect(await readFile(join(both, 'data', 'a.csv'), 'utf8')).toBe('x\n1\n');
+      expect(await readFile(join(both, 'data', 'a-2.csv'), 'utf8')).toBe('theirs\n');
+
       // Nor under another name: the machine's settings file may be named anything, and a link to it is still it.
       await writeFile(join(source, 'data', 'machine.json'), '{"api_keys":{"openai":"sk-live-NOT-IN-A-BUNDLE"}}');
       await link(join(source, 'data', 'machine.json'), join(source, 'data', 'copy.txt'));
@@ -149,6 +158,10 @@ describe('a bundle', () => {
       const { code, out } = await run(dir);
       expect(code).toBe(0);
       expect(JSON.parse(out).node_results.find((one: { node_id: string }) => one.node_id === 'told').inputs.value).toBe(250);
+
+      // One in another encoding -- a table as Excel writes it -- is refused by name, not read and written back without its umlauts.
+      await writeFile(join(dir, 'nodes', 'pay', 'cities.csv'), Buffer.from([0x4d, 0xfc]));
+      await expect(loadGraph(dir)).rejects.toThrow(/cities\.csv is not UTF-8/);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { batchItems, mergeBatchOutputs } from './batching.ts';
+import { batchItems, mergeBatchOutputs, reconcileOutputs, wrappedKeys } from './batching.ts';
 import type { GraphNode, Port } from './graph.ts';
 
 function port(id: string, kind: 'input' | 'output', multi: boolean): Port {
@@ -39,5 +39,15 @@ describe('running once per item', () => {
     // However long a list one item brings: millions of lines of a log are no reason for the run to fail on the stack.
     const long = Array.from({ length: 3_000_000 }, (_, at) => at);
     expect(mergeBatchOutputs(node([], [port('out', 'output', true)]), [{ out: long }], true).out).toHaveLength(3_000_000);
+  });
+});
+
+describe('what a body returned, on a node with one output', () => {
+  it('is that output where the one key is the port written another way, and the whole object otherwise', () => {
+    const one = node([], [port('chartfigure', 'output', false), port('error', 'output', false)]);
+    expect(reconcileOutputs(one, { chart_figure: { points: [] } })).toEqual({ chartfigure: { points: [] } });
+    expect(wrappedKeys(one, { chart_figure: 1 })).toBeNull();
+    expect(reconcileOutputs(one, { count: 3 })).toEqual({ chartfigure: { count: 3 } });
+    expect(wrappedKeys(one, { count: 3 })).toEqual(['count']);
   });
 });

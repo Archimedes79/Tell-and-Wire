@@ -34,20 +34,22 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 /**
  * What this particular graph needs to run somewhere else.
  *
- * Two things, and both are about the recipient rather than the graph: every
- * body is JavaScript, so no interpreter and no packages travel with it.
+ * All of it about the recipient rather than the graph: every body is
+ * JavaScript, so no interpreter and no packages travel with it.
  */
 interface BundleNeeds {
   /** The graph has an interface, so a bundle without a GUI is only half of it. */
   interface: boolean;
   /** It asks a model, so the recipient needs a provider configured. */
   ai: boolean;
+  /** The tool servers its model calls, by name: not carried, so the recipient sets them up. */
+  tools: Set<string>;
 }
 
 function bundleNeeds(graph: Graph, top = true): BundleNeeds {
   // A GUI with blocks is the GUI a person uses the tool through; a start
   // point the GUI starts says the same of a graph whose gui is still to come.
-  const needs: BundleNeeds = { interface: guiBlocks(graph).length > 0, ai: false };
+  const needs: BundleNeeds = { interface: guiBlocks(graph).length > 0, ai: false, tools: new Set() };
 
   for (const node of graph.nodes) {
     const element = registry.node(node.node_type);
@@ -60,6 +62,7 @@ function bundleNeeds(graph: Graph, top = true): BundleNeeds {
     // holds, the graph above is what calls it.
     if (top && element.startedBy(node) === 'call') needs.interface = true;
     if (asked.asksAi) needs.ai = true;
+    for (const server of element.toolServers(node)) needs.tools.add(server);
 
     // A graph inside a node runs in the bundle like everything else, so what
     // it needs the recipient has to have: a model it calls is a model they
@@ -68,6 +71,7 @@ function bundleNeeds(graph: Graph, top = true): BundleNeeds {
     if (!held) continue;
     const inner = bundleNeeds(held, false);
     if (inner.ai) needs.ai = true;
+    for (const server of inner.tools) needs.tools.add(server);
     // A GUI in there is a check problem rather than a thing to carry, and a
     // bundle is not the place to find out: it is followed all the same, so a
     // graph that somehow has one is not shipped without its GUI.
@@ -126,9 +130,9 @@ export class CannotBundle extends Error {}
  * bundle runs from its own folder (the launchers see to that), and
  * `examples/data/population.csv` means there what it meant here. One
  * anywhere else -- absolute, as 📂 Browse… picks it, or through `..` -- goes
- * to `data/`, and the graph is told its new place (`moved`). A file that is
- * not there, or more than a bundle carries, stops the bundle before anything
- * is written, and says which.
+ * to `data/`, under a name none that stays has there, and the graph is told
+ * its new place (`moved`). A file that is not there, or more than a bundle
+ * carries, stops the bundle before anything is written, and says which.
  */
 async function dataFiles(graph: Graph, from: string): Promise<Carried[]> {
   const wanted = new Set<string>();
@@ -146,7 +150,18 @@ async function dataFiles(graph: Graph, from: string): Promise<Carried[]> {
 
   const carried: Carried[] = [];
   const missing: string[] = [];
-  const places = new Set<string>();
+  const outside = (named: string): boolean => isAbsolute(named) || normalize(named).split(sep).includes('..');
+  const placeOf = (named: string): string => normalize(named).replace(/\\/g, '/').replace(/\/$/, '');
+  // The places of what stays where it is are taken before any from outside is given one -- else a file picked elsewhere
+  // took `data/prices.csv`, and the project's own file of that name was copied over it. Case aside, as most disks have it.
+  const staying = [...wanted].filter((named) => !outside(named)).map((named) => placeOf(named).toLowerCase());
+  const given = new Set<string>();
+  const taken = (place: string): boolean => {
+    const asked = place.toLowerCase();
+    return given.has(asked) || staying.some((one) => one === asked || one.startsWith(`${asked}/`)
+      // Below a folder that stays: taken where that folder has a file of the name.
+      || (asked.startsWith(`${one}/`) && existsSync(resolve(from, place))));
+  };
   for (const named of wanted) {
     const tidy = normalize(named);
     const source = resolve(from, tidy);
@@ -158,13 +173,13 @@ async function dataFiles(graph: Graph, from: string): Promise<Carried[]> {
       continue;
     }
     let place = tidy.replace(/\\/g, '/');
-    if (isAbsolute(named) || tidy.split(sep).includes('..')) {
+    if (outside(named)) {
       // Its own name, and a number where two share one.
       const stem = basename(source, extname(source));
       place = `${DATA_DIR}/${basename(source)}`;
-      for (let n = 2; places.has(place); n += 1) place = `${DATA_DIR}/${stem}-${n}${extname(source)}`;
+      for (let n = 2; taken(place); n += 1) place = `${DATA_DIR}/${stem}-${n}${extname(source)}`;
+      given.add(place.toLowerCase());
     }
-    places.add(place);
     carried.push({ named, source, place });
   }
   if (missing.length) {
@@ -303,6 +318,9 @@ export async function writeBundle(
   for (const file of (await Promise.all(CARRIED.map((folder) => sourceFiles(join(ROOT, folder))))).flat()) {
     await copy(file, relative(ROOT, file).replace(/\\/g, '/'));
   }
+  // What each folder of code is: without it, a package.json somewhere above where the bundle is unpacked decides, and one
+  // that says "commonjs" -- as `npm init` writes it -- is a tool that does not start. In these folders only: not over `nodes/`.
+  for (const folder of ['graph', 'gui', 'backend']) await put(`${folder}/package.json`, '{ "type": "module" }\n');
   // And the terms it comes under: whoever is handed any part of the code is
   // handed those with it (LICENSE, "Notices").
   await copy(join(installFolder(), 'LICENSE'), 'LICENSE');
@@ -453,6 +471,18 @@ function readme(name: string, needs: BundleNeeds, servesGui: boolean, data: Carr
       'Hosted providers also want a key — `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,',
       '`GOOGLE_API_KEY` — and a self-hosted endpoint wants',
       '`OPENAI_COMPATIBLE_BASE_URL`. A local Ollama or LM Studio needs neither.',
+    );
+  }
+
+  if (needs.tools.size) {
+    lines.push(
+      '',
+      '## Tool servers',
+      '',
+      `This graph's model uses tool servers, which do not come with it: ${[...needs.tools].map((server) => `\`${server}\``).join(', ')}.`,
+      'On the machine that runs it, name each under "mcp_servers" in `~/.tell-and-wire/settings.json`',
+      '(or the file `TW_SETTINGS` names), with the command that starts it or its URL. Without that, the',
+      'node that asks for one fails.',
     );
   }
 

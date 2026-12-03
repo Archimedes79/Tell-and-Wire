@@ -1,9 +1,11 @@
 // The editor as a process on a port: which one it is, and how to stop it.
 //
 // Shared by start.mjs (which restarts the editor) and stop.mjs (which only
-// stops it). A port can be held by anything, so a listener is only stopped
-// once it has answered as a Tell & Wire server: a launcher that ends whatever
-// happens to sit on port 8000 would end someone's database or dev server.
+// stops it), and by the notebook's two. A port can be held by anything, so a
+// listener is only stopped once it has answered as the product asked for: a
+// launcher that ends whatever happens to sit on port 8000 would end someone's
+// database or dev server -- or a delivered tool, which starts on the same port
+// and may be running on its clock.
 
 import { execFileSync } from 'node:child_process';
 import { createConnection } from 'node:net';
@@ -30,17 +32,15 @@ export function isListening(port) {
 }
 
 /**
- * Whether what listens on *port* is a Tell & Wire server. Every one -- editor
- * or deployed tool, holding a graph or not yet -- says which model a run
- * calls, with a `settings_file_exists` flag.
+ * Which product answers on *port* -- `editor`, `notebook` -- or null: a
+ * delivered tool and any other program say nothing of themselves there.
  */
-export async function isTellAndWire(port) {
+export async function productOn(port) {
   try {
-    const response = await fetch(`http://127.0.0.1:${port}/api/runtime/ai-settings`, { signal: AbortSignal.timeout(1500) });
-    const body = await response.json();
-    return typeof body?.settings_file_exists === 'boolean';
+    const response = await fetch(`http://127.0.0.1:${port}/api/product`, { signal: AbortSignal.timeout(1500) });
+    return (await response.json())?.product ?? null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -73,14 +73,15 @@ function listenerPids(port) {
 }
 
 /**
- * Stop the Tell & Wire server on *port*, and wait until the port is free.
+ * Stop the product *name* on *port*, and wait until the port is free.
  * Returns `false` when nothing was listening. Throws, and stops nothing, when
- * the port is held by a program that is not Tell & Wire.
+ * the port is held by anything else.
  */
 export async function stopEditor(port, name = 'editor') {
   if (!await isListening(port)) return false;
-  if (!await isTellAndWire(port)) {
-    throw new Error(`Port ${port} is used by a program that is not Tell & Wire. Stop it, or choose another port with --port.`);
+  if (await productOn(port) !== name) {
+    throw new Error(`Port ${port} is used by something that is not the Tell & Wire ${name}: a delivered tool, perhaps, or another program. `
+      + 'Close it, or choose another port with --port.');
   }
   for (const pid of listenerPids(port)) {
     if (pid === process.pid) continue;
