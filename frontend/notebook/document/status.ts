@@ -30,6 +30,7 @@ export function stepStatus(s: Pick<NotebookState, 'results'>, window: Window, at
   const node = s.results[window.id]?.nodes[stepNode(window, window.steps[at])];
   if (!node) return { word: '', kind: '' };
   if (node.status === 'error') return { word: 'failed', kind: 'failed' };
+  if (node.status === 'partial') return { word: 'partly failed', kind: 'failed' };
   if (node.status === 'skipped' && !node.held) return { word: 'nothing to do', kind: 'empty' };
   return { word: node.reused ? 'done, as before' : 'done', kind: '' };
 }

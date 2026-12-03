@@ -144,6 +144,15 @@ describe('the notebook that is open', () => {
     store().undo();
     expect(store().doc!.windows).toHaveLength(1);
 
+    // An answer is not taken over what was written into the windows meanwhile, nor into a page opened meanwhile.
+    answers.describeWindows = () => { store().edit((doc) => addWindow(doc, 'Mine')); return { windows: made, explanation: '' }; };
+    expect(await store().describe('slow')).toBe(false);
+    expect(store().doc!.windows).toHaveLength(2);
+    expect(store().error).toMatch(/was not taken/);
+    answers.describeWindows = () => { store().start(startPage('Another')); return { windows: made, explanation: '' }; };
+    expect(await store().describe('late')).toBe(false);
+    expect(store().doc?.name).toBe('Another');
+
     answers.describeWindows = () => { throw new Error('model down'); };
     expect(await store().describe('again')).toBe(false);
     expect(store().error).toMatch(/model down/);

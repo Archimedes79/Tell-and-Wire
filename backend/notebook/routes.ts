@@ -7,6 +7,7 @@
 import { resolve } from 'node:path';
 import { NotAGraph, NotFound, messageOf } from '../../graph/errors.ts';
 import { parseGraph, type Graph } from '../../graph/graph.ts';
+import { registry } from '../../graph/nodes/registry.ts';
 import { problemsIn } from '../../gui/authoring/check.ts';
 import { withoutWriting } from '../../graph/authoring/handedOn.ts';
 import { graphToWindows } from '../../gui/notebook/fromGraph.ts';
@@ -95,7 +96,7 @@ export function windowsRoutes(deps: WindowsDeps) {
       return onProject('open the notebook', () => opened(resolve(expandHome(asked.path))));
     },
 
-    saveWindows: (asked: { path: string; windows: unknown; replace?: boolean }): Promise<WindowsFile> => {
+    saveWindows: (asked: { path: string; windows: unknown; replace?: boolean; from?: string }): Promise<WindowsFile> => {
       if (!asked.path) throw new Refusal(400, "Missing required field 'path'");
       return onProject('save the notebook', async () => {
         const full = resolve(expandHome(asked.path));
@@ -108,9 +109,13 @@ export function windowsRoutes(deps: WindowsDeps) {
         if (there && !asked.replace) {
           throw new Refusal(409, `${project.projectFolderOf(there) ? 'A project' : 'A graph file'} is already at ${there}. Replace it, or save under another name.`, { taken: true });
         }
-        const before: Graph | undefined = there ? await project.loadGraph(there).catch(() => undefined) : undefined;
+        // What was written for the steps is the open project's, wherever it is saved to: a "Save as…" takes it along.
+        const source = (asked.from ? write.graphAt(resolve(expandHome(asked.from))) : null) ?? there;
+        const before: Graph | undefined = source ? await project.loadGraph(source).catch(() => undefined) : undefined;
         const graph = windowsToGraph(windows, before);
-        const unfit = problemsIn(graph);
+        // The page finds an end point by its id, and two windows may each show a "Result": checked with every end point called by its
+        // id, so that one name in two windows is not taken for a fault.
+        const unfit = problemsIn({ ...graph, nodes: graph.nodes.map((node) => (registry.node(node.node_type)?.isResult ? { ...node, label: node.id } : node)) });
         if (unfit.length) throw new Refusal(422, `The windows make a graph that cannot run: ${unfit.slice(0, 3).map((one) => `${one.where}: ${one.problem}`).join(' ')}`);
         await write.saveGraph(full, parseGraph(graph));
         // The windows are in the graph and the gui now: a file a project of an earlier version kept them in is no longer the truth.

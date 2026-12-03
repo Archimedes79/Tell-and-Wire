@@ -218,32 +218,40 @@ export const useNotebook = create<NotebookState>((set, get) => ({
   },
 
   save: async (path, replace = false) => {
-    const { doc } = get();
+    const { doc, busy, epoch, path: from } = get();
     // One write at a time: a second press while the first goes (a double click, Ctrl+S held) would write the same files together and fail in the middle.
-    if (!doc || get().busy === 'saving') return false;
+    if (!doc || busy === 'saving') return false;
     set({ busy: 'saving', error: '', taken: '' });
     try {
       // Saving again where this page was saved or opened from is writing over nothing but itself (unless the graph there was changed outside: that is asked); another place asks.
-      const again = replace || (path === get().path && !get().stale);
-      const written = await call('saveWindows', { path, windows: doc, ...(again ? { replace: true } : {}) });
-      set({ path, saved: JSON.stringify(doc), savedAt: Date.now(), stale: false, graph: written.graph as unknown as Graph });
+      const again = replace || (path === from && !get().stale);
+      const written = await call('saveWindows', { path, windows: doc, ...(from ? { from } : {}), ...(again ? { replace: true } : {}) });
+      // Another document was opened while it was written: where this one is kept is not its business.
+      if (get().epoch === epoch) set({ path, saved: JSON.stringify(doc), savedAt: Date.now(), stale: false, graph: written.graph as unknown as Graph });
       return true;
     } catch (error) {
       if (error instanceof CallFailed && error.body.taken) set({ taken: path });
       else set({ error: wordsOf(error, 'It could not be saved.') });
       return false;
     } finally {
-      set({ busy: '' });
+      // A model may be building meanwhile (Ctrl+S): it is still building.
+      set((state) => ({ busy: state.busy === 'saving' ? busy : state.busy }));
     }
   },
 
   describe: async (description) => {
-    const { doc } = get();
+    const { doc, epoch } = get();
     set({ busy: 'describing', error: '', explanation: '', said: '' });
     try {
       // The model is told the windows, not the text around them; it answers with windows, and the text stays.
       const made = await call('describeWindows', { description, ...(doc ? { windows: { ...doc, page: undefined } } : {}) });
-      if (doc) get().edit(() => ({ ...made.windows, ...(doc.page ? { page: doc.page } : {}) }));
+      // The answer is for the page that was asked about: not for one opened or started since, nor over what was done to its windows meanwhile.
+      if (get().epoch !== epoch) return false;
+      if (doc && JSON.stringify(get().doc!.windows) !== JSON.stringify(doc.windows)) {
+        set({ error: 'The windows were changed while the model worked, so its answer was not taken. Say it again.' });
+        return false;
+      }
+      if (doc) get().edit((now) => ({ ...made.windows, ...(now.page ? { page: now.page } : {}) }));
       else get().start(made.windows);
       set({ explanation: made.explanation, window: null });
       return true;

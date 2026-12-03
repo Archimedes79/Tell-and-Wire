@@ -104,8 +104,8 @@ export default function Settings({ onClose }: { onClose: () => void }) {
   };
 
   /** One of the two: its provider and model, how it is reached, what it comes to as saved and what is in the way of that. */
-  const ai = ({ title, about, unset, choice, choose, was, models, placeholder, now, trouble, reached }: {
-    title: string; about: string; unset: string; choice: Choice; choose: (next: Choice) => void; was: Saved | undefined;
+  const ai = ({ id, title, about, unset, choice, choose, was, models, placeholder, now, trouble, reached }: {
+    id: string; title: string; about: string; unset: string; choice: Choice; choose: (next: Choice) => void; was: Saved | undefined;
     models: string[]; placeholder: string | undefined; now: ProviderStatus['target'] | undefined; trouble: string | undefined; reached: ReactNode;
   }) => (
     <section aria-label={title}>
@@ -122,8 +122,8 @@ export default function Settings({ onClose }: { onClose: () => void }) {
       {PROVIDER_HELP[choice.provider] && <p className="nb-note">{PROVIDER_HELP[choice.provider]}</p>}
       <label>
         Model
-        <input value={choice.model} onChange={(event) => choose({ ...choice, model: event.target.value })} placeholder={placeholder || 'its default model'} list={`nb-models: ${title}`} />
-        <datalist id={`nb-models: ${title}`}>{models.map((one) => <option key={one} value={one} />)}</datalist>
+        <input value={choice.model} onChange={(event) => choose({ ...choice, model: event.target.value })} placeholder={placeholder || 'its default model'} list={id} />
+        <datalist id={id}>{models.map((one) => <option key={one} value={one} />)}</datalist>
       </label>
       {reached}
       {now && <p className="nb-note">Now: <b>{now.provider} / {now.model || 'no model'}</b></p>}
@@ -140,13 +140,13 @@ export default function Settings({ onClose }: { onClose: () => void }) {
         <header>⚙ Settings<span className="nb-sp" /><button type="button" className="nb-btn quiet small" aria-label="Close" onClick={onClose}>✕</button></header>
         <div className="body nb-settings">
           {ai({
-            title: 'AI that runs the tool', about: 'What the windows ask when the tool is used.', unset: 'Not set (a local model that is running, else Ollama)',
+            id: 'nb-models-run', title: 'AI that runs the tool', about: 'What the windows ask when the tool is used.', unset: 'Not set (a local model that is running, else Ollama)',
             choice: run, choose: setRun, was: saved?.ai, models: served(runs), placeholder: usual(runs, status?.target), now: status?.target,
             trouble: run.provider === (saved?.ai.provider || 'default') ? status?.problem : '',
             reached: connection(runs),
           })}
           {ai({
-            title: 'AI that builds the tool', about: 'What writes the page and its windows. A larger model may be worth it here.', unset: 'Same as the AI that runs the tool',
+            id: 'nb-models-build', title: 'AI that builds the tool', about: 'What writes the page and its windows. A larger model may be worth it here.', unset: 'Same as the AI that runs the tool',
             choice: build, choose: setBuild, was: saved?.writing, models: served(builds),
             placeholder: build.provider === 'default' ? run.model || usual(runs, status?.target) : usual(builds, status?.writing), now: status?.writing,
             // Said once: where it is the same trouble as above, above is where it is put right.

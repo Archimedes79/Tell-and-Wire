@@ -130,6 +130,13 @@ describe('a notebook on disk', () => {
     const reworded: Windows = { ...DOC, windows: [{ ...DOC.windows[0], steps: [{ ...DOC.windows[0].steps[0], sentence: 'Sum up @Text.' }] }] };
     await saveWindows({ path, windows: reworded, replace: true });
     expect(await readFile(join(path, 'nodes', 'summarize_summary', 'prompt.md'), 'utf8')).toContain('Summarize the text, faithfully.');
+
+    // "Save as…" takes it along, and a renamed step keeps it.
+    const copy = await tmp();
+    await saveWindows({ path: copy, from: path, windows: reworded });
+    const renamed: Windows = { ...reworded, windows: [{ ...reworded.windows[0], steps: [{ ...reworded.windows[0].steps[0], name: 'Gist' }] }] };
+    await saveWindows({ path: copy, from: copy, windows: renamed, replace: true });
+    expect(await readFile(join(copy, 'nodes', 'summarize_gist', 'prompt.md'), 'utf8')).toContain('Summarize the text, faithfully.');
   });
 
   it('refuses windows that cannot be made into a tool, and a file where a folder is meant', async () => {
@@ -137,6 +144,10 @@ describe('a notebook on disk', () => {
     const none: Windows = { ...DOC, windows: [{ ...DOC.windows[0], outputs: [] }] };
     await expect(saveWindows({ path: await tmp(), windows: none })).rejects.toBeInstanceOf(Refusal);
     await expect(saveWindows({ path: join(await tmp(), 'a.json'), windows: DOC })).rejects.toMatchObject({ status: 400 });
+    // Two windows may each show a "Summary"; two names that make one node are said.
+    await saveWindows({ path: await tmp(), windows: { ...DOC, windows: [DOC.windows[0], { ...DOC.windows[0], id: 'again' }] } });
+    const one: Windows = { ...DOC, windows: [{ ...DOC.windows[0], steps: [{ ...DOC.windows[0].steps[0], name: 'Out Summary' }] }] };
+    await expect(saveWindows({ path: await tmp(), windows: one })).rejects.toThrow(/would be one node/);
   });
 });
 

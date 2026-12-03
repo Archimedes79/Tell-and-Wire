@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import Cells from './Cells';
 import Debug from './Debug';
 import Haube from './Haube';
+import Boundary from '../elements/Boundary';
 import { useNotebook, type DockTab } from '../document/store';
 import type { Windows } from '../../../gui/notebook/windows.ts';
 
@@ -57,9 +58,12 @@ export default function Dock({ doc }: { doc: Windows }) {
       </div>
       {open && (
         <div className="nb-dock-body">
-          {tab === 'debug' ? <Debug />
-            : !shown ? <p className="nb-lead">The page has no window yet. Add one with <b>+</b> between the words.</p>
-            : tab === 'cells' ? <Cells key={shown.id} doc={doc} window={shown} /> : <Haube doc={doc} />}
+          {/* One for each tab, and for each window's cells: one that cannot be drawn leaves the others to be chosen. */}
+          <Boundary key={tab === 'cells' ? `${tab} ${shown?.id}` : tab} value={doc} what="This could not be shown">
+            {tab === 'debug' ? <Debug />
+              : !shown ? <p className="nb-lead">The page has no window yet. Add one with <b>+</b> between the words.</p>
+              : tab === 'cells' ? <Cells key={shown.id} doc={doc} window={shown} /> : <Haube doc={doc} />}
+          </Boundary>
         </div>
       )}
     </section>

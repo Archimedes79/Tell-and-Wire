@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement, Fragment } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { addBlock, startPage } from '../../../gui/notebook/page.ts';
@@ -46,5 +46,22 @@ describe('the dock under the page', () => {
     await act(async () => { screen.querySelector<HTMLButtonElement>(`section[aria-label="Flow of ${first.title}"] .nb-node.do`)!.click(); });
     expect(store()).toMatchObject({ window: first.id, tab: 'cells' });
     expect(screen.querySelector(`.nb-dock-body [aria-label="Do: ${first.steps[0].name}"]`)).not.toBeNull();
+  });
+
+  it('says what it cannot draw and stays: the tabs can be chosen, and Undo brings it back', async () => {
+    store().start(startPage('Tool'));
+    screen = document.createElement('div');
+    document.body.appendChild(screen);
+    root = createRoot(screen);
+    await act(async () => { root.render(createElement(() => createElement(Dock, { doc: useNotebook((s) => s.doc)! }))); });
+    await act(async () => { store().show({ dockOpen: true, tab: 'cells' }); });
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    // A window no list of cells can be made of.
+    await act(async () => { store().edit((doc) => ({ ...doc, windows: doc.windows.map((window) => ({ ...window, steps: null as never })) })); });
+    expect(screen.querySelector('.nb-dock-body [role="alert"]')!.textContent).toContain('This could not be shown');
+    expect(screen.querySelectorAll('[role="tab"]')).toHaveLength(3);
+    await act(async () => { store().undo(); });
+    expect(screen.querySelector('.nb-dock-body [aria-label="Ask"]')).not.toBeNull();
+    quiet.mockRestore();
   });
 });

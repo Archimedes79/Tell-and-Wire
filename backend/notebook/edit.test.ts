@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  addInput, addOutput, addStep, addWindow, blankPage, freshName, kindOfOutput, moveCell, patchOutput, removeCell, removeWindow, renameInput, renameStep, renameTool, repoint,
+  addInput, addOutput, addStep, addWindow, blankPage, freshName, kindOfOutput, moveCell, patchOutput, patchStep, removeCell, removeWindow, renameInput, renameStep, renameTool, repoint,
 } from '../../gui/notebook/edit.ts';
 import { idOf, mentionOf, windowProblems, windowsToGraph, type Windows } from '../../gui/notebook/windows.ts';
 import { owns } from '../../gui/windows/owns.ts';
@@ -61,6 +61,12 @@ describe('editing windows', () => {
     const doc = renameInput(page(), 'summarize', 0, 'Story text');
     expect(doc.windows[0].steps[0].sentence).toBe('Say it more simply: @Story_text');
     expect(windowProblems(doc)).toEqual([]);
+
+    // A name in use gets a number, and nothing that points at the other is taken over.
+    const two = patchStep(addInput(page(), 'summarize', 'text'), 'summarize', 0, { sentence: 'Say @Text like @Text_2.' });
+    const clash = renameInput(two, 'summarize', 1, 'Text').windows[0];
+    expect(clash.inputs.map((one) => one.name)).toEqual(['Text', 'Text 2']);
+    expect(clash.steps[0].sentence).toBe('Say @Text like @Text_2.');
   });
 
   it('renames a cell and what points at it: the later sentences and the output that shows it', () => {
@@ -109,7 +115,7 @@ describe('a cell done by code', () => {
     const { Session } = await import('../deployment/host/session.ts');
     const { guiHooks } = await import('../deployment/gui/hooks.ts');
     const { quietRuntime } = await import('../deployment/runtime/test/fakes.ts');
-    const { setHow, seedCode, patchStep } = await import('../../gui/notebook/edit.ts');
+    const { setHow, seedCode } = await import('../../gui/notebook/edit.ts');
 
     let doc = addStep(page(), 'summarize', 'code');
     const step = doc.windows[0].steps[1];
@@ -197,6 +203,8 @@ describe('names with more than letters', () => {
     expect(mentionOf('R&D')).toBe('R_D');
     // `idOf` reads the mention back as the name it came from, so a sentence finds its input.
     expect(idOf(mentionOf('Bill (EUR)'))).toBe(idOf('Bill (EUR)'));
+    // Names in another alphabet are names apart.
+    expect(idOf('Текст')).not.toBe(idOf('Итог'));
     const doc = renameInput(page(), 'summarize', 0, 'Weight (kg)');
     expect(doc.windows[0].steps[0].sentence).toBe('Say it more simply: @Weight_kg');
     expect(windowProblems(doc)).toEqual([]);
