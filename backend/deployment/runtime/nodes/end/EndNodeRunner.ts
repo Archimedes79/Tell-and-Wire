@@ -14,8 +14,9 @@ export class EndNodeRunner extends NodeRunner<EndNodeDefinition> {
     delete values[WRITE_PATH_PORT];
 
     const result: Record<string, unknown> = { ...values };
-    if (settings.mode === 'file' && target) {
-      const present = Object.values(values).filter((v) => v !== null && v !== undefined);
+    // Nothing arrived -- a node before failed and caught it -- is nothing to write: what an earlier run wrote stays.
+    const present = Object.values(values).filter((v) => v !== null && v !== undefined);
+    if (settings.mode === 'file' && target && present.length) {
       const content = present.length === 1 && typeof present[0] === 'string'
         ? present[0]
         : present.map((v) => (typeof v === 'string' ? v : JSON.stringify(v))).join('\n');
@@ -39,15 +40,19 @@ export class EndNodeRunner extends NodeRunner<EndNodeDefinition> {
  * written as it is, as `.txt`; anything else as the JSON it is, as `.json`.
  *
  * The folder then holds this run's values and no earlier run's. The files an
- * earlier run wrote under these ports' names that this one did not write again
- * are removed: a failed item's slot kept the file from the run before, which
- * looked like a result of this one, and a list of another length left a second
- * set of numbers beside the first. Only files named the way this writes them
- * go; whatever else is in the folder stays.
+ * earlier run wrote under the names of the ports something arrived on, that this
+ * one did not write again, are removed: a failed item's slot kept the file from
+ * the run before, which looked like a result of this one, and a list of another
+ * length left a second set of numbers beside the first. Only files named the way
+ * this writes them go; whatever else is in the folder stays -- and so does
+ * everything under the name of a port that nothing arrived on.
  */
 async function writeEach(folder: string, values: Record<string, unknown>, runtime: Runtime): Promise<string[]> {
   const written: string[] = [];
+  const arrived: string[] = [];
   for (const [portId, value] of Object.entries(values)) {
+    if (value === null || value === undefined) continue;
+    arrived.push(portId);
     const items = Array.isArray(value) ? value : [value];
     const width = String(items.length).length;
     for (const [index, item] of items.entries()) {
@@ -59,7 +64,7 @@ async function writeEach(folder: string, values: Record<string, unknown>, runtim
       written.push(path);
     }
   }
-  await removeEarlier(folder, Object.keys(values), written, runtime);
+  await removeEarlier(folder, arrived, written, runtime);
   return written;
 }
 

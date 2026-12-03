@@ -6,6 +6,7 @@
 // reason the services are passed in rather than imported.
 
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { isUtf8 } from 'node:buffer';
 import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -17,13 +18,27 @@ import { inProject, inside, reachable } from './confine.ts';
 import { aiSetting, configuredMcpServers, configuredSettings, candidatePaths } from './ai/settings.ts';
 import { messageOf } from '../../../graph/errors.ts';
 
+/** Any character beyond ASCII, but the one that stands for what could not be read. */
+const BEYOND_ASCII = /[\u0080-\uFFFC\uFFFE\uFFFF]/;
+
+/**
+ * What a text file says, without the mark Windows puts first (it would be part of a table's first column name). One that
+ * is not UTF-8, with not one character of it beyond ASCII that is, is read as Windows-1252: what Excel writes as "CSV".
+ * A UTF-8 file with a broken byte in it stays UTF-8.
+ */
+function textOf(bytes: Buffer): string {
+  const text = bytes.toString('utf8');
+  if (!isUtf8(bytes) && !BEYOND_ASCII.test(text)) return new TextDecoder('windows-1252').decode(bytes);
+  return text.replace(/^\uFEFF/, '');
+}
+
 export const nodeFiles: FileService = {
   resolve: (path: string) => resolve(path),
   inProject,
   size: async (path: string) => (await stat(reachable(path))).size,
   async read(path: string, mode: 'text' | 'binary' = 'text') {
-    if (mode === 'binary') return (await readFile(reachable(path))).toString('base64');
-    return readFile(reachable(path), 'utf8');
+    const bytes = await readFile(reachable(path));
+    return mode === 'binary' ? bytes.toString('base64') : textOf(bytes);
   },
   async write(path: string, content: string, mode: 'text' | 'binary' = 'text') {
     // An end point told to write into "results/" means a folder it may have
@@ -116,6 +131,8 @@ function sandbox(own: string): string[] {
 const MARK = '\u001etell-and-wire:';
 /** How long a body that has handed over its result may take to end by itself. */
 const LINGER_MS = 1500;
+/** How much of what a body printed on stderr is kept, from its end: enough for the error and where it was thrown. */
+const STDERR_KEPT = 64_000;
 
 /** How long a body may run, in ms: `TW_BODY_TIMEOUT_MS`, 0 for as long as it takes. */
 function bodyTimeoutMs(): number {
@@ -252,7 +269,6 @@ function converse(
 
     let result: unknown;
     let answered = false;
-    let pending = '';
     let err = '';
 
     // What the body sent is whatever it printed: nothing in it is trusted to be an object, and nothing in here may reject unseen.
@@ -267,32 +283,46 @@ function converse(
       }
     };
 
-    child.stdout.on('data', (chunk) => {
-      pending += chunk;
-      const lines = pending.split('\n');
-      pending = lines.pop() ?? '';
-      for (const line of lines) {
-        if (answered || !line.startsWith(MARK)) continue;
-        const rest = line.slice(MARK.length);
-        try {
-          if (rest.startsWith('call ')) void answer(JSON.parse(rest.slice(5)));
-          if (rest.startsWith('result ')) {
-            result = JSON.parse(rest.slice(7));
-            answered = true;
-            child.stdin.end();
-            // It has said what it made. A timer or a socket the body left open
-            // must not keep the node running after that.
-            setTimeout(() => child.kill(), LINGER_MS).unref();
-          }
-        } catch {
-          // The body wrote the mark itself, with something after it that is not
-          // JSON. Its mistake, and never a reason for this process to fall.
-          fail(new Error('the body wrote a line that only Tell & Wire may write.'));
-          child.kill();
+    /** One whole line of the body's stdout, in the pieces it came in. */
+    const took = (pieces: string[]): void => {
+      if (answered || !pieces[0].startsWith(MARK)) return;
+      try {
+        const rest = pieces.join('').slice(MARK.length);
+        if (rest.startsWith('call ')) void answer(JSON.parse(rest.slice(5)));
+        if (rest.startsWith('result ')) {
+          result = JSON.parse(rest.slice(7));
+          answered = true;
+          child.stdin.end();
+          // It has said what it made. A timer or a socket the body left open
+          // must not keep the node running after that.
+          setTimeout(() => child.kill(), LINGER_MS).unref();
         }
+      } catch {
+        // The body wrote the mark itself, with something after it that is not
+        // JSON. Its mistake, and never a reason for this process to fall.
+        fail(new Error('the body wrote a line that only Tell & Wire may write.'));
+        child.kill();
+      }
+    };
+
+    // The line not yet ended is joined once, when it ends: a result of many megabytes comes in a thousand pieces. Of a line
+    // that is the body's own -- dots, a progress bar -- no more is kept than tells that it is.
+    let line = [''];
+    const add = (piece: string): void => {
+      if (line[0].length < MARK.length) line[0] += piece;
+      else if (line[0].startsWith(MARK)) line.push(piece);
+    };
+    child.stdout.on('data', (chunk: string) => {
+      const [first, ...rest] = chunk.split('\n');
+      add(first);
+      for (const next of rest) {
+        took(line);
+        line = [''];
+        add(next);
       }
     });
-    child.stderr.on('data', (chunk) => { err += chunk; });
+    // Its end only: a loop that logs would else fill the longest text there can be, and take this process with it.
+    child.stderr.on('data', (chunk) => { err = (err + chunk).slice(-STDERR_KEPT); });
     child.on('error', (error) => fail(error));
     child.on('close', (code) => {
       if (answered) return fulfil(result);

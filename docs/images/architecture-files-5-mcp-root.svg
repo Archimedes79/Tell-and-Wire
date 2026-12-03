@@ -6,7 +6,7 @@
 <text class="h" x="20" y="34">The tool servers and the root: mcp/, scripts/, start and stop files</text>
 <text class="n" x="20" y="54">mcp/ are the tool servers that come with it, each a program of its own; the root holds how everything is started, built and packaged. (41 rows)</text>
 <g>
-<rect class="box" x="20" y="78" width="440" height="254" rx="9"/>
+<rect class="box" x="20" y="78" width="440" height="268.5" rx="9"/>
 <text class="d" x="34" y="100">(root)/</text>
 <text class="f" x="34" y="125">.eslintrc.node.cjs</text>
 <text class="r" x="42" y="139.5">The lint rules of graph/, gui/ and backend/ (npm run lint); the page has its own,</text>
@@ -23,7 +23,8 @@
 <text class="r" x="42" y="279.5">Stop the notebook (scripts/stop-notebook.mjs).</text>
 <line class="row" x1="34" x2="446" y1="286" y2="286"/>
 <text class="f" x="34" y="302">stop.cmd, stop.ps1, stop.sh</text>
-<text class="r" x="42" y="316.5">Stop the editor, and only a Tell &amp; Wire server (scripts/stop.mjs).</text>
+<text class="r" x="42" y="316.5">Stop the editor, and only the editor: a running tool or notebook on its port is</text>
+<text class="r" x="42" y="331">left (scripts/stop.mjs).</text>
 </g>
 <g>
 <rect class="box" x="476" y="78" width="440" height="77" rx="9"/>
@@ -78,55 +79,55 @@
 <text class="r" x="498" y="753.5">Files for the tests to read, written by hand: a PDF, a Word document, a zip</text>
 </g>
 <g>
-<rect class="box" x="20" y="348" width="440" height="77" rx="9"/>
-<text class="d" x="34" y="370">mcp/web/</text>
-<text class="f" x="34" y="395">settings.html</text>
-<text class="r" x="42" y="409.5">The settings page this server brings for the editor to show.</text>
+<rect class="box" x="20" y="362.5" width="440" height="77" rx="9"/>
+<text class="d" x="34" y="384.5">mcp/web/</text>
+<text class="f" x="34" y="409.5">settings.html</text>
+<text class="r" x="42" y="424">The settings page this server brings for the editor to show.</text>
 </g>
 <g>
-<rect class="box" x="20" y="441" width="440" height="77" rx="9"/>
-<text class="d" x="34" y="463">mcp/web/scripts/</text>
-<text class="f" x="34" y="488">licenses.mjs</text>
-<text class="r" x="42" y="502.5">Every package this folder installs, held to the licences it may come under</text>
+<rect class="box" x="20" y="455.5" width="440" height="77" rx="9"/>
+<text class="d" x="34" y="477.5">mcp/web/scripts/</text>
+<text class="f" x="34" y="502.5">licenses.mjs</text>
+<text class="r" x="42" y="517">Every package this folder installs, held to the licences it may come under</text>
 </g>
 <g>
-<rect class="box" x="20" y="534" width="440" height="490.5" rx="9"/>
-<text class="d" x="34" y="556">mcp/web/src/</text>
-<text class="f" x="34" y="581">chunk.ts</text>
-<text class="r" x="42" y="595.5">A long Markdown text, cut into chunks that each stand on their own</text>
-<line class="row" x1="34" x2="446" y1="602" y2="602"/>
-<text class="f" x="34" y="618">extract.ts</text>
-<text class="r" x="42" y="632.5">The readable part of a web page, as Markdown, with what the page says about itself</text>
-<line class="row" x1="34" x2="446" y1="639" y2="639"/>
-<text class="f" x="34" y="655">info.ts</text>
-<text class="r" x="42" y="669.5">What this server calls itself, and the product token a site's robots.txt can name</text>
-<line class="row" x1="34" x2="446" y1="676" y2="676"/>
-<text class="f" x="34" y="692">ip.ts</text>
-<text class="r" x="42" y="706.5">Whether an address is one a public web server can have</text>
-<line class="row" x1="34" x2="446" y1="713" y2="713"/>
-<text class="f" x="34" y="729">main.ts</text>
-<text class="r" x="42" y="743.5">Starts the server on stdin and stdout</text>
-<line class="row" x1="34" x2="446" y1="750" y2="750"/>
-<text class="f" x="34" y="766">page.ts</text>
-<text class="r" x="42" y="780.5">Reading a page: fetch it (politely, and only the public web), take out what is</text>
-<text class="r" x="42" y="795">worth reading, hand it over in pieces</text>
-<line class="row" x1="34" x2="446" y1="801.5" y2="801.5"/>
-<text class="f" x="34" y="817.5">paging.ts</text>
-<text class="r" x="42" y="832">A long text in pieces that end where a person would stop.</text>
-<line class="row" x1="34" x2="446" y1="838.5" y2="838.5"/>
-<text class="f" x="34" y="854.5">robots.ts</text>
-<text class="r" x="42" y="869">robots.txt read as RFC 9309 says, so the server reads only what a site allows.</text>
-<line class="row" x1="34" x2="446" y1="875.5" y2="875.5"/>
-<text class="f" x="34" y="891.5">safeFetch.ts</text>
-<text class="r" x="42" y="906">One GET of a public web address, with what a tool that reads other people's pages</text>
-<text class="r" x="42" y="920.5">on someone's own machine must not do without</text>
-<line class="row" x1="34" x2="446" y1="927" y2="927"/>
-<text class="f" x="34" y="943">server.ts</text>
-<text class="r" x="42" y="957.5">The MCP server: one tool, read_page</text>
-<line class="row" x1="34" x2="446" y1="964" y2="964"/>
-<text class="f" x="34" y="980">testServer.ts</text>
-<text class="r" x="42" y="994.5">A web server on this machine for the tests to read from -- the one place the</text>
-<text class="r" x="42" y="1009">private-address rule is switched off, and only by the test that says so</text>
+<rect class="box" x="20" y="548.5" width="440" height="490.5" rx="9"/>
+<text class="d" x="34" y="570.5">mcp/web/src/</text>
+<text class="f" x="34" y="595.5">chunk.ts</text>
+<text class="r" x="42" y="610">A long Markdown text, cut into chunks that each stand on their own</text>
+<line class="row" x1="34" x2="446" y1="616.5" y2="616.5"/>
+<text class="f" x="34" y="632.5">extract.ts</text>
+<text class="r" x="42" y="647">The readable part of a web page, as Markdown, with what the page says about itself</text>
+<line class="row" x1="34" x2="446" y1="653.5" y2="653.5"/>
+<text class="f" x="34" y="669.5">info.ts</text>
+<text class="r" x="42" y="684">What this server calls itself, and the product token a site's robots.txt can name</text>
+<line class="row" x1="34" x2="446" y1="690.5" y2="690.5"/>
+<text class="f" x="34" y="706.5">ip.ts</text>
+<text class="r" x="42" y="721">Whether an address is one a public web server can have</text>
+<line class="row" x1="34" x2="446" y1="727.5" y2="727.5"/>
+<text class="f" x="34" y="743.5">main.ts</text>
+<text class="r" x="42" y="758">Starts the server on stdin and stdout</text>
+<line class="row" x1="34" x2="446" y1="764.5" y2="764.5"/>
+<text class="f" x="34" y="780.5">page.ts</text>
+<text class="r" x="42" y="795">Reading a page: fetch it (politely, and only the public web), take out what is</text>
+<text class="r" x="42" y="809.5">worth reading, hand it over in pieces</text>
+<line class="row" x1="34" x2="446" y1="816" y2="816"/>
+<text class="f" x="34" y="832">paging.ts</text>
+<text class="r" x="42" y="846.5">A long text in pieces that end where a person would stop.</text>
+<line class="row" x1="34" x2="446" y1="853" y2="853"/>
+<text class="f" x="34" y="869">robots.ts</text>
+<text class="r" x="42" y="883.5">robots.txt read as RFC 9309 says, so the server reads only what a site allows.</text>
+<line class="row" x1="34" x2="446" y1="890" y2="890"/>
+<text class="f" x="34" y="906">safeFetch.ts</text>
+<text class="r" x="42" y="920.5">One GET of a public web address, with what a tool that reads other people's pages</text>
+<text class="r" x="42" y="935">on someone's own machine must not do without</text>
+<line class="row" x1="34" x2="446" y1="941.5" y2="941.5"/>
+<text class="f" x="34" y="957.5">server.ts</text>
+<text class="r" x="42" y="972">The MCP server: one tool, read_page</text>
+<line class="row" x1="34" x2="446" y1="978.5" y2="978.5"/>
+<text class="f" x="34" y="994.5">testServer.ts</text>
+<text class="r" x="42" y="1009">A web server on this machine for the tests to read from -- the one place the</text>
+<text class="r" x="42" y="1023.5">private-address rule is switched off, and only by the test that says so</text>
 </g>
 <g>
 <rect class="box" x="476" y="785" width="440" height="497" rx="9"/>

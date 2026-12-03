@@ -14,7 +14,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isTellAndWire, isListening } from './editorProcess.mjs';
+import { productOn, isListening } from './editorProcess.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** Out of the way of the editor a person has open on 8000, and of the examples' ports. */
@@ -57,9 +57,9 @@ after(async () => {
   for (const child of started) child.kill();
 });
 
-test('starts, stops, and will not end a program on that port that is not Tell & Wire', async () => {
+test('starts, stops, and will not end a program on that port that is not the editor', async () => {
   launch();
-  assert.ok(await until(() => isTellAndWire(PORT), 600), `nothing answered as Tell & Wire on ${PORT}`);
+  assert.ok(await until(async () => await productOn(PORT) === 'editor', 600), `no editor answered on ${PORT}`);
 
   const first = stop('--port', String(PORT));
   assert.equal(first.status, 0);
@@ -73,7 +73,7 @@ test('starts, stops, and will not end a program on that port that is not Tell & 
   try {
     const refused = stop('--port', String(PORT));
     assert.equal(refused.status, 1);
-    assert.match(refused.stderr, /not Tell & Wire/);
+    assert.match(refused.stderr, /not the Tell & Wire editor/);
     assert.ok(stranger.listening, 'the stranger is still running');
   } finally {
     await new Promise((closed) => stranger.close(closed));
@@ -83,8 +83,8 @@ test('starts, stops, and will not end a program on that port that is not Tell & 
 test('the notebook starts and stops by files of its own, beside the editor, and the editor does not serve it', async () => {
   launch();
   launch(START_NOTEBOOK, NOTEBOOK_PORT);
-  assert.ok(await until(() => isTellAndWire(PORT), 600), `nothing answered as Tell & Wire on ${PORT}`);
-  assert.ok(await until(() => isTellAndWire(NOTEBOOK_PORT), 600), `nothing answered as Tell & Wire on ${NOTEBOOK_PORT}`);
+  assert.ok(await until(async () => await productOn(PORT) === 'editor', 600), `no editor answered on ${PORT}`);
+  assert.ok(await until(async () => await productOn(NOTEBOOK_PORT) === 'notebook', 600), `no notebook answered on ${NOTEBOOK_PORT}`);
 
   // Each answers its own routes only: the notebook's windows are not the editor's to open, and the editor's page is not the notebook's.
   const asked = (port, path) => fetch(`http://127.0.0.1:${port}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: join(root, 'examples', 'file_summarizer') }) });
@@ -95,6 +95,6 @@ test('the notebook starts and stops by files of its own, beside the editor, and 
   assert.equal(stopped.status, 0);
   assert.match(stopped.stdout, /Notebook stopped./);
   assert.equal(await isListening(NOTEBOOK_PORT), false);
-  assert.ok(await isTellAndWire(PORT), 'the editor goes on');
+  assert.equal(await productOn(PORT), 'editor', 'the editor goes on');
   assert.equal(stop('--port', String(PORT)).status, 0);
 }, { timeout: 620_000 });

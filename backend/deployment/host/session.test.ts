@@ -282,6 +282,12 @@ describe('a round the GUI starts', () => {
     const result = await session.run({ node_id: 'tell', port_id: 'data' }, { by: 'say' });
     expect(result.node_results.find((r) => r.node_id === 'heard')!.outputs).toEqual({ m: 'hello', n: 'Ada' });
     expect(session.kept().gui).toEqual({ say: '' });
+
+    // A round that failed has delivered nothing: what was typed stays in its box, to be sent again.
+    const failing = node('heard', 'code', { code: 'function run() { throw new Error("no model"); }' }, { in: ['m:say', 'n:name'], out: ['m', 'n'] });
+    session.hold({ ...graph, nodes: [graph.nodes[0], failing] });
+    await session.run({ node_id: 'tell', port_id: 'data' }, { by: 'say', values: { say: 'ten minutes of typing' } });
+    expect(session.kept().gui).toEqual({ say: 'ten minutes of typing' });
   });
 
   it('asks what the blocks that send to its start point ask, and takes an answer into the block that asked', async () => {

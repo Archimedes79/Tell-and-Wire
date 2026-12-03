@@ -125,9 +125,9 @@ export class CannotBundle extends Error {}
  * bundle runs from its own folder (the launchers see to that), and
  * `examples/data/population.csv` means there what it meant here. One
  * anywhere else -- absolute, as 📂 Browse… picks it, or through `..` -- goes
- * to `data/`, and the graph is told its new place (`moved`). A file that is
- * not there, or more than a bundle carries, stops the bundle before anything
- * is written, and says which.
+ * to `data/`, under a name none that stays has there, and the graph is told
+ * its new place (`moved`). A file that is not there, or more than a bundle
+ * carries, stops the bundle before anything is written, and says which.
  */
 async function dataFiles(graph: Graph, from: string): Promise<Carried[]> {
   const wanted = new Set<string>();
@@ -145,7 +145,18 @@ async function dataFiles(graph: Graph, from: string): Promise<Carried[]> {
 
   const carried: Carried[] = [];
   const missing: string[] = [];
-  const places = new Set<string>();
+  const outside = (named: string): boolean => isAbsolute(named) || normalize(named).split(sep).includes('..');
+  const placeOf = (named: string): string => normalize(named).replace(/\\/g, '/').replace(/\/$/, '');
+  // The places of what stays where it is are taken before any from outside is given one -- else a file picked elsewhere
+  // took `data/prices.csv`, and the project's own file of that name was copied over it. Case aside, as most disks have it.
+  const staying = [...wanted].filter((named) => !outside(named)).map((named) => placeOf(named).toLowerCase());
+  const given = new Set<string>();
+  const taken = (place: string): boolean => {
+    const asked = place.toLowerCase();
+    return given.has(asked) || staying.some((one) => one === asked || one.startsWith(`${asked}/`)
+      // Below a folder that stays: taken where that folder has a file of the name.
+      || (asked.startsWith(`${one}/`) && existsSync(resolve(from, place))));
+  };
   for (const named of wanted) {
     const tidy = normalize(named);
     const source = resolve(from, tidy);
@@ -157,13 +168,13 @@ async function dataFiles(graph: Graph, from: string): Promise<Carried[]> {
       continue;
     }
     let place = tidy.replace(/\\/g, '/');
-    if (isAbsolute(named) || tidy.split(sep).includes('..')) {
+    if (outside(named)) {
       // Its own name, and a number where two share one.
       const stem = basename(source, extname(source));
       place = `${DATA_DIR}/${basename(source)}`;
-      for (let n = 2; places.has(place); n += 1) place = `${DATA_DIR}/${stem}-${n}${extname(source)}`;
+      for (let n = 2; taken(place); n += 1) place = `${DATA_DIR}/${stem}-${n}${extname(source)}`;
+      given.add(place.toLowerCase());
     }
-    places.add(place);
     carried.push({ named, source, place });
   }
   if (missing.length) {
@@ -300,6 +311,9 @@ export async function writeBundle(
   for (const file of (await Promise.all(CARRIED.map((folder) => sourceFiles(join(ROOT, folder))))).flat()) {
     await copy(file, relative(ROOT, file).replace(/\\/g, '/'));
   }
+  // What each folder of code is: without it, a package.json somewhere above where the bundle is unpacked decides, and one
+  // that says "commonjs" -- as `npm init` writes it -- is a tool that does not start. In these folders only: not over `nodes/`.
+  for (const folder of ['graph', 'gui', 'backend']) await put(`${folder}/package.json`, '{ "type": "module" }\n');
   // And the terms it comes under: whoever is handed any part of the code is
   // handed those with it (LICENSE, "Notices").
   await copy(join(installFolder(), 'LICENSE'), 'LICENSE');

@@ -34,6 +34,7 @@
 // tool and the MCP server open a project the same way, which is the point: a
 // node's code in `code.js` is the node's code wherever the graph is run from.
 
+import { isUtf8 } from 'node:buffer';
 import { existsSync, realpathSync, statSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { platform } from 'node:os';
@@ -270,7 +271,7 @@ function footerAt(said: string, footer: string): { at: number; end: number } | u
  * for the stub.
  */
 export function heldIn(content: string, text: ProjectText, path: string): { value: unknown } | undefined {
-  let said = content.replace(/\r\n/g, '\n').replace(/\n$/, '');
+  let said = content.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\n$/, '');
   for (let found = text.footer ? footerAt(said, text.footer) : undefined; found; found = footerAt(said, text.footer!)) {
     const before = said.slice(0, found.at).replace(/\s+$/, '');
     const after = said.slice(found.end).trim();
@@ -369,11 +370,22 @@ export function forgetSeen(): void {
 // Reading
 // ---------------------------------------------------------------------------
 
+/**
+ * What a file of a project says: UTF-8, without the mark Windows puts first. Read as anything else and written back at the
+ * next save, its umlauts would be lost for good, so such a file is refused by name.
+ */
+export async function projectText(path: string): Promise<string> {
+  const bytes = await readFile(path);
+  if (!isUtf8(bytes)) throw new NotAGraph(`${path} is not UTF-8 text. Save it as UTF-8, then open it again.`);
+  return bytes.toString('utf8').replace(/^\uFEFF/, '');
+}
+
 async function readJson(path: string, what: string): Promise<unknown> {
   let text: string;
   try {
-    text = await readFile(path, 'utf8');
+    text = await projectText(path);
   } catch (error) {
+    if (error instanceof NotAGraph) throw error;
     // Only a file that is not there is "no flow": one that is locked or not allowed is said as it is.
     const code = (error as NodeJS.ErrnoException).code;
     if (code === 'ENOENT' || code === 'ENOTDIR') throw new NotFound(`No ${what} at ${path}`);
@@ -477,7 +489,7 @@ export async function readProject(folder: string, guard?: Guard): Promise<Graph>
     const signed = await signature(path);
     if (signed !== ABSENT) {
       await guard?.(path);
-      const held = heldIn(await readFile(path, 'utf8'), text, path);
+      const held = heldIn(await projectText(path), text, path);
       // The stub is nobody's writing: the node holds nothing there.
       if (held) text.holder[text.field] = held.value;
     }

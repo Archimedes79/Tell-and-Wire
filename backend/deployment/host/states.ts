@@ -4,9 +4,10 @@
 // now, under a name, or to load one, and the file is plain JSON a person can read and copy (`StateDocument`). It sits in a `states/` folder
 // beside the session's own file, so it travels with the tool's folder and is not part of the project (a save and a package leave it out).
 
-import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { STATE_FILE } from '../project/folder.ts';
+import { writeWhole } from '../project/writeWhole.ts';
 import type { StateDocument } from './session.ts';
 
 /** What a name may be: letters, digits, spaces, `_`, `.` and `-`, as long as a file name can take, and not hidden or ending in a dot or space. */
@@ -50,7 +51,7 @@ export async function listStates(folder: string): Promise<SavedState[]> {
     const name = file.slice(0, -'.json'.length);
     try {
       checkedName(name);
-      const saved = (JSON.parse(await readFile(join(folder, file), 'utf8')) as Partial<StateDocument>).saved_at;
+      const saved = (JSON.parse((await readFile(join(folder, file), 'utf8')).replace(/^\uFEFF/, '')) as Partial<StateDocument>).saved_at;
       if (typeof saved === 'string') found.push({ name, saved_at: saved });
     } catch {
       // Not ours: left alone, and not listed.
@@ -63,8 +64,7 @@ export async function listStates(folder: string): Promise<SavedState[]> {
 export async function saveState(folder: string, name: string, state: StateDocument): Promise<SavedState> {
   const file = fileOf(folder, name);
   await mkdir(folder, { recursive: true });
-  await writeFile(`${file}.tmp`, `${JSON.stringify(state, null, 2)}\n`);
-  await rename(`${file}.tmp`, file);
+  await writeWhole(file, `${JSON.stringify(state, null, 2)}\n`);
   return { name: checkedName(name), saved_at: state.saved_at };
 }
 
@@ -73,7 +73,7 @@ export async function loadState(folder: string, name: string): Promise<StateDocu
   const file = fileOf(folder, name);
   let text: string;
   try {
-    text = await readFile(file, 'utf8');
+    text = (await readFile(file, 'utf8')).replace(/^\uFEFF/, '');
   } catch {
     throw new BadStateName(`No state called "${checkedName(name)}" is saved here.`);
   }

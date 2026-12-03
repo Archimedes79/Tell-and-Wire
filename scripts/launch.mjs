@@ -4,7 +4,7 @@
 // A product -- the editor, the notebook -- has a start file of its own (`start.mjs`, `start-notebook.mjs`) that says only what is
 // its own: which page, from which folders, built how, started how. Nothing here names a product, and a new one is a new start file.
 //
-// Starting is also restarting. A server already on the port is stopped first -- only a Tell & Wire one, see editorProcess.mjs --
+// Starting is also restarting. A server already on the port is stopped first -- only the same product, see editorProcess.mjs --
 // because the usual reason to start again is that the code changed, and a server keeps running the code it was started with while
 // serving whatever page was built since. The page is rebuilt when any source it is built from is newer than it, graph/, gui/ and
 // backend/ included: the page bundles their wire and definitions, so a change there is a page change too.

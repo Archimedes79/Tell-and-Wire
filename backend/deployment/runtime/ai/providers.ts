@@ -17,8 +17,46 @@
 // is written once, below, and what differs per dialect is only what differs on
 // the wire.
 
+import { request as overPlain } from 'node:http';
+import { request as overTls } from 'node:https';
 import type { AiRequest, AiService, ToolAccess, ToolSpec } from '../../../../graph/nodes/Runtime.ts';
 import { DEFAULT_ENDPOINTS } from '../../../../graph/endpoints.ts';
+
+/** What carries a model call: as much of `fetch` as one needs. */
+export type Send = (url: string, init: { method: 'POST'; headers: Record<string, string>; body: string; signal: AbortSignal }) =>
+  Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
+
+/**
+ * `node:http`, not `fetch`: Node's `fetch` gives up on an answer that has not begun after five minutes, whatever its caller
+ * says, and a local model may take longer. This waits as long as the signal lets it. A request that got no answer is
+ * refused as `fetch` refuses one: a TypeError whose cause is the system's reason.
+ */
+const overHttp: Send = (url, { method, headers, body, signal }) => new Promise((done, fail) => {
+  const unanswered = (cause: unknown): void => fail(Object.assign(new TypeError('the request got no answer'), { cause }));
+  try {
+    const open = new URL(url).protocol === 'https:' ? overTls : overPlain;
+    // A connection of its own: one kept from the call before may have been closed since, and opening one is nothing beside a model call.
+    const asked = open(url, {
+      method, signal, agent: false,
+      headers: { 'User-Agent': 'tell-and-wire', 'Accept-Encoding': 'identity', ...headers, 'Content-Length': String(Buffer.byteLength(body)) },
+    }, (response) => {
+      const chunks: Buffer[] = [];
+      response.on('data', (chunk: Buffer) => chunks.push(chunk));
+      response.on('error', unanswered);
+      response.on('end', () => {
+        const status = response.statusCode ?? 0;
+        // A redirect is not followed -- the key would go along -- but said, with where it leads.
+        const moved = status >= 300 && status < 400 ? response.headers.location : undefined;
+        done({ ok: status >= 200 && status < 300, status, text: async () => (moved ? `the address redirects to ${moved}` : Buffer.concat(chunks).toString('utf8')) });
+      });
+    });
+    asked.on('error', unanswered);
+    asked.end(body);
+  } catch (error) {
+    // An address that is none is one that cannot be reached.
+    unanswered(error);
+  }
+});
 
 /**
  * How to reach the providers: where, with which key, how patiently. Not which
@@ -43,6 +81,8 @@ export interface ProviderSettings {
    * ends with names TW_TIMEOUT_MS, which sets another (0: none).
    */
   timeoutMs: number;
+  /** What carries the calls (`overHttp`); a test's stands in for it. */
+  send: Send;
 }
 
 export const DEFAULT_SETTINGS: ProviderSettings = {
@@ -52,6 +92,7 @@ export const DEFAULT_SETTINGS: ProviderSettings = {
   retryDelay: 1,
   maxTokens: 4096,
   timeoutMs: 10 * 60_000,
+  send: overHttp,
 };
 
 /**
@@ -206,7 +247,7 @@ class UnreachableError extends Error {
     super(`Could not reach ${hostOf(url)}. Is the server running, and its address right? Start it, or choose another AI in ⚙ Settings.`);
     this.name = 'UnreachableError';
     const code = String((cause as { code?: unknown } | undefined)?.code ?? '');
-    this.transient = !['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', 'ERR_INVALID_URL'].includes(code);
+    this.transient = !['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', 'ERR_INVALID_URL', 'ERR_INVALID_PROTOCOL'].includes(code);
   }
 }
 
@@ -278,13 +319,13 @@ async function post(
   url: string,
   body: unknown,
   headers: Record<string, string>,
-  timeoutMs: number,
+  { send, timeoutMs }: ProviderSettings,
   stop?: AbortSignal,
 ): Promise<Record<string, unknown>> {
   if (stop?.aborted) throw new StoppedError();
   const abort = new AbortController();
   // The person pressing Stop and the clock running out end the call the same
-  // way, through the one controller fetch is listening to.
+  // way, through the one controller the call is listening to.
   const onStop = () => abort.abort();
   stop?.addEventListener('abort', onStop, { once: true });
   // No timer at all when there is no timeout: an AbortController that is never
@@ -292,7 +333,7 @@ async function post(
   let late = false;
   const timer = timeoutMs > 0 ? setTimeout(() => { late = true; abort.abort(); }, timeoutMs) : undefined;
   try {
-    const response = await fetch(url, {
+    const response = await send(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify(body),
@@ -312,7 +353,7 @@ async function post(
     // connection, and a dropped connection is retried.
     if (stop?.aborted) throw new StoppedError();
     if (late) throw new TimedOutError(timeoutMs);
-    // fetch rejects a request that got no answer with a TypeError whose cause is the system's reason. Any other TypeError is ours, and is thrown as it is.
+    // A request that got no answer is rejected with a TypeError whose cause is the system's reason (`Send`). Any other TypeError is ours, and is thrown as it is.
     const cause = error instanceof TypeError ? (error as { cause?: unknown }).cause : undefined;
     if (cause !== undefined) throw new UnreachableError(url, cause);
     throw error;
@@ -586,13 +627,14 @@ function openAiStyle(
         model: request.model,
         messages: history,
         ...sampling(request),
-        max_tokens: settings.maxTokens,
+        // OpenAI's newer models refuse `max_tokens`; the other servers of this shape know that name, not all of them the new one.
+        [provider === 'openai' ? 'max_completion_tokens' : 'max_tokens']: settings.maxTokens,
         ...(mode === 'plain' ? {} : { tools: offered }),
         // Still described, no longer on offer. Dropping `tools` altogether
         // would be simpler, and some servers then refuse a history that is
         // full of calls to tools they were never told about.
         ...(mode === 'final' ? { tool_choice: 'none' } : {}),
-      }, headers, settings.timeoutMs, request.signal);
+      }, headers, settings, request.signal);
 
       const choices = body.choices as {
         finish_reason?: string;
@@ -674,7 +716,7 @@ function anthropic(request: AiRequest, settings: ProviderSettings): Conversation
       }, {
         'x-api-key': key,
         'anthropic-version': '2023-06-01',
-      }, settings.timeoutMs, request.signal);
+      }, settings, request.signal);
 
       const content = body.content as { type?: string; text?: string; id?: string; name?: string; input?: unknown }[] | undefined;
       said = content;
@@ -713,21 +755,29 @@ function anthropic(request: AiRequest, settings: ProviderSettings): Conversation
   };
 }
 
+/** The most Ollama is asked to take in at once. */
+const OLLAMA_WINDOW = 32768;
+
 /**
  * The context window Ollama is asked for: what is sent and what may come back,
- * rounded up to a power of two, 4096 to 32768. Left unsaid, Ollama keeps its own
+ * rounded up to a power of two, 4096 to `OLLAMA_WINDOW`. Left unsaid, Ollama keeps its own
  * (2048 or 4096 tokens) and cuts a longer prompt from its start without a word --
  * where the instructions are -- so a model asked to write a whole graph answered
- * what it was never told. Pictures are not counted: they are not text.
+ * what it was never told. A prompt longer than the most is refused for the same
+ * reason. Pictures are not counted: they are not text.
  */
 function contextFor(history: unknown[], answer: number): number {
   const sent = history.reduce<number>((sum, message) => {
     const content = (message as { content?: unknown }).content;
     return sum + (typeof content === 'string' ? content.length : 0);
   }, 0);
-  const needed = Math.ceil(sent / 3) + answer;
+  const prompt = Math.ceil(sent / 3);
+  if (prompt > OLLAMA_WINDOW) {
+    throw new Error(`This is about ${prompt} tokens, more than the ${OLLAMA_WINDOW} Ollama is asked to take in at once: it would drop the start, `
+      + 'the instructions with it. Send less at a time (run the node once per item), or choose another AI in ⚙ Settings.');
+  }
   let window = 4096;
-  while (window < needed && window < 32768) window *= 2;
+  while (window < prompt + answer && window < OLLAMA_WINDOW) window *= 2;
   return window;
 }
 
@@ -754,10 +804,10 @@ function ollama(request: AiRequest, settings: ProviderSettings): Conversation {
         // Ollama has no `tool_choice`, and does not mind a history of calls to
         // tools it is no longer shown. So `final` simply stops showing them.
         ...(mode === 'tools' ? { tools: offered } : {}),
-      }, {}, settings.timeoutMs, request.signal);
+      }, {}, settings, request.signal);
 
       const message = body.message as
-        { content?: string; tool_calls?: { id?: string; function?: { name?: string; arguments?: unknown } }[] } | undefined;
+        { content?: string; thinking?: string; tool_calls?: { id?: string; function?: { name?: string; arguments?: unknown } }[] } | undefined;
       said = message;
       calls = (Array.isArray(message?.tool_calls) ? message.tool_calls : []).map((call, index) => ({
         id: call.id ?? `call_${index}`,
@@ -766,6 +816,10 @@ function ollama(request: AiRequest, settings: ProviderSettings): Conversation {
         // takes either, because "compatible" servers send both.
         args: readArguments(call.function?.arguments),
       }));
+      // Out of room in the middle of its answer: half an answer is none, as with the others.
+      if (body.done_reason === 'length' && !calls.length) {
+        throw outOfBudget('ollama', String(request.model), settings.maxTokens, Boolean(message?.content?.trim()), message?.thinking?.length ?? 0);
+      }
       return { text: message?.content ?? '', calls };
     },
 

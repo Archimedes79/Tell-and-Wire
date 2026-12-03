@@ -55,7 +55,7 @@ describe('a code body', () => {
     }
   });
 
-  it('is not the end of the process when it writes a line that only Tell & Wire may write, whatever follows the mark', async () => {
+  it('is not the end of the process when it writes a line that only Tell & Wire may write, whatever follows the mark, or logs more than a text can hold', async () => {
     // What a body prints is its own: a call that is no object, or asks for what does not exist, is answered, not thrown.
     const body = `
       export function run() {
@@ -65,7 +65,11 @@ describe('a code body', () => {
       }
     `;
     expect(await nodeCode.run(body, {})).toEqual({ value: 'ran' });
-  });
+
+    // A loop that logs every time round: more than 2^29 characters, which no one string can be.
+    const chatty = "export function run() { const s = 'x'.repeat(1e6); for (let i = 0; i < 540; i++) console.error(s); return { value: 'ran' }; }";
+    expect(await nodeCode.run(chatty, {})).toEqual({ value: 'ran' });
+  }, 60_000);
 
   it('may not start another program, and is handed no key of the process that runs it: it asks through node.llm', async () => {
     const body = `

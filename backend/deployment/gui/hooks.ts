@@ -25,8 +25,12 @@ import type { RuntimeRequirement } from '../../../gui/widgets/WidgetDefinition.t
 interface GuiRound {
   /** A block of the GUI started it, and its start point has been sent what the blocks hold: nothing else is sent. */
   sent: boolean;
-  /** What the end points handed back reaches the blocks that show them; what was sent with the round is emptied. Returns what each block shows now. */
-  settle(graph: Graph, outputs: Record<string, unknown>, runtime: Runtime): Promise<Record<string, unknown>>;
+  /**
+   * What the end points handed back reaches the blocks that show them. What was sent with the round is emptied once it is
+   * *delivered* -- the round went through; after one that failed, what was typed stays in its box, to be sent again.
+   * Returns what each block shows now.
+   */
+  settle(graph: Graph, outputs: Record<string, unknown>, runtime: Runtime, delivered: boolean): Promise<Record<string, unknown>>;
 }
 
 export interface GuiHooks {
@@ -87,7 +91,7 @@ export const guiHooks: GuiHooks = {
     const viaGui = starts(graph, trigger, by);
     // A round of everything counts the GUI's events as fired too.
     if (!viaGui && !trigger) await startFromGui(graph, runtime, registry);
-    const delivered = viaGui ? sentBy(graph, trigger!.node_id).map((widget) => widget.id) : [];
+    const sending = viaGui ? sentBy(graph, trigger!.node_id).map((widget) => widget.id) : [];
     if (viaGui) {
       applyGuiValues(graph, { ...values, ...answers });
       applySent(graph, trigger, await guiSends(graph, trigger!.node_id, runtime), by, registry);
@@ -95,9 +99,9 @@ export const guiHooks: GuiHooks = {
     const sent = guiState(graph);
     return {
       sent: viaGui,
-      async settle(done, outputs, services) {
+      async settle(done, outputs, services, delivered) {
         const shown = await settleGui(done, outputs, services);
-        clearDeliveredGui(done, Object.fromEntries(Object.entries(sent).filter(([id]) => delivered.includes(id))));
+        if (delivered) clearDeliveredGui(done, Object.fromEntries(Object.entries(sent).filter(([id]) => sending.includes(id))));
         return shown;
       },
     };

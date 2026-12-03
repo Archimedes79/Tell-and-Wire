@@ -152,7 +152,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `start-notebook.cmd`, `start-notebook.ps1`, `start-notebook.sh` | Start the notebook (:8100), the same way (`scripts/start-notebook.mjs`). |
 | `start.cmd`, `start.ps1`, `start.sh` | Start the editor (:8000): install on first use, build what is stale, restart one that runs, open the page. All three call `scripts/start.mjs`. |
 | `stop-notebook.cmd`, `stop-notebook.ps1`, `stop-notebook.sh` | Stop the notebook (`scripts/stop-notebook.mjs`). |
-| `stop.cmd`, `stop.ps1`, `stop.sh` | Stop the editor, and only a Tell & Wire server (`scripts/stop.mjs`). |
+| `stop.cmd`, `stop.ps1`, `stop.sh` | Stop the editor, and only the editor: a running tool or notebook on its port is left (`scripts/stop.mjs`). |
 
 ### `graph/`: the graph definition
 
@@ -258,6 +258,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `backend/deployment/host/states.ts` | States saved under a name: what a person or a memory node keeps, written out on request and read back on request |
 | `backend/deployment/project/folder.ts` | A graph as a folder: the project |
 | `backend/deployment/project/layout.ts` | Where things are in an install, and where a package keeps what is not the project's own |
+| `backend/deployment/project/writeWhole.ts` | A file written whole: beside it first, then over it, tried again while somebody holds it |
 | `backend/deployment/runtime/ai/fixtures/echo-mcp-server.mjs` | A tool server small enough to read in one go, for `tools.test.ts` |
 | `backend/deployment/runtime/ai/providers.ts` | The model clients: a table of OpenAI-compatible providers, plus those with a shape of their own. |
 | `backend/deployment/runtime/ai/settings.ts` | Where the model configuration comes from |
