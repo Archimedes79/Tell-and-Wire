@@ -2,7 +2,9 @@ import { useCallback } from 'react';
 import { create } from 'zustand';
 import { errorText } from '../../../deployment/gui/kit/api/errorText';
 import { ApiError, watchGeneration, type AICall } from '../../api/client';
-import { useGraphStore } from '../../document/store/graphStore';
+import { placeOf, useGraphStore, type GraphStore } from '../../document/store/graphStore';
+import { awaitedIds } from '../../document/store/nodeEdits';
+import { say as notice } from '../../document/store/noticeBoard';
 
 /** Said when ✨ was stopped: what it wrote before stays, what was on its way does not come. */
 const STOPPED = '⏹ Stopped: what was still on its way is not written.';
@@ -48,31 +50,31 @@ const IDLE: Writing = { busy: false, message: '', transcript: [], live: [] };
  * Where each node's ✨ stands, outside the panel: closing the panel -- or
  * opening another node's -- does not stop a generation, and the node's card
  * says it is still writing (`useIsWriting`). A panel opened again finds what
- * was said. Kept by the open document and the node's id: ids repeat from
+ * was said. Kept by where the node is (`placeOf`) and its id: ids repeat from
  * graph to graph.
  */
 const useWriting = create<Record<string, Writing>>(() => ({}));
 /** How the generation in flight, per node, is stopped. */
 const inFlight = new Map<string, AbortController>();
 
-const keyOf = (document: number, nodeId: string): string => `${document}:${nodeId}`;
+const keyOf = (s: GraphStore, nodeId: string): string => `${placeOf(s)}:${nodeId}`;
 
 const say = (key: string, change: Partial<Writing>): void =>
   useWriting.setState((all) => ({ [key]: { ...(all[key] ?? IDLE), ...change } }));
 
 /** Whether ✨ is writing for node *nodeId* of the open graph. */
 export function useIsWriting(nodeId: string): boolean {
-  const key = useGraphStore((s) => keyOf(s.document, nodeId));
+  const key = useGraphStore((s) => keyOf(s, nodeId));
   return useWriting((s) => s[key]?.busy ?? false);
 }
 
 /** Whether node *nodeId* is being written now, in its view or by a sweep: one writer at a time. */
 export const isWriting = (nodeId: string): boolean =>
-  useWriting.getState()[keyOf(useGraphStore.getState().document, nodeId)]?.busy === true;
+  useWriting.getState()[keyOf(useGraphStore.getState(), nodeId)]?.busy === true;
 
 /** What the writing of node *nodeId* last said. */
 export const writingSaid = (nodeId: string): string =>
-  useWriting.getState()[keyOf(useGraphStore.getState().document, nodeId)]?.message ?? '';
+  useWriting.getState()[keyOf(useGraphStore.getState(), nodeId)]?.message ?? '';
 
 /**
  * Generate for node *nodeId* and write what comes back: the one state machine
@@ -84,15 +86,20 @@ export const writingSaid = (nodeId: string): string =>
  * (`GenerationTranscript`).
  */
 export async function runGenerate<T>(nodeId: string, options: GenerateOptions<T>): Promise<boolean> {
-  const key = keyOf(useGraphStore.getState().document, nodeId);
+  const started = useGraphStore.getState();
+  const place = placeOf(started);
+  const key = keyOf(started, nodeId);
   if (useWriting.getState()[key]?.busy) return false;
   const blocked = options.guard?.();
   if (blocked) {
     say(key, { message: `❌ ${blocked}` });
     return false;
   }
+  const label = started.rfNodes.find((node) => node.id === nodeId)?.data.graphNode.label ?? nodeId;
   const stopping = new AbortController();
   inFlight.set(key, stopping);
+  // Deleted while it is written, the node leaves its id to no other: what comes back is not that one's.
+  awaitedIds.set(key, nodeId);
   // What has gone out so far, while it runs: a wrong answer can then be
   // understood rather than only re-rolled. The last run's exchange is not
   // this one's: a pull, which asks nothing, would show it as its own.
@@ -114,17 +121,21 @@ export async function runGenerate<T>(nodeId: string, options: GenerateOptions<T>
     const calls = error instanceof ApiError ? error.body.calls as AICall[] | undefined : undefined;
     if (calls) say(key, { transcript: calls });
     if (calls?.length) options.failed?.(calls);
-    say(key, { message: `❌ ${errorText(error, options.failure ?? 'Generation failed')}` });
+    const message = `❌ ${errorText(error, options.failure ?? 'Generation failed')}`;
+    say(key, { message });
+    // That is read in the node's view. With the canvas elsewhere by now, it is said where it is seen too.
+    if (placeOf(useGraphStore.getState()) !== place) notice(`writing:${key}`, `❌ “${label}”: ${message.slice(2)}`);
     return false;
   } finally {
     inFlight.delete(key);
+    awaitedIds.delete(key);
     say(key, { busy: false, live: [] });
   }
 }
 
 /** What node *nodeId*'s ✨ is doing, for a view that draws it; `stop` stops waiting. */
 export function useGenerate(nodeId: string) {
-  const key = useGraphStore((s) => keyOf(s.document, nodeId));
+  const key = useGraphStore((s) => keyOf(s, nodeId));
   const now = useWriting((s) => s[key]) ?? IDLE;
 
   /**

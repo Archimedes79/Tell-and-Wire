@@ -26,6 +26,7 @@ import FileBrowserDialog from '../../deployment/gui/kit/dialogs/FileBrowserDialo
 import { useDialogs } from '../dialogs/useDialogs';
 
 import { useGraphStore } from '../document/store/graphStore';
+import { flushPanels } from '../document/store/flushPanels';
 import { placement } from '../document/model/placement';
 import { ApiError, call } from '../api/client';
 import { errorText } from '../../deployment/gui/kit/api/errorText';
@@ -79,19 +80,6 @@ export default function App() {
   const insideSubgraph = useGraphStore((s) => s.subgraphStack.length > 0);
   const takeDiskChanges = useGraphStore((s) => s.takeDiskChanges);
   const dialogs = useDialogs();
-
-  // The browser's own "leave site?" prompt. Nothing else stands between an
-  // hour of wiring and an accidental Cmd-R or tab close: the graph lives only
-  // in memory until it is written to a file.
-  useEffect(() => {
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!isDirty()) return;
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [isDirty]);
 
   const [showSettings, setShowSettings] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
@@ -238,6 +226,8 @@ export default function App() {
    * destroy unsaved work otherwise.
    */
   const mayReplace = async (): Promise<boolean> => {
+    // What a panel still holds counts: a file box keeps it until it is left.
+    flushPanels();
     if (!isDirty()) return true;
     const answer = await dialogs.ask<'save' | 'discard'>({
       title: `Save changes to "${rootGraph().metadata.name}"?`,
@@ -372,18 +362,19 @@ export default function App() {
       if (document.hidden) return;
       try {
         // Kept whatever happens to this look: the server reports a change once.
-        disk.current.arrived(currentFilePath, (await call('projectChanges', { path: currentFilePath })).changes);
+        // With unsaved work a graph a node holds is not looked at: it could not be taken in, and Save must refuse to write over it.
+        disk.current.arrived(currentFilePath, (await call('projectChanges', { path: currentFilePath, unsaved: useGraphStore.getState().isDirty() })).changes);
         if (!alive) return;
         const changes = disk.current.due(currentFilePath);
         if (!changes.length) return;
         // Named: the nodes whose change was taken -- not one gone since, or one that held it already.
         const { taken, refused } = takeDiskChanges(changes);
         if (taken.length) say(`↻ From disk: ${taken.join(', ')}`);
-        // A graph inside a node changed on disk while there is unsaved work
-        // here. Taking it would replace that graph whole, so it waits.
+        // What changed on disk where there is unsaved work too: taking it
+        // would replace that work, so it stays on disk (`takeDiskChanges`).
         if (refused.length) {
-          say(`⚠ The graph inside ${[...new Set(refused)].join(', ')} changed on disk. `
-            + 'Save or undo your changes, then reload the tool to take it.', true);
+          say(`⚠ Changed on disk, and unsaved here: ${refused.join(', ')}. What is here is kept: `
+            + 'Save writes it over the file; File ▸ Reload from disk takes the file instead.', true);
         }
       } catch {
         // Half-written by the other editor, most likely: the next look gets it.
@@ -410,11 +401,11 @@ export default function App() {
 
       // While the caret is in a field, Ctrl+Z belongs to that field's own text
       // history -- taking it would undo a graph change the user cannot see
-      // instead of the word they just typed.
+      // instead of the word they just typed. A box ticked, a radio, a slider or
+      // a colour has no text of its own: there it is the graph's.
       const target = event.target as HTMLElement | null;
-      const typing = !!target && (
-        target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable
-      );
+      const typing = !!target && (target.isContentEditable
+        || !!target.matches?.('textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])'));
       if (typing) return;
 
       if (key === 'z' && !event.shiftKey) {

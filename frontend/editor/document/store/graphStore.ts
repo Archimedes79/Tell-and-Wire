@@ -78,11 +78,10 @@ export interface GraphStore {
   subgraphStack: { nodeId: string; graph: Graph; past: string[]; future: string[] }[];
 
   /**
-   * Which graph is open: one more each time another is loaded, or the canvas
-   * goes into a node's graph or back out. Work that takes a while -- a run, a
-   * ✨ sweep -- notes it when it starts, and writes nothing into a graph that
-   * is not the one it started on: node ids repeat from graph to graph
-   * (`code`, `ai_2`), and a result landing by id lands on a stranger.
+   * Which graph is on the canvas: one more each time another is loaded, or the
+   * canvas goes into a node's graph or back out -- for what ends with that: the
+   * view, a change asked of the graph, a file being read for a node. What may
+   * still land once the canvas is back notes where it is instead (`placeOf`).
    */
   document: number;
   /**
@@ -293,8 +292,9 @@ export interface GraphStore {
    * go to, so Undo never brings the old text back to be saved over it. What
    * is on disk is saved by definition: a graph that was clean stays clean,
    * and one with unsaved edits keeps exactly those. Says the nodes whose
-   * change it took, and those whose graph was left on disk because there is
-   * unsaved work here.
+   * change it took, and those whose change was left on disk because it would
+   * have replaced unsaved work here: a text or the GUI edited here too, or a
+   * whole graph a node holds.
    */
   takeDiskChanges: (changes: TextChange[]) => { taken: string[]; refused: string[] };
   /**
@@ -496,7 +496,9 @@ export const useGraphStore = create<GraphStore>()(
       const root = get().rootGraph();
       const graph = name ? { ...root, metadata: { ...root.metadata, name } } : root;
       const opened = get().opened;
-      const result = await call('saveGraph', { path, graph, replace: replace || path === get().currentFilePath });
+      const there = get().currentFilePath;
+      // Saved as another, the project takes along what it holds beside its graph (`from`).
+      const result = await call('saveGraph', { path, graph, replace: replace || path === there, ...(there && path !== there ? { from: there } : {}) });
       // Another document was opened while the write was on its way: what was written is the old one's, and says nothing of this one.
       if (get().opened !== opened) return { path: result.path };
       set((state) => {
@@ -513,6 +515,15 @@ export const useGraphStore = create<GraphStore>()(
 
   }))
 );
+
+/**
+ * Where the canvas is: which document, and the nodes it is inside. What takes a
+ * while for a node -- a ✨ answer -- notes it, and lands only while the canvas
+ * is there, or there again: another document, and another level, have nodes of
+ * the same ids.
+ */
+export const placeOf = (s: Pick<GraphStore, 'opened' | 'subgraphStack'>): string =>
+  [s.opened, ...s.subgraphStack.map((frame) => frame.nodeId)].join('/');
 
 /**
  * The round going in this document, or null. Only the session says whether one

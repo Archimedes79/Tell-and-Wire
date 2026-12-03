@@ -152,6 +152,14 @@ describe('graphStore.takeDiskChanges', () => {
     expect(store().rfEdges).toEqual([]);
     store().redo();
     expect(store().rfEdges).toEqual([]);
+
+    // A text or the GUI edited here too is left on disk and said: taken, no Undo would bring the work back.
+    store().updateNode('count', { config: { ...nodeById('count').config, code: 'mine' } });
+    store().setGui([WIDGET_BUILDERS.button.create('go', 'Go')]);
+    const both = store().takeDiskChanges([{ node_id: 'count', field: 'code', value: 'theirs' }, { node_id: null, field: 'blocks', value: [] }]);
+    expect(both).toEqual({ taken: [], refused: ['count', 'gui'] });
+    expect(nodeById('count').config.code).toBe('mine');
+    expect(store().gui).toHaveLength(1);
   });
 });
 

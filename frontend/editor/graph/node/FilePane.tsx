@@ -1,12 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { GraphNode } from '../../document/graph';
+import { whenFlushed } from '../../document/store/flushPanels';
 import Button from '../../../deployment/gui/kit/ui/Button';
 import { DANGER_TEXT, FIELD, MUTED } from '../../../deployment/gui/kit/ui/theme';
 import { ONCE, type NodePanelProps } from '../nodes/NodeGuiBuilder';
 import CodeField, { type CodeLanguage } from '../writing/CodeField';
 import { OpenInEditor } from '../writing/FileChip';
 import TryExample, { type useTryExample } from '../writing/TryExample';
-import { useTyped } from '../writing/useTyped';
 import { ASIDE_PREFIX } from '../../../../graph/nodes/code/CodeNodeDefinition.ts';
 import { fieldsFrom, fileOf, hasDefinitions, isWritten, outputsAsDefined, partName, type Part } from '../writing/generation';
 import { PaneHeader } from '../views/NodeViewLayout';
@@ -30,34 +30,44 @@ const Editor = (props: EditorProps) => <CodeField {...props} minHeight={260} max
 
 /**
  * A file the node keeps as JSON -- a data node's fields -- edited as the text it
- * is: what is typed is stored once it parses, as the fields it is (a value that
- * is no object is one field), and what does not parse yet stays as typed, and
- * says so.
+ * is. What is typed is stored once the box is left -- or before a save, a run or
+ * an Undo (`flushPanels`) -- as the fields it is (a value that is no object is
+ * one field): stored while it was typed, a field's name half written was a field
+ * of its own, and the wires of the one it had been went with it. What does not
+ * parse is not stored, stays as typed, and says so.
  */
 function JsonEditor({ node, field, setConfig, ...editor }: Omit<EditorProps, 'value' | 'onChange'> & {
   node: GraphNode; field: string; setConfig: NodePanelProps['setConfig'];
 }) {
   const held = (node.config as Record<string, unknown>)[field];
   const shown = held === undefined || held === null ? '' : JSON.stringify(held, null, 2);
-  const [typed, type] = useTyped(shown, (text) => {
-    try {
-      const fields = text.trim() ? fieldsFrom(text) : {};
-      setConfig(field, fields);
-      return JSON.stringify(fields, null, 2);
-    } catch {
-      return shown;
-    }
-  });
+  // What is in the box and not stored; null while it shows what is.
+  const [draft, setDraft] = useState<string | null>(null);
+  // The fields changed -- by this box, an Undo, ✨, the file on disk: it shows them.
+  useEffect(() => setDraft(null), [shown]);
   let problem = '';
   try {
-    if (typed.trim()) JSON.parse(typed);
+    if (draft !== null) JSON.parse(draft);
   } catch (error) {
     problem = error instanceof Error ? error.message : 'It is not JSON.';
   }
+  const keep = useRef(() => {});
+  keep.current = () => {
+    if (draft === null || problem) return;
+    setConfig(field, fieldsFrom(draft), ONCE);
+    setDraft(null);
+  };
+  useEffect(() => {
+    const off = whenFlushed(() => keep.current());
+    // Closed under the box -- another file, the view -- what it holds goes with it.
+    return () => { off(); keep.current(); };
+  }, []);
   return (
     <>
-      <Editor {...editor} value={typed} onChange={type} />
-      {problem && <p className="text-xs" style={{ color: DANGER_TEXT }}>Not JSON yet: {problem}. It is kept once it parses.</p>}
+      <div onBlur={() => keep.current()}>
+        <Editor {...editor} value={draft ?? shown} onChange={(text) => setDraft(text === shown ? null : text)} />
+      </div>
+      {problem && <p className="text-xs" style={{ color: DANGER_TEXT }}>Not JSON yet: {problem}. It is kept once it parses, as you leave the box.</p>}
     </>
   );
 }

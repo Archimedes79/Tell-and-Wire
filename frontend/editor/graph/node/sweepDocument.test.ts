@@ -29,6 +29,10 @@ describe('a ✨ sweep that ends after another graph was opened', () => {
     const sweeping = sweepGraph({ say: (message) => said.push(message), stopped: () => false });
     while (!answers.length) await new Promise((r) => setTimeout(r, 0));
 
+    // Deleted while it is written, the node leaves its id to no other: the answer would be written into that one.
+    store().deleteNodes([id]);
+    expect(store().addNode('code', { x: 0, y: 0 })).not.toBe(id);
+
     const theirs = 'function run(inputs) { return { output: "theirs" }; }';
     store().loadGraph({
       metadata: store().metadata,

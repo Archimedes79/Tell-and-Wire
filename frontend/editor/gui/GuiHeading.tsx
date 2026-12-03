@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import type { GraphMetadata } from '../document/graph';
 import { call } from '../api/client';
-import { useGraphStore } from '../document/store/graphStore';
+import { placeOf, useGraphStore } from '../document/store/graphStore';
 import { say } from '../document/store/noticeBoard';
 import { errorText } from '../../deployment/gui/kit/api/errorText';
 import Button from '../../deployment/gui/kit/ui/Button';
@@ -30,9 +30,12 @@ export default function GuiHeading({ name, description, onChange }: {
   const [writing, setWriting] = useState(false);
 
   const write = async () => {
+    const asked = placeOf(useGraphStore.getState());
     setWriting(true);
     try {
       const result = await call('generateGraph', { description: WRITE_FOR_USERS, graph: useGraphStore.getState().exportGraph() });
+      // Written for the tool it was asked about, and for no other opened meanwhile.
+      if (placeOf(useGraphStore.getState()) !== asked) return;
       const written = result.graph.metadata?.description?.trim();
       if (written) onChange({ description: written });
       else say('description', 'The AI did not write a description. Try again.', { level: 'warning' });

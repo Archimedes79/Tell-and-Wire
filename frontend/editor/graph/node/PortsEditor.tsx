@@ -157,12 +157,14 @@ function PortRow({ port, kind, editable, perPort, readsFiles, wholeOffered, wire
   const problem = shown === port.id ? '' : problemIf(shown);
   // A name kept back because another port had it is this one's once that
   // port is renamed or removed: the row showed it, with no reason left, and
-  // the node went on calling the port what it was.
-  const blocked = useRef(problem);
+  // the node went on calling the port what it was. Only while the row still
+  // is the same port's: one removed above moves every port a row up, and the
+  // name went to the port that came into the row.
+  const blocked = useRef({ port: port.id, problem });
   useEffect(() => {
     const was = blocked.current;
-    blocked.current = problem;
-    if (was && !problem && shown !== port.id) type(typed);
+    blocked.current = { port: port.id, problem };
+    if (was.port === port.id && was.problem && !problem && shown !== port.id) type(typed);
   });
 
   return (

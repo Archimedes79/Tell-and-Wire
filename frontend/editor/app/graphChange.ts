@@ -8,15 +8,20 @@ import { derivedNodePorts } from '../document/model/ports';
 import { savedNode } from '../document/model/nodeKinds';
 import { wireOf } from '../../../graph/files/flow.ts';
 
-/** What a change of the whole graph changes: nodes by id, wires by what they join, and the GUI's blocks by id. */
+/** What a change of the whole graph changes: the tool's own words, nodes by id, wires by what they join, and the GUI's blocks by id. */
 interface GraphChange {
+  /** What of the tool itself changes, as a person calls it. */
+  tool: string[];
   added: GraphNode[];
   removed: GraphNode[];
   /** Kept, and different in what they say or hold -- as the change has them. */
   changed: GraphNode[];
   wires: { added: number; removed: number };
-  blocks: { added: GuiWidget[]; removed: GuiWidget[]; changed: GuiWidget[] };
+  blocks: { added: GuiWidget[]; removed: GuiWidget[]; changed: GuiWidget[]; reordered: boolean };
 }
+
+/** What a graph says of the tool itself (`GraphMetadata`), and what a person calls it. */
+const OF_THE_TOOL = [['name', 'name'], ['description', 'description'], ['gui_scheme', 'colour scheme']] as const;
 
 /**
  * A node as far as a change of it matters to a person: its kind, its words,
@@ -41,11 +46,16 @@ export function graphChange(before: Graph, after: Graph): GraphChange {
   const blocksBefore = new Map((before.gui?.blocks ?? []).map((block) => [block.id, block]));
   const blocksAfter = after.gui?.blocks ?? [];
   const blocksNow = new Set(blocksAfter.map((block) => block.id));
+  // The blocks that stay, in the order they stand: a block's place on the GUI is its place in the list.
+  const orderBefore = [...blocksBefore.keys()].filter((id) => blocksNow.has(id));
+  const orderAfter = blocksAfter.map((block) => block.id).filter((id) => blocksBefore.has(id));
   return {
+    tool: OF_THE_TOOL.filter(([key]) => before.metadata[key] !== after.metadata[key]).map(([, word]) => word),
     blocks: {
       added: blocksAfter.filter((block) => !blocksBefore.has(block.id)),
       removed: [...blocksBefore.values()].filter((block) => !blocksNow.has(block.id)),
       changed: blocksAfter.filter((block) => blocksBefore.has(block.id) && JSON.stringify(blocksBefore.get(block.id)) !== JSON.stringify(block)),
+      reordered: JSON.stringify(orderBefore) !== JSON.stringify(orderAfter),
     },
     added: after.nodes.filter((node) => !was.has(node.id)),
     removed: before.nodes.filter((node) => !now.has(node.id)),
@@ -57,12 +67,13 @@ export function graphChange(before: Graph, after: Graph): GraphChange {
   };
 }
 
-/** *change* in a line or two: what it adds, removes and changes, the GUI's blocks too -- or that it changes nothing. */
+/** *change* in a line or two: what it adds, removes and changes, of the tool and the GUI's blocks too -- or that it changes nothing. */
 export function describeChange(change: GraphChange): string[] {
   const names = (nodes: GraphNode[]) => nodes.map((node) => node.label || node.id).join(', ');
   const blocks = (list: GuiWidget[]) => list.map((block) => block.label || block.id).join(', ');
   const { added, removed } = change.wires;
   const lines = [
+    change.tool.length ? `Changes the tool's ${change.tool.join(', ')}.` : '',
     change.added.length ? `Adds ${names(change.added)}.` : '',
     change.removed.length ? `Removes ${names(change.removed)}.` : '',
     change.changed.length ? `Changes ${names(change.changed)}.` : '',
@@ -70,6 +81,7 @@ export function describeChange(change: GraphChange): string[] {
     change.blocks.added.length ? `GUI adds ${blocks(change.blocks.added)}.` : '',
     change.blocks.removed.length ? `GUI removes ${blocks(change.blocks.removed)}.` : '',
     change.blocks.changed.length ? `GUI changes ${blocks(change.blocks.changed)}.` : '',
+    change.blocks.reordered ? 'GUI changes the order of its blocks.' : '',
   ].filter(Boolean);
   return lines.length ? lines : ['Nothing in the graph or the GUI changes.'];
 }

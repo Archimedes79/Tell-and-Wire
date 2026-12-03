@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import type { GraphEdge, GraphNode } from '../../document/graph';
-import { useGraphStore } from '../../document/store/graphStore';
+import { placeOf, useGraphStore } from '../../document/store/graphStore';
 import { graphEdge } from '../../document/model/wires';
 import { columnsOf } from '../../../../graph/schedule.ts';
 import { generationGuard, isWritten, bodyOf, writesFor, type Write } from '../writing/generation';
@@ -52,8 +52,9 @@ export async function sweepGraph({ say, stopped }: { say: (message: string) => v
   // the store as it goes, and every node after the first wants what the one
   // before it just wrote.
   const live = () => useGraphStore.getState();
-  const started = live().document;
-  const stillOpen = () => live().document === started;
+  // As the node it writes: a look into a subgraph and back leaves the graph the one it was (`placeOf`).
+  const started = placeOf(live());
+  const stillOpen = () => placeOf(live()) === started;
   const nodesOf = () => live().rfNodes.map((item) => item.data.graphNode);
   const dslEdges = (): GraphEdge[] => live().rfEdges.map(graphEdge);
 

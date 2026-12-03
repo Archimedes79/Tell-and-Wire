@@ -15,6 +15,7 @@ import GuiHeading from './GuiHeading';
 import WidgetEditor from './WidgetEditor';
 import GuiSettings from './GuiSettings';
 import { schemeVars } from '../../deployment/gui/kit/ui/scheme';
+import ErrorBoundary from '../../deployment/gui/kit/ui/ErrorBoundary';
 import { ACCENT, LINE, SHADOW_SOFT, SUNKEN, SURFACE, TEXT } from '../../deployment/gui/kit/ui/theme';
 
 /**
@@ -266,9 +267,12 @@ export default function DesignerTab() {
         className="overflow-y-auto px-4 py-4"
         style={{ width: 300, background: SURFACE, borderLeft: `1px solid ${LINE}`, flexShrink: 0 }}
       >
-        {selected
-          ? <WidgetEditor widget={selected} onChange={(patch) => patchBlock(selected.id, patch)} />
-          : <GuiSettings />}
+        {/* A panel that breaks says so here and leaves the GUI standing. Keyed by the block: the next one's is tried again. */}
+        <ErrorBoundary inline key={selected?.id ?? ''}>
+          {selected
+            ? <WidgetEditor widget={selected} onChange={(patch) => patchBlock(selected.id, patch)} />
+            : <GuiSettings />}
+        </ErrorBoundary>
       </aside>
 
       <RequirementsDialog requirements={round.requirements} onSubmit={round.submit} onCancel={round.cancel} />
