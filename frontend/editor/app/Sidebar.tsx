@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { NodeType } from '../document/graph';
+import { useGraphStore } from '../document/store/graphStore';
 import { NODE_BUILDERS } from '../elements/registry';
 import type { NodeGuiBuilder } from '../graph/nodes/NodeGuiBuilder';
 import { DIMMER, LINE, SURFACE } from '../../deployment/gui/kit/ui/theme';
@@ -58,6 +59,8 @@ export default function Sidebar({ onAddNode }: SidebarProps) {
                   e.dataTransfer.setData('application/nodeType', type);
                   e.dataTransfer.effectAllowed = 'copy';
                 }}
+                // However the drag ends -- dropped, cancelled with Esc, let go outside the window -- the space it marked is not left lit.
+                onDragEnd={() => useGraphStore.getState().clearAim()}
               >
                 <span className="palette-chip"><Icon size={14} strokeWidth={2} aria-hidden="true" /></span>
                 <span className="truncate">{label}</span>

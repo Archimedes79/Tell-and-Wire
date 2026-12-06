@@ -15,9 +15,10 @@
 
 import { access, readdir, stat } from 'node:fs/promises';
 import { homedir, platform } from 'node:os';
-import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 
 import type { BrowseEntry, BrowsePage } from './api.ts';
+import { inside } from '../runtime/confine.ts';
 import { FLOW_FILE } from '../../../graph/files/flow.ts';
 import { NotFound } from '../../../graph/errors.ts';
 
@@ -64,9 +65,7 @@ async function programFolder(): Promise<string | null> {
 /** Whether *folder* is the program's own folder or in it. */
 async function insideProgram(folder: string): Promise<boolean> {
   const program = await programFolder();
-  if (!program) return false;
-  const within = relative(resolve(program), resolve(folder));
-  return within === '' || (!within.startsWith('..') && !isAbsolute(within));
+  return program !== null && inside(resolve(program), resolve(folder));
 }
 
 /** `~/x` as the person meant it: their home, not a folder called `~`. */

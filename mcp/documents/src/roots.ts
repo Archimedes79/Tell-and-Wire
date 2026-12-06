@@ -45,6 +45,9 @@ const NOT_THERE = 'not found in the folders this server may read';
 export async function resolveInside(roots: string[], input: string, kind: 'file' | 'folder'): Promise<string> {
   if (!input.trim() || input.includes('\0')) throw new AccessError('that is not a path');
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(input)) throw new AccessError('only paths of files are read, not addresses');
+  // A network path (`\\host\share`, `//host/x`) is judged before it is touched: on Windows, looking where it points opens a
+  // connection to that host, which a model's text must not make this machine do.
+  if (/^[\\/]{2}/.test(input)) throw new AccessError(NOT_THERE);
   let real: string;
   try {
     real = await realpath(isAbsolute(input) ? input : resolve(roots[0], input));

@@ -257,6 +257,17 @@ describe('graphStore.connect', () => {
     // Two parts, neither named after it: the whole package.
     expect(nodeById('say').inputs[1].field).toBeUndefined();
   });
+
+  it('gives an input already wired from a start point the value of the first block that sends to it -- a GUI built after the graph', () => {
+    loadTestGraph([
+      graphNode({ id: 'go', node_type: 'start', outputs: [port('data', 'output')], config: { ...baseNodeConfig(), started_by: 'gui' } }),
+      graphNode({ id: 'convert', node_type: 'code', inputs: [port('celsius', 'input')] }),
+    ]);
+    store().connect({ source: 'go', sourceHandle: 'data', target: 'convert', targetHandle: 'celsius' });
+    expect(nodeById('convert').inputs[0].field).toBeUndefined();
+    store().setGui([{ ...WIDGET_BUILDERS.text_io.create('celsius', 'Celsius'), sends_to: ['go'] }]);
+    expect(nodeById('convert').inputs[0]).toMatchObject({ field: 'celsius', data_type: 'text' });
+  });
 });
 
 describe('graphStore.connectToNewInput', () => {

@@ -26,7 +26,7 @@ import { nodeRuntime } from '../deployment/runtime/services.ts';
 import { aiSetting } from '../deployment/runtime/ai/settings.ts';
 import { holderOf, type SessionHolder } from '../deployment/host/session.ts';
 import { describeWindows } from './describe.ts';
-import { forgetKept, readKept, signatureOf } from './files.ts';
+import { signatureOf } from './files.ts';
 
 /** What the routes need of the server that answers them. */
 export interface WindowsDeps {
@@ -50,16 +50,6 @@ async function onProject<T>(action: string, work: () => Promise<T>): Promise<T> 
 }
 
 /**
- * Whether the graph on disk is no longer what the windows made: it is neither what they were saved with nor what they make today.
- * The second reading is for a project saved by another version, whose files this version would make a little differently
- * (a scheme named another way, a block with one more key): nobody changed anything, so saving it loses nothing.
- */
-function changedOutside(kept: { windows: Windows; signature: string }, graph: Graph): boolean {
-  const now = signatureOf(graph);
-  return kept.signature !== now && signatureOf(windowsToGraph(kept.windows, graph)) !== now;
-}
-
-/**
  * The windows a graph says, and whether it is what they make. A graph that has no window at all and no words of a page is none of the
  * notebook's (a graph made in the graph editor): it has no windows. One that is a notebook's and has been changed into something the
  * windows cannot say -- a node added in the graph editor -- has the windows it says and is `stale`, so that saving them, which would
@@ -71,22 +61,11 @@ function windowsOf(graph: Graph): { windows: Windows | null; stale: boolean } {
   return { windows, stale: signatureOf(windowsToGraph(windows, graph)) !== signatureOf(graph) };
 }
 
-/**
- * The project at *full*, with its windows and whether the graph is still what they make.
- *
- * The windows are read from the graph and the gui. A project saved before that has a file of its own, which is read as it always was
- * for as long as it is there (`files.ts`): it says the windows, and whether the graph beside them was changed since.
- */
+/** The project at *full*, with its windows -- read from the graph and the gui -- and whether the graph is still what they make. */
 async function opened(full: string): Promise<WindowsFile> {
   const graph = await project.loadGraph(full);
   const folder = project.projectFolderOf(full);
-  const kept = folder ? await readKept(folder) : null;
-  if (!kept) return { path: folder ?? full, project: folder !== null, graph: graph as never, ...windowsOf(graph) };
-  return {
-    path: folder ?? full, project: folder !== null, graph: graph as never,
-    windows: kept?.windows ?? null,
-    stale: !!kept && changedOutside(kept, graph),
-  };
+  return { path: folder ?? full, project: folder !== null, graph: graph as never, ...windowsOf(graph) };
 }
 
 export function windowsRoutes(deps: WindowsDeps) {
@@ -111,17 +90,15 @@ export function windowsRoutes(deps: WindowsDeps) {
         }
         // What was written for the steps is the open project's, wherever it is saved to: a "Save as…" takes it along.
         const source = (asked.from ? write.graphAt(resolve(expandHome(asked.from))) : null) ?? there;
-        const before: Graph | undefined = source ? await project.loadGraph(source).catch(() => undefined) : undefined;
+        // Read it or refuse: a project that could not be read just now (a lock, a half-written file) is not one with no code, and saved over, would lose it.
+        const before: Graph | undefined = source ? await project.loadGraph(source) : undefined;
         const graph = windowsToGraph(windows, before);
         // The page finds an end point by its id, and two windows may each show a "Result": checked with every end point called by its
         // id, so that one name in two windows is not taken for a fault.
         const unfit = problemsIn({ ...graph, nodes: graph.nodes.map((node) => (registry.node(node.node_type)?.isResult ? { ...node, label: node.id } : node)) });
         if (unfit.length) throw new Refusal(422, `The windows make a graph that cannot run: ${unfit.slice(0, 3).map((one) => `${one.where}: ${one.problem}`).join(' ')}`);
         await write.saveGraph(full, parseGraph(graph));
-        // The windows are in the graph and the gui now: a file a project of an earlier version kept them in is no longer the truth.
-        const folder = project.projectFolderOf(full) ?? full;
-        await forgetKept(folder);
-        return opened(folder);
+        return opened(project.projectFolderOf(full) ?? full);
       });
     },
 

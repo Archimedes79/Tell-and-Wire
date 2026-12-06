@@ -8,14 +8,31 @@
 import { PRODUCT } from './info.ts';
 import { FetchError, decode, get, type Policy } from './safeFetch.ts';
 
-interface Rule { allow: boolean; pattern: RegExp; length: number }
+interface Rule { allow: boolean; matches: (path: string) => boolean; length: number }
 
-/** A robots.txt path pattern -- `*` for anything, `$` for the end -- as a prefix match. */
-function compile(pattern: string): RegExp {
+/**
+ * A robots.txt path pattern -- `*` for anything, `$` for the end -- as a prefix match.
+ *
+ * Not a regular expression: a site writes its robots.txt, and `/*a*a*a*a*b$` as one stands still for minutes on a long path
+ * of a's. Each part between the stars is looked for once, after the one before it -- the first place it is found is enough --
+ * so the time is the length of the pattern and the path, not the product of the stars.
+ */
+function compile(pattern: string): (path: string) => boolean {
   const anchored = pattern.endsWith('$');
-  const body = (anchored ? pattern.slice(0, -1) : pattern)
-    .split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*');
-  return new RegExp(`^${body}${anchored ? '$' : ''}`);
+  const [first, ...rest] = (anchored ? pattern.slice(0, -1) : pattern).split('*');
+  return (path) => {
+    if (!path.startsWith(first)) return false;
+    if (!rest.length) return !anchored || path.length === first.length;
+    let at = first.length;
+    for (const part of rest.slice(0, -1)) {
+      const found = path.indexOf(part, at);
+      if (found < 0) return false;
+      at = found + part.length;
+    }
+    // The last part ends the path where the pattern ends in `$`; else it is found anywhere after the rest.
+    const last = rest[rest.length - 1];
+    return anchored ? path.length - last.length >= at && path.endsWith(last) : path.indexOf(last, at) >= 0;
+  };
 }
 
 export interface Rules { allows(pathAndQuery: string): boolean }
@@ -41,7 +58,7 @@ export function parseRobots(text: string, token: string = PRODUCT): Rules {
     } else if (field === 'allow' || field === 'disallow') {
       open = false;
       if (!groups.length || !value) continue;
-      groups[groups.length - 1].rules.push({ allow: field === 'allow', pattern: compile(value), length: value.length });
+      groups[groups.length - 1].rules.push({ allow: field === 'allow', matches: compile(value), length: value.length });
     } else {
       open = false;
     }
@@ -59,7 +76,7 @@ export function parseRobots(text: string, token: string = PRODUCT): Rules {
     allows(pathAndQuery) {
       let winner: Rule | undefined;
       for (const rule of rules) {
-        if (!rule.pattern.test(pathAndQuery)) continue;
+        if (!rule.matches(pathAndQuery)) continue;
         if (!winner || rule.length > winner.length || (rule.length === winner.length && rule.allow)) winner = rule;
       }
       return winner ? winner.allow : true;

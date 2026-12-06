@@ -3,7 +3,7 @@
 // It never grows. An output has the height of its rows whatever arrives in it; a message about a run that came to
 // nothing stands in the first output's place, not under it.
 
-import { NO_CHAT, chatsOf, numbering, inBlock, outEnd, startValue } from '../document/values';
+import { NO_CHAT, chatsOf, numbering, inBlock, inputValue, outEnd } from '../document/values';
 import { runOnChange, runWindow, stopRuns } from '../document/runs';
 import { useNotebook } from '../document/store';
 import { chipClass, STATE_WORDS, windowState } from '../document/status';
@@ -66,7 +66,7 @@ export default function WindowBox({ window, writing }: { window: Window; writing
             return (
               <div key={id} className={`nb-field in${lit(id)}`} style={basis(one.width)} {...pointing(id)}>
                 <label htmlFor={id}>{one.kind === 'from' ? 'Takes' : one.name}</label>
-                <Input id={id} one={one} fromTitle={titles?.find((other) => other.id === one.from?.window)?.title} value={id in values ? values[id] : startValue(one)} onChange={(value) => set(id, value)} onRun={() => { void runWindow(window.id); }} />
+                <Input id={id} one={one} fromTitle={titles?.find((other) => other.id === one.from?.window)?.title} value={inputValue(one, values, id)} onChange={(value) => set(id, value)} onRun={() => { void runWindow(window.id); }} />
                 {mark(id)}
               </div>
             );

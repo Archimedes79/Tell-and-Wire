@@ -83,7 +83,7 @@ It imports nothing of the editor; the two know each other by a route and a query
 | **Page** | `frontend/notebook/gui/` | The page and its windows: the blocks you type in and the three views Write, Markdown and As app (`Page.tsx`), a window with its inputs, its button and its outputs, a table, a text, a chart or a picture (`WindowBox.tsx`). |
 | **Cells** | `frontend/notebook/graph/` | The list of a window, Ask, Do and Show (`Cells.tsx`), what every window does, left to right (`Haube.tsx`), the debug of every round (`Debug.tsx`), in a dock under the page (`Dock.tsx`). |
 | (shell of both) | `frontend/notebook/`, `frontend/notebook/document/`, `frontend/notebook/elements/` | The notebook's page around the two: `document/` the open page -- store, undo, saving, running the windows in order (`runs.ts`), the link to the editor (`links.ts`); `elements/` the boxes a window shows (table, chart, picture, the file browser) and ⚙ Settings; the look (`look.ts`, `notebook.css`). Built by `vite.notebook.config.ts`. |
-| **Notebook backend** | `backend/notebook/` | `main.ts` (its start file), `api.ts` and `routes.ts` (open and save a page, hand it to the session), `describe.ts` (windows from a sentence), `files.ts` (a project saved before the page was read from its graph). |
+| **Notebook backend** | `backend/notebook/` | `main.ts` (its start file), `api.ts` and `routes.ts` (open and save a page, hand it to the session), `describe.ts` (windows from a sentence), `files.ts` (whether a graph is what its windows make). |
 | (its model) | `gui/notebook/` | Windows and the page as data, neutral so that the browser and Node share them: `windows.ts` (windows, and compiling them to a graph, a schedule and a GUI), `fromGraph.ts` (reading them back from those), `page.ts`, `pageModel.ts`, `edit.ts` (the edits, pure functions), `read.ts`. |
 
 ### Common code
@@ -117,8 +117,8 @@ Everything a package carries, and what runs a tool in the editor and in the note
 | Box | Folders | Sub-blocks and what they hold |
 |---|---|---|
 | **Browser** | `frontend/deployment/`, `frontend/deployment/gui/`, `frontend/deployment/windows/` | `gui/`: what a deployed tool's browser loads -- `kit/` (API client, look, dialogs), `surface/` (the GUI drawn), `widgets/` (the block views). `windows/`: the page of framed windows a tool made of them shows, and running them in order; it knows no editor. |
-| **Session host** | `backend/deployment/host/`, `backend/deployment/gui/`, `backend/deployment/project/` | `host/`: `session.ts` (the graph in use, what nodes keep, `state.json`), `rounds.ts` (the queue of rounds), `serve.ts` and `http.ts` (the server), `api.ts` (the wire), `lifecycle.ts`, `browse.ts`. `gui/`: `hooks.ts`, the GUI as the host uses it. `project/`: `folder.ts` (reads a project folder), `layout.ts` (where things are in an install). |
-| **Graph execution engine** | `backend/deployment/runtime/` | `executor.ts` (a round), `latch.ts` and `reuse.ts` (what every node made last, and what may be reused), the core protocol (`protocol.ts`, in this process by `localCore.ts` or as a program of its own by `stdio.ts`), `examples.ts`, `nodes/` (the **runner** of every node kind), `services.ts` and `confine.ts` (what a node touches the world with, and the sandbox), `clock.ts`, `offline.ts`. |
+| **Session host** | `backend/deployment/host/`, `backend/deployment/gui/`, `backend/deployment/project/` | `host/`: `session.ts` (the graph in use, what nodes keep, `state.json`), `rounds.ts` (the queue of rounds), `serve.ts` and `http.ts` (the server), `api.ts` (the wire), `clock.ts` (the clock of a tool that runs by itself), `lifecycle.ts`, `browse.ts`. `gui/`: `hooks.ts`, the GUI as the host uses it. `project/`: `folder.ts` (reads a project folder), `layout.ts` (where things are in an install). |
+| **Graph execution engine** | `backend/deployment/runtime/` | `executor.ts` (a round), `latch.ts` and `reuse.ts` (what every node made last, and what may be reused), the core protocol (`protocol.ts`, in this process by `localCore.ts` or as a program of its own by `stdio.ts`), `examples.ts`, `nodes/` (the **runner** of every node kind), `services.ts` and `confine.ts` (what a node touches the world with, and the sandbox), `offline.ts`. |
 | **AI at run time** | `backend/deployment/runtime/ai/`, `mcp/`, `mcp/web/`, `mcp/documents/` | The model client and its settings, and the tool servers an AI node may call: a web reader and a Word and PDF reader, optional, each a package of its own. |
 
 Beside the blocks: `scripts/` (the launchers, packaging, the licence check), `docs/`, and `frontend/test/` (what the page's
@@ -335,7 +335,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 |---|---|
 | `backend/notebook/api.ts` | The wire between the notebook and its server: the routes only the notebook's server answers, and what travels |
 | `backend/notebook/describe.ts` | Windows from a sentence: a tool said in words, or the windows there are changed as asked |
-| `backend/notebook/files.ts` | What the notebook reads and writes of a project besides the project's own files: nothing, any more |
+| `backend/notebook/files.ts` | Whether a graph is what its windows make (`signatureOf`): the notebook keeps no file of its own |
 | `backend/notebook/main.ts` | The notebook's start file: `node backend/notebook/main.ts [--port 8100] [--host 127.0.0.1]` |
 | `backend/notebook/routes.ts` | The routes of the notebook: open and save a project made of windows, and make windows from a sentence |
 
@@ -538,14 +538,14 @@ places (the faces under "Elements"); those are one row each, written as a patter
 
 | File | What it does |
 |---|---|
-| `frontend/notebook/graph/Cells.tsx` | The cells of a window, as the design of the list (A2) has them: Ask, Do, Show, one white card each, a sentence in each |
+| `frontend/notebook/graph/Cells.tsx` | The cells of a window: Ask, Do, Show, one white card each, a sentence in each |
 | `frontend/notebook/graph/Debug.tsx` | The debug window: every round the notebook ran, node by node -- what each got, what it made, why one did nothing |
-| `frontend/notebook/graph/Dock.tsx` | Under the page: the cells of a window (the list, A2), what every window does (under the hood), and the debug window |
+| `frontend/notebook/graph/Dock.tsx` | Under the page: the cells of a window (the list), what every window does (under the hood), and the debug window |
 | `frontend/notebook/graph/Haube.tsx` | Under the hood: what every window of the page does, left to right, with what runs between written on the wires. |
 | `frontend/notebook/gui/Page.tsx` | The page: written like any page -- headings, text, bullets, gaps -- with windows standing in it to be used |
 | `frontend/notebook/gui/WindowBox.tsx` | A window on the page, to be used: its inputs, a button, and what came out -- at the size its elements give it |
 | `frontend/notebook/App.tsx` | The notebook: a page to write on and use, and under it the cells of a window, the flow of every window, and the debug window |
-| `frontend/notebook/Start.tsx` | The first page (A1): one sentence about what the tool should do, and the tool is built from it |
+| `frontend/notebook/Start.tsx` | The first page: one sentence about what the tool should do, and the tool is built from it |
 | `frontend/notebook/document/api.ts` | The notebook's own end of the wire: the host's routes called by name, with nothing of the graph editor's client in it |
 | `frontend/notebook/document/links.ts` | The way from the notebook to the editor: a switch to it (`switchTab`), and the project a link names. |
 | `frontend/notebook/document/runs.ts` | Running windows: the notebook hands the windows, as the graph they are, to the host, and runs a window by a round |
@@ -630,7 +630,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | No shell compares a node type or block kind with a literal. | both `shells.test.ts` |
 | `graph/`, `gui/` and `backend/` use no TypeScript that needs a compiler (enums, parameter properties, namespaces, decorators). | `backend/architecture/strippable.test.ts` |
 | All imports are relative; there are no aliases. | read off the imports |
-| The detailed drawings (`images/overview-detail.svg`, `images/architecture-files-*.svg`) are what the document, the tree and the README's picture make of them, and name only folders and files that exist. | `backend/architecture/drawings.test.ts` |
+| The detailed drawings are made from "The files" (see there), and name only folders and files that exist. | `backend/architecture/drawings.test.ts` |
 
 ## Elements
 
@@ -928,8 +928,6 @@ For the editor only; a package leaves `backend/editor/` behind, so it answers no
 | `POST /api/graphs/rounds/keep` | Keep a round that ran through as a test of the project |
 | `POST /api/ai/generate`, `GET /api/ai/generate/progress` | ✨: write one of a node's files from the standard prompt and what was said to its chat (`ask`), or change the file there is as said (`refine.change`), and watch it being written |
 | `POST /api/ai/generate-graph` | The bar under the canvas: design a whole graph from a description, or change one |
-| `POST /api/windows/load`, `POST /api/windows/save` | The notebook: open a project with the windows it was made from (and whether the graph beside them is still what they made), and save windows as a project (`docs/notebook.md`) |
-| `POST /api/windows/describe` | Windows from a description, or the windows there are changed as it says; nothing is written |
 | `GET /api/ai/settings`, `POST /api/ai/settings`, `GET /api/ai/providers` | The two AI settings and the providers to choose from. Both products answer these (`backend/authoring/settings.ts`) |
 | `GET /api/mcp/servers`, `POST /api/mcp/servers/:name` | The tool servers in `mcp/` and what this machine has set up; set one up (install its packages, write its entry, start it once) (loopback only) |
 | `POST /api/deploy/bundle` | Write the tool as a package zip |
@@ -938,6 +936,14 @@ For the editor only; a package leaves `backend/editor/` behind, so it answers no
 
 Types and table: `backend/editor/host/api.ts`; handlers: `editorRoutes` in
 `backend/editor/host/routes.ts`.
+
+### The notebook API
+
+Beside the runtime routes and the settings and product routes both products answer, the notebook's server has three of its own
+(`backend/notebook/api.ts`, handlers in `routes.ts`): `POST /api/windows/load` and `POST /api/windows/save` open a project with
+the windows it was made from (and say whether the graph beside them is still what they made) and save windows as a project;
+`POST /api/windows/describe` makes windows from a description, or changes the ones there are as it says, writing nothing
+(`docs/notebook.md`). It answers `POST /api/runtime/hold` as the editor does.
 
 ### The core protocol
 
@@ -1098,8 +1104,9 @@ folder. A package carries:
 
 It leaves out `backend/editor/`, `backend/architecture/`, the editor's folders in `graph/` and
 `gui/`, tests and `state.json`. Its model comes from the `TW_AI_*` variables or `ai-settings.json`
-beside `run.sh`. The downloadable editor (`scripts/package.mjs`) is not a package: it carries
-everything, with Node.
+beside `run.sh`. The downloadable editor (`scripts/package.mjs`) is not a package: it carries the
+whole editor and the tool servers, with Node -- and not the notebook, which has a download of its own
+(`scripts/package-notebook.mjs`); so the editor's Notebook button shows only in a checkout, where both are.
 
 A served tool opens as a window of its own, not a tab: Edge or Chrome with `--app=<address>`
 (`backend/cli/appWindow.ts`), the default browser where neither is there, `TW_WINDOW=tab` for the tab.
@@ -1172,6 +1179,9 @@ Besides the provider keys and addresses in the README:
 | `TW_ALLOWED_HOSTS` | Host names a server bound wider than loopback answers to, comma-separated |
 | `TW_EDITOR_ON_NETWORK` | Lets the editor start bound beyond this machine, when nobody else can reach its port |
 | `TW_NO_BROWSER` | Do not open a browser on start |
+| `TW_WINDOW` | `tab`: a delivered tool with a GUI opens in a tab of the default browser, not a window of its own |
+| `PORT` | Read by the download's `run.cmd` and `run.sh` (the editor's and the notebook's): start on this port, not the first free one from 8000 |
+| `TW_DOCS_*`, `TW_WEB_*` | The tool servers' own settings: the folders and limits of the document reader, the limits of the web reader (`mcp/documents/README.md`, `mcp/web/README.md`) |
 | `TW_TIMEOUT_MS`, `TW_MCP_TIMEOUT_MS` | How long a model call (10 min) or an MCP tool call (2 min) may take; `0`: no limit |
 | `TW_MAX_TOKENS`, `TW_MAX_LLM_CALLS` | A model answer's token budget (4096; an answer cut off by it is an error); `node.llm` calls per body run (25) |
 | `TW_AI_ATTEMPTS`, `TW_AI_RETRY_DELAY` | How often a model call is tried when the line drops, the provider is busy or the answer is empty (3, at most 10), and the wait before the second try in seconds, doubled each time (1, at most 60) |

@@ -27,7 +27,7 @@
 // and each of these was balanced as a whole rather than picked as a hue. An accent that reads on
 // white would vanish on Night, which is why a scheme is a palette and not a colour.
 //
-// The data, and the CSS variables made from it (`schemeVariables`), in `gui/windows` (a delivered tool loads it too) so that what knows a window
+// The data, and the CSS variables made from it (`schemeVariables`), are here in `gui/` (a delivered tool loads it too) so that what knows a window
 // (`gui/notebook`) can tell a drawing function the colours it draws in, and so that the built-in GUI and the notebook's page, which draws its
 // windows on its own, paint with one palette under one set of names.
 //
@@ -35,9 +35,6 @@
 // travels with the file and a deployed tool looks like what was designed.
 
 export type SchemeId = 'night' | 'paper' | 'white' | 'graphite';
-
-/** What a graph saved with a scheme that is no longer offered shows in: the nearest. */
-const LEGACY: Record<string, SchemeId> = { office: 'white', anthracite: 'graphite' };
 
 export interface Scheme {
   id: SchemeId;
@@ -188,9 +185,9 @@ export function plotColours(id: string | undefined): string[] {
   return [s.accent, ...(s.light ? PLOT_ON_LIGHT : PLOT_ON_DARK)];
 }
 
+/** The scheme called *id*; a name that is none of the four is Night. */
 export function scheme(id: string | undefined): Scheme {
-  const named = LEGACY[id ?? ''] ?? id;
-  return SCHEMES.find((s) => s.id === named) ?? SCHEMES[0];
+  return SCHEMES.find((s) => s.id === id) ?? SCHEMES[0];
 }
 
 /**

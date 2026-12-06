@@ -7,14 +7,14 @@ writes the files the graph editor reads, and a project made in the notebook open
 not: a graph is not a page, except one the notebook made).
 
 A product of its own, with its own folders (`docs/architecture.md`, "Design: the notebook"), its own start files, its own port (8100) and
-its own small download; the graph editor does not know it is there, and the two meet only in a link. Branch `tell-and-wire-notebook`, built on `main`.
+its own small download; the graph editor does not know it is there, and the two meet only in a link.
 
 ## The idea
 
 - The **page** is a document, written like any web page or Markdown file: headings, text, bullets, gaps.
 - A **window** stands in the page: a small box to use, with what goes in, a button, and what comes out. It never grows when a
   result arrives.
-- Under the page is **the list** of the window you are in, else of the first (design A2): Ask, Do, Show, one card each, a sentence in each. A step
+- Under the page is **the list** of the window you are in, else of the first: Ask, Do, Show, one card each, a sentence in each. A step
   takes what its sentence points at with `@Name`; those chips are the wires, and no wire is drawn. A name of several words, or
   with a bracket or a sign in it, is pointed at with underscores (`Bill (EUR)` is `@Bill_EUR`): the chips under a sentence put it in. Beside it
   **Under the hood** (what every window does, left to right) and **Debug** (every round, node by node). No button opens any of them for one window: clicking or typing in a window is enough.
@@ -91,8 +91,6 @@ A width is kept in cells and read back as the nearest share the notebook offers 
 
 **A change made outside.** The graph editor opens a notebook's project as a graph, and what it changes is what the page says the next time the project is opened in the notebook -- a cell worded differently is that sentence. A change the windows cannot say, such as a node of its own, leaves the page as what could be read and marks the project *changed outside*: saving would write over the rest, so the notebook asks (**Save as…**, or **Write over it**). A project with no window's heading in its gui is a graph, not a page, and does not open.
 
-**Projects saved before.** The notebook used to keep the page in a file of its own, `graph-windows.json`, beside a signature of the graph it made. A project that still has one opens by it, as it always did (the page it holds, and *changed outside* when the graph is neither what it was saved with nor what the page makes today); saving it writes the project as above and takes the file away.
-
 ## Between the notebook and the full version
 
 The two are products of their own and know each other by a route and a query and nothing else (`backend/authoring/product.ts`, which neither product's folder holds): each answers `GET /api/product` (who it is, and whether the other can be reached from this install) and `POST /api/switch` (the way to the other), and the page the person is sent to opens the project once from `/?open=<project folder>` and takes that off the address.
@@ -117,8 +115,6 @@ until nothing runs.
 
 ### Code that draws knows its window
 
-Beside `node.windows` of every GUI (the blocks that show what a body hands on, with their size: main), a code cell of a notebook window has `node.window`: the window as it is laid out, the room of a drawing in it, and the scheme's colours.
-
 A code cell is `function run(inputs, node)`. Beside `node.llm`, a cell of a window has `node.window`: the window it is in
 (`id`, `title`, `span`, `rows`), the outputs it feeds (`shows`: for each, `kind`, `cells`, `rows` and `width` x `height`, the pixels a
 drawing has in that block on a full-width page, the block's card taken off, and for an image the setting the picture is given in it) and the scheme as values (`scheme`: `background`,
@@ -137,7 +133,7 @@ runs it, a chat in the accent's tint. **As app** and the delivered tool therefor
 carry: a window's cells are laid out by the notebook's own flow (a quarter, a half of the line), where the delivered tool lays them on its grid, and a file is
 named by its file name, where the tool shows the path. The scheme reaches the page as the same CSS variables the built-in GUI uses (`schemeVariables` in
 `gui/scheme.ts`; `notebook.css` binds its own names to them on the sheet, and `frontend/notebook/look.test.ts` holds that it asks only for names the
-scheme makes). The notebook imports nothing of the GUI's kit: the two draw the same things twice, from the same palette.
+scheme makes). The notebook imports nothing of the GUI's kit: the two draw the same things twice, from the same palette. The delivered tool shows its name and description above the page only where the page has no words of its own.
 
 ### A dark notebook, and key-figure tables
 
@@ -155,7 +151,7 @@ it was drawn for. A chart or a drawing a step handed on under a key of its own (
 
 The page takes what Markdown takes, in the words and in the blocks: `**bold**`, `*italic*` (or `_italic_`), `` `code` `` and `[a link](https://…)` (http, https and mailto only),
 headings (`#`, `##`), bullets (`- `), numbered lists (`1. `) and quotations (`> `); typing the mark at the start of a text block makes the kind, and Ctrl+B / Ctrl+I put the marks round
-what is chosen. In **Write** the boxes show the marks as they are typed (a numbered list is drawn with its numbers only in **As app** and in the delivered tool); both draw them
+what is chosen. In **Write** the boxes show the marks as they are typed (a numbered list shows its numbers there too); both draw them
 (`frontend/notebook/elements/inline.tsx` and `frontend/deployment/windows/inline.tsx`: two copies, the two products share no code). A window's outputs are text, a list, a table, a chart or a
 picture; a picture is a file, a data or http URL, or the markup of an SVG a code step drew.
 The words of the page take no pictures of their own -- `![…](…)` stays as typed, an exclamation mark and a link: what is written in the page loads nothing from the web. A picture at an
@@ -170,12 +166,10 @@ checks that the graph on disk is what its windows make, and presses the buttons 
 
 A cell that runs several models in parallel (steps stand one under the other and run in turn; `paper_review_panel` is one cell
 for each reviewer), a memory that lasts between rounds (the counter), and starting by itself (when the tool starts, every few minutes).
-The notebook's own look -- the bar, the dock, the ground -- follows the design (A2), a pale ground with white cards; the scheme of the tool is kept in the document and told
-to the model, and the delivered tool draws it. A tool that says no look is white (`office`); the others are chosen at the top. The graph editor has a look of its own too (toolbar, beside Help; white by default), kept in the browser and not in any file.
+The notebook's own look -- the bar, the dock, the ground -- is a pale ground with white cards; the scheme of the tool is kept in the document and told
+to the model, and the delivered tool draws it. A tool that says no look is White; the others are chosen at the top. The graph editor has a look of its own too (toolbar, beside Help; white by default), kept in the browser and not in any file.
 
-## Open
-
-- The delivered tool shows the tool's name above the page, so a page that begins with its name says it twice.
+## Two more details
 
 ### A file dropped on a file box
 

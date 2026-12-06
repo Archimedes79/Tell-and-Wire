@@ -249,8 +249,8 @@
 <text class="r" x="498" y="1117">flow of every window, and the debug window</text>
 <line class="row" x1="490" x2="902" y1="1123.5" y2="1123.5"/>
 <text class="f" x="490" y="1139.5">Start.tsx</text>
-<text class="r" x="498" y="1154">The first page (A1): one sentence about what the tool should do, and the tool is</text>
-<text class="r" x="498" y="1168.5">built from it</text>
+<text class="r" x="498" y="1154">The first page: one sentence about what the tool should do, and the tool is built</text>
+<text class="r" x="498" y="1168.5">from it</text>
 <line class="row" x1="490" x2="902" y1="1175" y2="1175"/>
 <text class="f" x="490" y="1191">index.html</text>
 <text class="r" x="498" y="1205.5">The notebook's page.</text>
@@ -326,23 +326,22 @@
 <text class="r" x="954" y="1711">The words of the page as a web page reads them: bold, italic, code and links.</text>
 </g>
 <g>
-<rect class="box" x="476" y="1377" width="440" height="246" rx="9"/>
+<rect class="box" x="476" y="1377" width="440" height="231.5" rx="9"/>
 <text class="d" x="490" y="1399">frontend/notebook/graph/</text>
 <text class="f" x="490" y="1424">Cells.tsx</text>
-<text class="r" x="498" y="1438.5">The cells of a window, as the design of the list (A2) has them: Ask, Do, Show, one</text>
-<text class="r" x="498" y="1453">white card each, a sentence in each</text>
-<line class="row" x1="490" x2="902" y1="1459.5" y2="1459.5"/>
-<text class="f" x="490" y="1475.5">Debug.tsx</text>
-<text class="r" x="498" y="1490">The debug window: every round the notebook ran, node by node -- what each got,</text>
-<text class="r" x="498" y="1504.5">what it made, why one did nothing</text>
-<line class="row" x1="490" x2="902" y1="1511" y2="1511"/>
-<text class="f" x="490" y="1527">Dock.tsx</text>
-<text class="r" x="498" y="1541.5">Under the page: the cells of a window (the list, A2), what every window does</text>
-<text class="r" x="498" y="1556">(under the hood), and the debug window</text>
-<line class="row" x1="490" x2="902" y1="1562.5" y2="1562.5"/>
-<text class="f" x="490" y="1578.5">Haube.tsx</text>
-<text class="r" x="498" y="1593">Under the hood: what every window of the page does, left to right, with what runs</text>
-<text class="r" x="498" y="1607.5">between written on the wires.</text>
+<text class="r" x="498" y="1438.5">The cells of a window: Ask, Do, Show, one white card each, a sentence in each</text>
+<line class="row" x1="490" x2="902" y1="1445" y2="1445"/>
+<text class="f" x="490" y="1461">Debug.tsx</text>
+<text class="r" x="498" y="1475.5">The debug window: every round the notebook ran, node by node -- what each got,</text>
+<text class="r" x="498" y="1490">what it made, why one did nothing</text>
+<line class="row" x1="490" x2="902" y1="1496.5" y2="1496.5"/>
+<text class="f" x="490" y="1512.5">Dock.tsx</text>
+<text class="r" x="498" y="1527">Under the page: the cells of a window (the list), what every window does (under</text>
+<text class="r" x="498" y="1541.5">the hood), and the debug window</text>
+<line class="row" x1="490" x2="902" y1="1548" y2="1548"/>
+<text class="f" x="490" y="1564">Haube.tsx</text>
+<text class="r" x="498" y="1578.5">Under the hood: what every window of the page does, left to right, with what runs</text>
+<text class="r" x="498" y="1593">between written on the wires.</text>
 </g>
 <g>
 <rect class="box" x="20" y="1467" width="440" height="143" rx="9"/>
@@ -356,9 +355,9 @@
 <text class="r" x="42" y="1594.5">the size its elements give it</text>
 </g>
 <g>
-<rect class="box" x="20" y="1626" width="440" height="77" rx="9"/>
-<text class="d" x="34" y="1648">frontend/test/</text>
-<text class="f" x="34" y="1673">runAnswers.ts</text>
-<text class="r" x="42" y="1687.5">What the definitions make of a node, as the editor's tests compare it</text>
+<rect class="box" x="476" y="1624.5" width="440" height="77" rx="9"/>
+<text class="d" x="490" y="1646.5">frontend/test/</text>
+<text class="f" x="490" y="1671.5">runAnswers.ts</text>
+<text class="r" x="498" y="1686">What the definitions make of a node, as the editor's tests compare it</text>
 </g>
 </svg>

@@ -15,8 +15,9 @@ const typedOf = (value: unknown): string => (value === undefined || value === nu
 
 /** What a box holds, as the part it is typed as: a number a number, a structure its JSON -- or the text, where it is none. */
 function readAs(type: string, text: string): unknown {
-  if (type === 'number') return text.trim() === '' ? null : Number(text);
-  if (type === 'boolean') return text.trim() === 'true';
+  // A text that is no number stays the text, as one that is no JSON does: the run says it is not what it reads, where a null said nothing.
+  if (type === 'number') return text.trim() === '' ? null : Number.isFinite(Number(text)) ? Number(text) : text;
+  if (type === 'boolean') return text.trim().toLowerCase() === 'true';
   if (type === 'json' || type === 'list') {
     try {
       return JSON.parse(text);

@@ -70,6 +70,8 @@ describe('the schedule in the store', () => {
     // From the palette, nothing limits it.
     store().aimCard(NEW, { x: grid.cols[0].left - 50, y: grid.rows[0].centre });
     expect(store().aim).toMatchObject({ opens: 0, target: { kind: 'gap', k: 0, r: 0 } });
+    // It only marks the space: not a card slid over for it.
+    expect([at('a'), at('b'), at('c'), at('d')]).toEqual([{ x: 70, y: 175 }, { x: 490, y: 175 }, { x: 910, y: 175 }, { x: 490, y: 401 }]);
     store().clearAim();
     expect(store().aim).toBeNull();
   });

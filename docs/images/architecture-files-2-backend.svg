@@ -333,8 +333,8 @@
 <text class="r" x="954" y="1630.5">asked</text>
 <line class="row" x1="946" x2="1358" y1="1637" y2="1637"/>
 <text class="f" x="946" y="1653">files.ts</text>
-<text class="r" x="954" y="1667.5">What the notebook reads and writes of a project besides the project's own files:</text>
-<text class="r" x="954" y="1682">nothing, any more</text>
+<text class="r" x="954" y="1667.5">Whether a graph is what its windows make (signatureOf): the notebook keeps no file</text>
+<text class="r" x="954" y="1682">of its own</text>
 <line class="row" x1="946" x2="1358" y1="1688.5" y2="1688.5"/>
 <text class="f" x="946" y="1704.5">main.ts</text>
 <text class="r" x="954" y="1719">The notebook's start file: node backend/notebook/main.ts [--port 8100] [--host</text>

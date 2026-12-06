@@ -6,8 +6,6 @@ import { join } from 'node:path';
 import type { Windows } from '../../gui/notebook/windows.ts';
 import { Refusal } from '../deployment/host/http.ts';
 import { windowsRoutes } from './routes.ts';
-import { loadGraph } from '../deployment/project/folder.ts';
-import { WINDOWS_FILE, signatureOf } from './files.ts';
 
 /**
  * The notebook's routes: a project of windows is saved, opened, found changed when something else
@@ -50,7 +48,7 @@ describe('a notebook on disk', () => {
     expect(saved.stale).toBe(false);
     expect(saved.graph.nodes.map((node) => node.id)).toEqual(['summarize', 'summarize_summary', 'summarize_out_summary']);
     // The windows are the graph's and the gui's: no file of their own.
-    expect(existsSync(join(path, WINDOWS_FILE))).toBe(false);
+    expect(existsSync(join(path, 'graph-windows.json'))).toBe(false);
 
     const again = await openWindows({ path });
     expect(again.windows).toEqual(DOC);
@@ -77,38 +75,6 @@ describe('a notebook on disk', () => {
     const extra = await openWindows({ path });
     expect(extra.windows!.windows).toHaveLength(1);
     expect(extra.stale).toBe(true);
-  });
-
-  it('opens a project of an earlier version by the file it kept, as it always did, and saves it without', async () => {
-    const path = await tmp();
-    const { saveWindows, openWindows } = routes();
-    await saveWindows({ path, windows: { ...DOC, scheme: 'office' } });
-    const graph = await loadGraph(path);
-    const keep = async (signature: string, windows: Windows = DOC) => writeFile(join(path, WINDOWS_FILE), JSON.stringify({ signature, windows }), 'utf8');
-
-    await keep(signatureOf(graph));
-    expect((await openWindows({ path })).stale).toBe(false);
-
-    // Saved by another version, which made its files a little differently: the signature it kept is not the one of today,
-    // nobody changed anything, and the notebook does not say so.
-    await keep('0000000000000000', { ...DOC, scheme: 'office' });
-    expect((await openWindows({ path })).stale).toBe(false);
-
-    // A graph that is neither is found changed, and the page is the one that was kept.
-    const nodes = join(path, 'graph-nodes.json');
-    await writeFile(nodes, (await readFile(nodes, 'utf8')).replace('Summarize \\"Text\\".', 'Sum up \\"Text\\".'), 'utf8');
-    const changed = await openWindows({ path });
-    expect(changed.stale).toBe(true);
-    expect(changed.windows!.windows[0].steps[0].sentence).toBe('Summarize @Text.');
-
-    // Saving writes the project as it is now made, without the file.
-    await saveWindows({ path, windows: changed.windows!, replace: true });
-    expect(existsSync(join(path, WINDOWS_FILE))).toBe(false);
-    expect((await openWindows({ path })).windows).toEqual(changed.windows);
-
-    // A file that cannot be read says nothing; the graph does.
-    await writeFile(join(path, WINDOWS_FILE), '{ not json', 'utf8');
-    expect((await openWindows({ path })).windows).toEqual(changed.windows);
   });
 
   it('has no windows in a project the notebook did not make', async () => {

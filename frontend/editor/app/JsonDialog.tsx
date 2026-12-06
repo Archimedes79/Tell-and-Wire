@@ -17,6 +17,9 @@ export function parseGraphJson(raw: string): Graph {
   if (!graph || typeof graph !== 'object' || !Array.isArray(graph.nodes) || !Array.isArray(graph.edges)) {
     throw new Error('Invalid graph JSON: expected nodes and edges arrays.');
   }
+  // `{"nodes": [null]}` would otherwise fail deep in the loading, with a message about a property of null.
+  const objects = (list: unknown[]): boolean => list.every((item) => item !== null && typeof item === 'object' && !Array.isArray(item));
+  if (!objects(graph.nodes) || !objects(graph.edges)) throw new Error('Invalid graph JSON: every node and every edge is an object.');
   return graph as Graph;
 }
 

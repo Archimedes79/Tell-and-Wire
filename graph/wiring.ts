@@ -5,7 +5,8 @@
 // it, a mistyped port included -- the ports are what a person reads to see what
 // a node takes, and one that is not there is wrong however well the run goes.
 //
-// A run refuses to start on `fatalProblems` only, which is the shorter list on
+// A run refuses to start on `fatalProblems` (and a schedule that cannot be
+// followed, `scheduleProblems`) only, which is the shorter list on
 // purpose. Values travel along edges and are keyed by the edge's port, not by
 // what a node declared, so a graph written by hand with no ports declared runs
 // correctly and must keep running. What is fatal is an edge to a node that is

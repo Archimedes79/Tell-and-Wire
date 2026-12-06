@@ -352,7 +352,8 @@ async function wholeFiles(text: string, given: { path: string }[] | undefined, p
   let example = text.slice(at);
   ports.forEach((port, index) => {
     if (!inline[index]) return;
-    example = example.replace(new RegExp(String.raw`("${port}"\s*:\s*)"(?:[^"\\]|\\.)*"`), (_, key: string) => `${key}${JSON.stringify(inline[index])}`);
+    const id = port.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    example = example.replace(new RegExp(String.raw`("${id}"\s*:\s*)"(?:[^"\\]|\\.)*"`), (_, key: string) => `${key}${JSON.stringify(inline[index])}`);
   });
   return text.slice(0, at) + example;
 }

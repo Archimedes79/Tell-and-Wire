@@ -41,7 +41,8 @@ side by side, a judge merges their findings into one ranked list.</sub>
 
 1. **Tell.** Add a node, give it a heading and a sentence: "Merges the five reviews into one
    ranked list and a recommendation."
-2. **Specify.** **Auto generate** turns the sentence into the contract: `input.js` and
+2. **Specify.** **Auto generate** (it reads **Rewrite all** once its files hold something, and then
+   replaces them) turns the sentence into the contract: `input.js` and
    `output.js`, what goes in and what comes out, each with an example. That is the
    specification, and the example is its test. You can read it without reading any code.
 3. **Fill.** It then writes the body: `code.js` where the step is exact, `prompt.md` where a
@@ -77,7 +78,7 @@ products build it, on the same project format, and what one made the other opens
   picker, a dropdown, a slider, a button, a chart, a table, a chat. A block starts the graph at a
   start point and shows what an end point hands back -- by name, nothing is wired to the GUI, so
   either half can be redesigned without touching the other. A chat shows how full the model's
-  window is and, when a conversation grows long, has the model shorten it. The page is drawn in
+  window is and, when a conversation grows long, lets you have the model shorten it (**Compact**). The page is drawn in
   one of four colour schemes (Night, Paper, White, Graphite), the notebook's windows the same.
 
 **The notebook** is a page you write, like any web page, with windows standing in it to be used. A window takes what
@@ -111,8 +112,7 @@ the graph behind it, offline. A tool made in the notebook is handed on the same 
 
 The picture is the architecture the software is cut by: every box is a folder or a few, and
 [docs/architecture.md](docs/architecture.md) takes it apart box by box. [The same picture with each box's
-folders and key files](docs/images/overview-detail.svg) is drawn by code from the folders and the document, and a test
-fails when it is out of date.
+folders and key files](docs/images/overview-detail.svg) is made from that document ("The files" there says how).
 
 - **Design, files and execution are apart.** The editor and the notebook only design; what they make is a folder;
   a deployment runs the folder. That is why a tool can be saved, versioned, handed on and run
@@ -144,8 +144,8 @@ specific ways:
 
 - **It serves one**, for graphs. `node backend/cli/main.ts --mcp --mcp-root <folder>` starts an MCP
   server on stdio with nine tools -- the graph guide, have this machine's model write a graph,
-  validate, save, run, run one node, test, list -- so an AI assistant can design and test Tell & Wire
-  graphs in that folder.
+  validate, save, run, what a graph offers by name (`graph_interface`), run one node, test, list -- so an AI
+  assistant can design and test Tell & Wire graphs in that folder.
 - **It uses them**, in AI nodes. An AI node can call the tools of MCP servers. A web reader and a
   reader for `.docx` and PDF files come with the download (`mcp/`), and any other can be added
   (*Tools for an AI node*, below).
@@ -192,10 +192,23 @@ directory, so run the examples from the repository root:
 node backend/cli/main.ts examples/population_plotter          # run once, print the result as JSON
 node backend/cli/main.ts check examples/population_plotter    # what is wrong, without running
 node backend/cli/main.ts test --offline examples/nested_statistics   # node examples and kept runs
-node backend/cli/main.ts my_tool --serve                      # serve its GUI
-node backend/cli/main.ts my_tool --bundle ./out               # write a deployable folder
-node backend/cli/main.ts --mcp --mcp-root ./tools             # an MCP server on stdio
 ```
+
+The commands and options (a package has no `check`, `test`, `run-node`, `--keep`, `--bundle` or `--mcp`):
+
+| | |
+|---|---|
+| `check <tool>…` | What is wrong, without running; exit code 1 if anything is |
+| `test <tool>… [--offline] [--node ID]` | Each code and AI node on the example in its `input.js`, held to its `output.js`, and the kept runs again; `--offline` asks no model, `--node` tests that node only |
+| `run-node <tool> <node> ['{"port": value}']` | One node by itself, printed as JSON: on the inputs given, or on its `input.js` example |
+| `--event NAME`, `--value name=text` | Run the round that start point starts, sent a value (`file.content` reaches inside `file`) |
+| `--every 5m`, `--limit N` | Run again after each run (`30s`, `5m`, `2h`, `1d`), at most N times |
+| `--keep` | Keep the round, once it ran through, as a test in the project's `tests/` |
+| `--serve`, `--port N`, `--host ADDRESS` | Serve the tool's GUI, on the first free port from 8000 or on N, on `127.0.0.1` or on ADDRESS |
+| `--bundle FOLDER` | Write a folder to hand on |
+| `--editor FOLDER` | Serve the editor built in FOLDER (`npm start`) |
+| `--mcp`, `--mcp-root FOLDER` | An MCP server on stdio, for graphs in FOLDER |
+| `--help` | What the tool takes, as its start point declares it (**Add parameter**, in the [user guide](docs/user-guide.md)) |
 
 ## Set up a model
 
@@ -227,11 +240,16 @@ file: `TW_AI_PROVIDER`, `TW_AI_MODEL` (the nodes), `TW_WRITING_PROVIDER`, `TW_WR
 |---|---|---|
 | `ollama` | free, local | `OLLAMA_BASE_URL` (default `http://localhost:11434`) |
 | `lmstudio` | free, local | `LMSTUDIO_BASE_URL` (default `http://localhost:1234/v1`) |
-| `google` | free tier | `GOOGLE_API_KEY` |
-| `github_copilot` | free tier | `GITHUB_TOKEN` with the `models:read` scope |
+| `google` | free tier | `GOOGLE_API_KEY`; the address: `GOOGLE_BASE_URL` |
+| `github_copilot` | free tier | `GITHUB_TOKEN` with the `models:read` scope; the address: `GITHUB_MODELS_BASE_URL` |
 | `openai` | paid | `OPENAI_API_KEY` |
 | `anthropic` | paid | `ANTHROPIC_API_KEY` |
 | `openai_compatible` | depends | `OPENAI_COMPATIBLE_BASE_URL`, `OPENAI_COMPATIBLE_API_KEY` |
+
+In the download, `PORT` makes `run.cmd` and `./run.sh` start the editor or the notebook on that port instead of the first free one, and
+`TW_WINDOW=tab` opens a delivered tool in a browser tab instead of a window of its own. The other
+variables are in [docs/architecture.md](docs/architecture.md) ("Environment variables"), and each tool
+server's own in its README ([web](mcp/web/README.md), [documents](mcp/documents/README.md)).
 
 With nothing set, Tell & Wire uses a local model server that is running (`ollama` or
 `lmstudio`), else `ollama`, and the editor says at once if that is not running. For `google`, use

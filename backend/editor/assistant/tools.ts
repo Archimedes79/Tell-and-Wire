@@ -48,7 +48,7 @@ interface GraphToolsOptions {
   ai: AiService;
   /** What a run runs on; asked for per run, so a settings change is picked up. */
   runtime: () => Runtime;
-  /** What runs graphs, one per call; the JavaScript core on *runtime* when none is said (`runMcpServer` says `chosenCore`). */
+  /** What runs graphs, one per call; the JavaScript core on *runtime* when none is said (`runMcpServer` says `hostCore`). */
   core?: () => GraphCore;
   /** Which model generation uses. Empty provider or model means none is configured. */
   target: () => Promise<{ provider: string; model: string }>;

@@ -15,11 +15,20 @@ export const CODE_FILE = 'code.js';
 export const ASIDE_PREFIX = 'file:';
 export const ASIDE_NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]*\.(?:js|mjs|cjs|json|csv|txt)$/;
 
-/** The files beside code.js that *config* holds, by name. */
+/**
+ * Whether *name* may stand beside code.js: a flat name of the kinds above, and not one of the files the node keeps
+ * its own writing in -- whatever its capitals: on Windows `Code.js` is code.js, and taken for a file beside it, its
+ * old text was written over every edit. The name is what a folder writes to, so a key `file:../x.js` is none.
+ */
+export function isAsideName(name: string): boolean {
+  return ASIDE_NAME.test(name) && !CODE_TEXTS.some((text) => text.file.toLowerCase() === name.toLowerCase());
+}
+
+/** The files beside code.js that *config* holds, by name; a key whose name is no `isAsideName` is not one. */
 export function asideFiles(config: Record<string, unknown>): Record<string, string> {
   const found: Record<string, string> = {};
   for (const [key, value] of Object.entries(config)) {
-    if (key.startsWith(ASIDE_PREFIX) && typeof value === 'string') found[key.slice(ASIDE_PREFIX.length)] = value;
+    if (key.startsWith(ASIDE_PREFIX) && typeof value === 'string' && isAsideName(key.slice(ASIDE_PREFIX.length))) found[key.slice(ASIDE_PREFIX.length)] = value;
   }
   return found;
 }
@@ -108,8 +117,7 @@ export class CodeNodeDefinition extends NodeDefinition {
 
   /** A file of a kind it may load or read, other than the ones it keeps its writing in. */
   override fieldOfFile(name: string): string | undefined {
-    // Whatever its capitals: on Windows `Code.js` is code.js, and taken for a file beside it, its old text was written over every edit.
-    return ASIDE_NAME.test(name) && !CODE_TEXTS.some((text) => text.file.toLowerCase() === name.toLowerCase()) ? ASIDE_PREFIX + name : undefined;
+    return isAsideName(name) ? ASIDE_PREFIX + name : undefined;
   }
 
   override definitions(node: GraphNode): Definitions {

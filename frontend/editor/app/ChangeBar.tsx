@@ -200,6 +200,7 @@ function Proposal({ change, onApply, onDiscard }: {
   useGraphStore((s) => s.rfNodes);
   useGraphStore((s) => s.rfEdges);
   useGraphStore((s) => s.metadata);
+  useGraphStore((s) => s.gui);
   const now = useGraphStore.getState().exportGraph();
   const lines = describeChange(graphChange(now, change.graph));
   const movedOn = JSON.stringify(now) !== change.sent;

@@ -469,9 +469,12 @@ describe('files beside a code node\'s code.js', () => {
 
     // Saved, they are files again and not settings in graph-nodes.json.
     count.config['file:more.js'] = 'module.exports = 1;';
+    // A name that leaves the node's folder is no file: a graph file from elsewhere writes nothing outside it.
+    count.config['file:../../outside.json'] = '{}';
     await writeProject(dir, read);
     expect(await text('nodes/count/more.js')).toBe('module.exports = 1;\n');
-    expect(await text('graph-nodes.json')).not.toMatch(/file:|tax\.js/);
+    expect(existsSync(join(dir, 'outside.json'))).toBe(false);
+    expect(await text('graph-nodes.json')).not.toMatch(/file:[a-z]|tax\.js/);
 
     // Taken out of the node, a file goes; one that is left empty is no file; a file of the person's, however named, stays.
     const again = await readProject(dir);

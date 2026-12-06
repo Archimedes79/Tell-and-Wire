@@ -22,7 +22,7 @@ In the node's settings: **Tools the model may use → + Add MCP server**, then p
 node and leaves its settings on the machine. A graph only *names* a server, so one someone hands
 you can never start a program of its choosing: what starts is written here, by the editor,
 from the server's own folder. The editor must run on this machine; in a container, write the
-entry by hand (the next section).
+entry by hand (each server's README shows the entry).
 
 ## What is in a server's folder
 

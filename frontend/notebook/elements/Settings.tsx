@@ -135,8 +135,8 @@ export default function Settings({ onClose }: { onClose: () => void }) {
   );
 
   return (
-    <div className="nb-scrim" role="presentation">
-      <form className="nb-dialog" role="dialog" aria-label="Settings" onSubmit={(event) => { event.preventDefault(); if (!unchanged && !saving) void save(); }}>
+    <div className="nb-scrim" role="presentation" onKeyDown={(event) => { if (event.key === 'Escape') onClose(); }}>
+      <form className="nb-dialog" role="dialog" aria-modal="true" aria-label="Settings" onSubmit={(event) => { event.preventDefault(); if (!unchanged && !saving) void save(); }}>
         <header>⚙ Settings<span className="nb-sp" /><button type="button" className="nb-btn quiet small" aria-label="Close" onClick={onClose}>✕</button></header>
         <div className="body nb-settings">
           {ai({

@@ -77,7 +77,8 @@ function followLabel(block: GuiWidget, label: string, step: string): void {
 /**
  * Put block *widgetId* at place *to* on the GUI -- or, *to* being a block's
  * id, where that block stands now, which is what a drag onto it means.
- * Nothing, for a place that is not there.
+ * Nothing, for a place that is not there. One drag past several blocks is one
+ * step to undo, as a block's edge dragged is (`patchBlock`).
  */
 export function moveBlock(widgetId: string, to: number | string): void {
   rewrite((widgets) => {
@@ -88,7 +89,7 @@ export function moveBlock(widgetId: string, to: number | string): void {
     const [moved] = next.splice(from, 1);
     next.splice(at, 0, moved);
     return next;
-  });
+  }, `block.${widgetId}.order`);
 }
 
 /** Take block *widgetId* off the GUI. The points it connected to stay: they are the graph's. */

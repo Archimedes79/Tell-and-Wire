@@ -42,7 +42,7 @@ describe('the GUI, connected by name', () => {
     });
     expect(await guiSends(graph, 'api', runtime)).toEqual({});
     const broken = quietRuntime({ files: { read: async () => { throw new Error('no such file'); } } });
-    await expect(guiSends(graph, 'summarize', broken)).rejects.toThrow('"File" could not say what it holds: no such file');
+    await expect(guiSends(graph, 'summarize', broken)).rejects.toThrow('"File" cannot be read: no such file');
   });
 
   it('settles what an end point handed back into the block that shows it -- a record as its keys, not as "[object Object]"', async () => {

@@ -9,10 +9,10 @@ It is a separate program with its own folder and packages (see [../README.md](..
 It comes with the download; a deployed tool does not carry it. A graph can only *name* it: what
 starts it, and the folders it may read, are written in this machine's settings file (`~/.tell-and-wire/settings.json`, or the file `TW_SETTINGS` names).
 
-When a person picks a file on a page, the editor already hands it to a node as text (a Word
-file as Markdown) or as the file itself (a PDF). This server is for when the *model* decides
-which file to read, for PDFs with a local model (Ollama reads pictures, not PDFs), and for
-any other MCP client.
+When a person picks a file on a page, a node is handed text as text and a PDF or a picture as the
+file itself; a Word file is handed on as its path, and only this server reads it. It is also for when
+the *model* decides which file to read, for PDFs with a local model (Ollama reads pictures, not
+PDFs), and for any other MCP client.
 
 ## Use it
 
@@ -129,7 +129,7 @@ It is TypeScript that Node runs unbuilt, like the rest of the repository.
 | `src/documents.ts` | find, read, keep, piece |
 | `src/roots.ts` | the folders: what a path may point at |
 | `src/pdf.ts` | the text layer of a PDF |
-| `src/docx.ts` | a Word file as Markdown (the editor's own reading, copied: this package imports nothing from the others) |
+| `src/docx.ts` | a Word file as Markdown |
 | `src/chunk.ts` | the text cut into parts: headings, tables and code blocks kept whole (the same file as `../web`'s) |
 | `src/paging.ts` | the cut inside a paragraph, where it ends at a line, a sentence or a space (the same file as `../web`'s) |
 

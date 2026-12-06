@@ -75,7 +75,11 @@ function cells(line: string): string[] {
   return line.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map((c) => c.trim());
 }
 
-function Markdown({ source }: { source: string }): React.ReactElement {
+/**
+ * *source* as the few things a person writes in Markdown. *tone* is the size and colour of its plain text, where that is not the
+ * ordinary one: a caption is smaller and quieter than a paragraph, and the words of it are these.
+ */
+function Markdown({ source, tone }: { source: string; tone?: { size: number; color: string } }): React.ReactElement {
   // Every line ending a text may have, as one: a heading ending in a carriage return matched no rule, and the loop below never moved on.
   const lines = (source ?? '').split(/\r\n|[\r\u2028\u2029\n]/);
   const blocks: React.ReactNode[] = [];
@@ -172,7 +176,7 @@ function Markdown({ source }: { source: string }): React.ReactElement {
         index += 1;
       }
       blocks.push(
-        <ol key={`o${index}`} style={{ margin: '2px 0', paddingLeft: 20, listStyle: 'decimal', color: TEXT }}>
+        <ol key={`o${index}`} style={{ margin: '2px 0', paddingLeft: 20, listStyle: 'decimal', color: tone?.color ?? TEXT }}>
           {items.map((item, i) => <li key={i}>{inline(item, `ol${index}-${i}`)}</li>)}
         </ol>,
       );
@@ -187,7 +191,7 @@ function Markdown({ source }: { source: string }): React.ReactElement {
         index += 1;
       }
       blocks.push(
-        <ul key={`u${index}`} style={{ margin: '2px 0', paddingLeft: 18, listStyle: 'disc', color: TEXT }}>
+        <ul key={`u${index}`} style={{ margin: '2px 0', paddingLeft: 18, listStyle: 'disc', color: tone?.color ?? TEXT }}>
           {items.map((item, i) => <li key={i}>{inline(item, `li${index}-${i}`)}</li>)}
         </ul>,
       );
@@ -205,13 +209,13 @@ function Markdown({ source }: { source: string }): React.ReactElement {
     // A line no rule above took is a line of its own, however it begins: the loop must always move on.
     if (!paragraph.length) { paragraph.push(lines[index]); index += 1; }
     blocks.push(
-      <p key={`p${index}`} style={{ margin: '2px 0', color: TEXT, lineHeight: 1.5 }}>
+      <p key={`p${index}`} style={{ margin: '2px 0', color: tone?.color ?? TEXT, lineHeight: 1.5 }}>
         {inline(paragraph.join(' '), `p${index}`)}
       </p>,
     );
   }
 
-  return <div style={{ fontSize: 13 }}>{blocks}</div>;
+  return <div style={{ fontSize: tone?.size ?? 13 }}>{blocks}</div>;
 }
 
 export default Markdown;

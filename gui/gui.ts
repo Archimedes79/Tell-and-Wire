@@ -100,7 +100,7 @@ export async function guiSends(graph: Graph, name: string, runtime: Runtime): Pr
     try {
       values[widget.id] = await widgetElement(widget.kind)!.data(widget, runtime);
     } catch (error) {
-      throw new Error(`"${widget.label || widget.id}" could not say what it holds: ${messageOf(error)}`);
+      throw new Error(`"${widget.label || widget.id}" cannot be read: ${messageOf(error)}`);
     }
   }
   return values;

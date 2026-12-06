@@ -18,6 +18,7 @@ import { inProject, inside, reachable } from './confine.ts';
 import { aiSetting, configuredMcpServers, configuredSettings, candidatePaths } from './ai/settings.ts';
 import { messageOf } from '../../../graph/errors.ts';
 import { ASIDE_NAME } from '../../../graph/nodes/code/CodeNodeDefinition.ts';
+import { writeWhole } from '../project/writeWhole.ts';
 
 /** Any character beyond ASCII, but the one that stands for what could not be read. */
 const BEYOND_ASCII = /[\u0080-\uFFFC\uFFFE\uFFFF]/;
@@ -33,20 +34,34 @@ function textOf(bytes: Buffer): string {
   return text.replace(/^\uFEFF/, '');
 }
 
+/**
+ * *work* on *path*; a path that is not there is said in words. Node's own "ENOENT: no such file or directory, stat 'D:\x'" is for
+ * whoever wrote the code, and a person who typed a wrong folder into a GUI is not that.
+ */
+async function atPath<T>(path: string, work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw new Error(`No such file or folder: ${path}`);
+    throw error;
+  }
+}
+
 export const nodeFiles: FileService = {
   resolve: (path: string) => resolve(path),
   inProject,
-  size: async (path: string) => (await stat(reachable(path))).size,
-  async read(path: string, mode: 'text' | 'binary' = 'text') {
+  size: (path: string) => atPath(path, async () => (await stat(reachable(path))).size),
+  read: (path: string, mode: 'text' | 'binary' = 'text') => atPath(path, async () => {
     const bytes = await readFile(reachable(path));
     return mode === 'binary' ? bytes.toString('base64') : textOf(bytes);
-  },
+  }),
   async write(path: string, content: string, mode: 'text' | 'binary' = 'text') {
     // An end point told to write into "results/" means a folder it may have
     // to make: one file per value into a folder that is not there yet failed
     // on the first value.
     await mkdir(dirname(reachable(path)), { recursive: true });
-    await writeFile(path, mode === 'binary' ? Buffer.from(content, 'base64') : content);
+    // Whole or not at all: a run stopped mid-write leaves the file there before, and a synced folder holding it a moment is waited out.
+    await writeWhole(path, mode === 'binary' ? Buffer.from(content, 'base64') : content);
   },
   async remove(path: string) {
     await rm(reachable(path), { force: true });
@@ -64,7 +79,7 @@ export const nodeFiles: FileService = {
         }
       }
     };
-    if ((await stat(reachable(path))).isDirectory()) await walk(path);
+    if ((await atPath(path, () => stat(reachable(path)))).isDirectory()) await walk(path);
     // Sorted, because a directory listing is an input: two runs over the same
     // folder must hand the graph the same order or nothing downstream is
     // reproducible. With `/`, which Windows reads as well: a path that came
@@ -213,7 +228,8 @@ export const nodeCode: CodeService = {
     } catch (error) {
       throw inBodyLines(error, lead);
     } finally {
-      await rm(dir, { recursive: true, force: true });
+      // On Windows the folder may be held a moment longer than the process: that is no failure of the body, whose answer is told.
+      await rm(dir, { recursive: true, force: true }).catch(() => undefined);
     }
   },
 };

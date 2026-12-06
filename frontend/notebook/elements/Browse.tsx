@@ -3,7 +3,7 @@
 // A browser never says where a file it chose is, so this walks the server's own folders (`browse`). It is a dialog of its
 // own: a path to type or to climb to, what is in it, and a button.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { BrowsePage } from '../../../backend/deployment/host/api.ts';
 import { call, wordsOf } from '../document/api';
 
@@ -31,22 +31,26 @@ export default function Browse({ mode, title, start, extensions, suggested, onPi
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // Only the last folder asked for is shown: a slow answer for an earlier one must not replace it.
+  const asked = useRef(0);
   const go = async (path: string): Promise<void> => {
+    const mine = (asked.current += 1);
     setError('');
     try {
       const next = await call('browse', { path, ...(mode === 'file' && extensions ? { extensions } : {}) });
+      if (mine !== asked.current) return;
       setPage(next);
       setTyped(next.path);
       setChosen('');
     } catch (failed) {
-      setError(wordsOf(failed, 'That folder could not be read.'));
+      if (mine === asked.current) setError(wordsOf(failed, 'That folder could not be read.'));
     }
   };
   useEffect(() => { void go(start ?? ''); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const here = page?.path ?? '';
   // Typed or climbed into a project itself: it is what Open opens, without being picked out of its parent.
-  const hereIsProject = page?.entries.some((entry) => !entry.is_dir && (entry.name === 'graph-windows.json' || entry.name === 'graph-flow.json')) === true;
+  const hereIsProject = page?.entries.some((entry) => !entry.is_dir && (entry.name === 'graph-flow.json')) === true;
   // Saving is into the folder that is shown: with none shown (still being read, or it could not be), there is nowhere to save to, and not the root.
   const target = mode === 'save' ? (page ? `${here}${here.endsWith(separatorOf(here)) ? '' : separatorOf(here)}${name.trim()}` : '') : mode === 'folder' ? (chosen || here) : mode === 'open' ? (chosen || (hereIsProject ? here : '')) : chosen;
   const pick = async (path: string): Promise<void> => {
@@ -62,14 +66,18 @@ export default function Browse({ mode, title, start, extensions, suggested, onPi
   };
 
   return (
-    <div className="nb-scrim" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className="nb-dialog" role="dialog" aria-label={title}>
+    <div
+      className="nb-scrim" role="presentation"
+      onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
+      onKeyDown={(event) => { if (event.key === 'Escape') onClose(); }}
+    >
+      <div className="nb-dialog" role="dialog" aria-modal="true" aria-label={title}>
         <header>{title}<span className="nb-sp" /><button className="nb-btn quiet small" aria-label="Close" onClick={onClose}>✕</button></header>
         <div className="body">
           <form style={{ display: 'flex', gap: 8 }} onSubmit={(event) => { event.preventDefault(); void go(typed); }}>
             <button type="button" className="nb-btn small" disabled={!page?.parent} onClick={() => page?.parent && void go(page.parent)}>↑ Up</button>
             <input
-              aria-label="Folder" value={typed} onChange={(event) => setTyped(event.target.value)}
+              aria-label="Folder" value={typed} onChange={(event) => setTyped(event.target.value)} autoFocus
               style={{ flex: 1, minWidth: 0, border: '1px solid var(--line2)', borderRadius: 8, padding: '4px 10px', fontFamily: 'var(--mono)', fontSize: 13 }}
             />
             <button type="submit" className="nb-btn small">Go</button>

@@ -30,7 +30,7 @@ The palette on the left of the Graph tab lists them. Click one, or drag it onto 
 |---|---|
 | **Start point** | Where a run begins. Started by the GUI (a block fires it), by a call (a script, the command line, MCP, the graph above) or by itself (when the tool starts, or every `5m`, `2h`, ...). Hands on one package: `{event, values}`. Started by itself, it can also read for the graph, as a file or folder block on a GUI does: one file (its path and content) or the paths of the files in a folder, filtered by file types, optionally with subfolders. |
 | **AI** | Asks a model. Its instructions are `prompt.md`; it answers in text, or in JSON when `output.js` names several outputs. |
-| **Code** | Runs `code.js`: a JavaScript `run(inputs)` that returns an object keyed by output. It may ask a model with `await node.llm({ prompt })`, and `node.windows` tells it how large the GUI blocks are that show its result (`[{ port, block, kind, label, w, h, width, height }]`, cells and pixels), for code that draws. It may load files that stand beside it in the node's folder (helpers, a table of rates). It runs sandboxed: it reads the working directory except `ai-settings.json`, writes only the temp folder, starts no program and stops after 10 minutes (`TW_BODY_TIMEOUT_MS`). A file elsewhere reaches it as an input that reads a file path (section 4). |
+| **Code** | Runs `code.js`: a JavaScript `run(inputs)` that returns an object keyed by output. It may ask a model with `await node.llm({ prompt })`, and `node.windows` tells it how large the GUI blocks are that show its result (`[{ port, block, kind, label, w, h, width, height }]`, cells and pixels), for code that draws. It may load files that stand beside it in the node's folder (helpers, a table of rates). It runs sandboxed: it reads the working directory except `ai-settings.json`, writes only its own folder, starts no program and stops after 10 minutes (`TW_BODY_TIMEOUT_MS`). A file elsewhere reaches it as an input that reads a file path (section 4). |
 | **Data** | A struct kept between rounds: its fields are in `data.json`, and each field is an input and an output of the node. It fills, then forwards: what arrives on a field replaces it, and the struct as it is then goes on to what reads it. A loop goes through a data node: a wire from it to a card in an earlier column reads what it held when the round began. A GUI block can show a field, with no run. |
 | **End point** | Where a run ends: what arrives is the tool's result, under its name. It can also write the value to a file, or each item to a file in a folder. |
 | **Subgraph** | Holds a graph of its own. Its ports are that graph's start and end points. **Open this graph ▸** goes inside. |
@@ -101,7 +101,7 @@ in parallel or in any order, and a chip says so. A faint **+** marks the centre 
   Wires drawn round cards are straightened by it.
 
 An empty Graph tab says where to start. A node's card has a 🗑 to delete it, as the Delete
-key does: nothing is asked, and Ctrl+Z brings it back. A **⚠ N problems** chip in the bar
+key does: nothing is asked, and Ctrl+Z brings it back (Ctrl+Y or Ctrl+Shift+Z redoes). A **⚠ N problems** chip in the bar
 under the canvas lists what `check` finds, for example a loop that no data node closes or
 a block connected to nothing.
 
@@ -117,7 +117,8 @@ The box on top, **What it does**, is the node in your words:
 > Read the population CSV (a country column and a population column) and show a bar chart
 > of the population per country.
 
-Below it, **Auto generate** writes everything in order, each file from the ones before it. It
+Below it, **Auto generate** writes everything in order, each file from the ones before it (once a
+file it would write holds something, the button reads **Rewrite all** and replaces them). It
 stops after **Pull input** where a wired input has no example to pull -- the message says why --
 rather than write against nothing. Under that are the node's files, a card each -- its name in
 bold, the ports it holds as chips, and a button for each way of working on it. The one open is lit.
@@ -207,12 +208,14 @@ session answers by name. The **Example** file is what a node before it is shaped
 
 - **Types.** A port is `text`, `number`, `boolean`, `json`, `list`, `file_path`, `image`,
   `binary` or `any`. An input marked *Read the file at this path* (`file_path`) is handed
-  the file's content: text as text, a Word document as Markdown, a picture or a PDF as
-  itself, which an AI node sends to its model.
+  the file's content: text as text, a picture or a PDF as itself, which an AI node sends to
+  its model. A Word document is handed on as its path: the document reader reads it
+  ([mcp/](../mcp/README.md)).
 - **What an input takes.** A start point hands on one package, for example
   `{"event": {"name": "draw", "by": "file"}, "values": {"file": {"path": "...", "content": "..."}}}`.
-  An input takes one part of it by a dotted path (`file.content`, `chat.message`), or the
-  whole package.
+  From a GUI, `values` has one key for each block that sends to the start point, named by the
+  block's id (`file` here); from a call, the names the caller gave. An input's **takes** picks
+  one part of it by a dotted path (`file.content`, `chat.message`), or the whole package.
 - **Once per item.** A new node runs once on what arrives. Tick **Run once per item**
   (in the node's settings; it shows when a list arrives) and each item of a list is its own
   call; *Items at once* sets how many run together (four by default).
@@ -250,12 +253,13 @@ second run does not ask the model again. A start point that reads a folder lists
 
 **The command line as a start point.** A start point started by *a call, or the command line* can say
 what it takes: **Add parameter** gives a name, a kind (`text`, `number` or `flag`), a default or
-*required*, and a sentence. The tool is then run with them -- and the same words are in `--help`:
+*required*, and a sentence. The tool is then run with them -- and the same words are in `--help`. For
+a tool of your own, `my_tool`, with a text `text`, a number `words` and a flag `loud`:
 
 ```bash
-node backend/cli/main.ts shout --text "one two three" --words 2 --loud
-echo "a longer text" | node backend/cli/main.ts shout --text -     # a text of - is read from standard input
-node backend/cli/main.ts shout --help                              # what it takes, and the defaults
+node backend/cli/main.ts my_tool --text "one two three" --words 2 --loud
+echo "a longer text" | node backend/cli/main.ts my_tool --text -     # a text of - is read from standard input
+node backend/cli/main.ts my_tool --help                              # what it takes, and the defaults
 ```
 
 They arrive as the start point's values under their names, so an input wired from it takes one by name
@@ -272,7 +276,7 @@ file in a folder.
 
 The GUI is built like a document. Type headings and text in place. Press `/` to insert a
 block, or drag one from the left column onto the GUI. Drag a block by its grip, beside it while
-the pointer is on it, to move it, and its corner to size it: the page is a grid of 16 columns, and a
+the pointer is on it, to move it (Ctrl+Up and Ctrl+Down move the chosen block up or down in the GUI's order), and its corner to size it: the page is a grid of 16 columns, and a
 block snaps to its cells, so two blocks stand side by side by being as wide as half of it each. A
 selected block has a 🗑 beside it that deletes it (so does the Delete key). **Heading 1** and **Heading 2**
 are the two sizes of heading, **Text** a paragraph and **Caption** small quiet text; the **H1 · H2 · Text · Caption**
@@ -309,8 +313,8 @@ model is sent is that summary and the last four turns. The summary can be read u
 of it. Nothing compacts by itself.
 
 Where the window comes from is told in the counter's tooltip: Anthropic and Google say it of the model; for any other provider it is a
-guess of 128 000 tokens, and the counter says "window assumed" until `context_tokens` in `ai-settings.json` (or `TW_CONTEXT_TOKENS`) says
-the real one.
+guess -- 8 000 tokens for a local server (`ollama`, `lmstudio`), 128 000 for another hosted one -- and the counter says "window assumed"
+until `context_tokens` in `ai-settings.json` (or `TW_CONTEXT_TOKENS`) says the real one.
 
 A block runs no code. A node shapes the data first. A chart draws a **figure**:
 
@@ -368,7 +372,8 @@ heading, text, settings and ports), `graph-schedule.json` (the order they run in
 and a folder `nodes/<id>/` for each node that keeps code or text of its own. A name ending
 in `.json` writes one file with everything inline. **Save as…** onto a tool or graph file
 that is already there asks first (**Replace**). Anything that would drop unsaved changes (New, Open, Reload, a drop) asks
-first too: **Save**, **Discard** or **Cancel**.
+first too: **Save**, **Discard** or **Cancel**. **File → Copy / paste as JSON…** shows the graph as
+one JSON text, to copy, or to paste another over and **Load graph** (it asks first, as above).
 
 The editor watches the folder. Change a file in your own editor or with git, and the change
 comes in; Undo does not bring the old text back. Where you have changed the same thing here and
@@ -420,13 +425,9 @@ gui of its own in `frontend/index.html`, which meets the tool at its connection 
 
 ## 11. The MCP server
 
-Tell & Wire meets MCP (the Model Context Protocol) in two ways, and only the first is this
-chapter. It **serves** an MCP server for graphs, so an AI assistant can build and test them -- it is
-not a server for general abilities. And an **AI node uses** the tools of other MCP servers: the web
-reader and the Word and PDF reader that come with it, or any you add (*Tools the model may use*, in
-the node's settings).
-
-An assistant such as Claude Code can design, check, save and run graphs in one folder:
+Tell & Wire **serves** an MCP server for graphs; the tools an AI node *uses* are in section 4
+(both are told in the README, [Tell & Wire and MCP](../README.md#tell--wire-and-mcp)). An
+assistant such as Claude Code can design, check, save and run graphs in one folder:
 
 ```bash
 claude mcp add tell-and-wire -- node <repo>/backend/cli/main.ts --mcp --mcp-root <tools folder>
@@ -464,6 +465,11 @@ open in the notebook. Details in [notebook.md](notebook.md).
   where to get it and what it needs: the address of its server, or its key. A wrong key, a model name nobody knows and a free tier's
   limit come back with what to do. A small local model may be too small to write a whole graph:
   it says so, and a larger one in Settings (Gemini has a free tier) writes it.
+- **A code node says "Access to this API has been restricted".** It reads the working directory
+  only (not the settings), writes its own folder only and starts no program. Tick **Read the file
+  at this path** on an input to hand it a file from elsewhere, and write a result through an end
+  point's **Also write it to**. A code node that calls `node.llm` more than 25 times in one run
+  stops with an error that names `TW_MAX_LLM_CALLS`, which raises the limit.
 - **Using the GUI starts nothing.** No block fires the start point: switch **Starts a run**
   on for the block that should. `check` names this too.
 - **The GUI stays empty.** The block shows an end point nothing is wired into, or a wire

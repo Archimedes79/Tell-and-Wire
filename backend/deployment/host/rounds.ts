@@ -22,6 +22,8 @@ import { messageOf } from '../../../graph/errors.ts';
 
 /** How long a finished round can still be looked at. A long session must not accumulate them. */
 const KEEP_MS = 300_000;
+/** And how many: a tool whose clock ticks every second would else hold three hundred results, large ones perhaps. */
+const KEEP_COUNT = 100;
 
 /** What the work of a round is handed: where it says how far it is, and the signal Stop pulls. */
 export interface RoundWork {
@@ -227,6 +229,9 @@ export class Rounds {
     for (const [id, round] of this.kept) {
       if (round.finishedAt !== null && round.finishedAt < cutoff) this.kept.delete(id);
     }
+    // And no more than KEEP_COUNT, the oldest first (the map is in the order the rounds began).
+    const finished = [...this.kept].filter(([, round]) => round.finishedAt !== null);
+    for (const [id] of finished.slice(0, Math.max(0, finished.length - KEEP_COUNT))) this.kept.delete(id);
   }
 }
 

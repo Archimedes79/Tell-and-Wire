@@ -2,7 +2,7 @@ import { NodeDesign, type WhatRuns } from '../NodeDesign.ts';
 import type { GraphNode } from '../../../graph.ts';
 import type { Problem } from '../../../wiring.ts';
 import type { Generation } from '../../generation.ts';
-import { CODE_FIELDS, asideFiles, type CodeNodeDefinition } from '../../../nodes/code/CodeNodeDefinition.ts';
+import { ASIDE_PREFIX, CODE_FIELDS, asideFiles, isAsideName, type CodeNodeDefinition } from '../../../nodes/code/CodeNodeDefinition.ts';
 import { JAVASCRIPT } from './javascript.ts';
 
 export class CodeNodeDesign extends NodeDesign<CodeNodeDefinition> {
@@ -22,10 +22,18 @@ export class CodeNodeDesign extends NodeDesign<CodeNodeDefinition> {
   }
 
   override problems(node: GraphNode, _kinds: unknown, where: string): Problem[] {
+    // A file beside code.js has a plain name; a key naming another is not written anywhere, and is said so, where a graph file is what is read.
+    const refused: Problem[] = Object.keys(node.config)
+      .filter((key) => key.startsWith(ASIDE_PREFIX) && !isAsideName(key.slice(ASIDE_PREFIX.length)))
+      .map((key) => ({
+        where,
+        problem: `config["${key}"] is no file beside code.js, and is left out.`,
+        fix: 'Name it by letters, digits, _ . - and an ending of .js, .mjs, .cjs, .json, .csv or .txt, other than code.js, input.js and output.js.',
+      }));
     const code = String(node.config.code ?? '');
     if (!code.trim()) {
       // Said as a person meets it -- the file -- and the field only where a graph file is what is read.
-      return [{
+      return [...refused, {
         where,
         problem: 'Its code.js holds no code yet: it fails the moment it runs.',
         fix: 'Press ✨ Generate all in the toolbar, or Auto generate in the node -- or write function run(inputs) { … } in code.js (config.code in a graph file), returning an object keyed by its outputs.',
@@ -36,11 +44,11 @@ export class CodeNodeDesign extends NodeDesign<CodeNodeDefinition> {
     const held = asideFiles(node.config);
     const missing = [...new Set([...code.matchAll(/(?:require\(\s*|\bfrom\s+|\bimport\s*\(?\s*)['"]\.\/([\w.-]+)['"]/g)].map((found) => found[1]))]
       .filter((name) => !['input.js', 'output.js', 'code.js'].includes(name) && !(name in held) && !(`${name}.js` in held) && !(`${name}.json` in held));
-    return missing.map((name) => ({
+    return [...refused, ...missing.map((name) => ({
       where,
       problem: `Its code loads ./${name}, and no such file stands beside code.js.`,
       fix: `Add ${name} to the node's folder (config["file:${name}"] in a graph file), or load something else.`,
-    }));
+    }))];
   }
 
   /**

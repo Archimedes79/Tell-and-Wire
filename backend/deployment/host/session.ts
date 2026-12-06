@@ -31,7 +31,7 @@
 // file, so that more than one needs no change to what is said about each.
 
 import { randomUUID } from 'node:crypto';
-import { readFile, rm } from 'node:fs/promises';
+import { readFile, rename, rm } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { mergeResults, type ExecutionResult, type Graph } from '../../../graph/graph.ts';
 import { triggeredNodes, type Trigger } from '../../../graph/triggers.ts';
@@ -224,10 +224,13 @@ export class Session {
         unreadable = (error as NodeJS.ErrnoException).code !== 'ENOENT';
       }
     }
+    // What cannot be read is not written over by the first round that keeps something: it is put aside, where a person can mend it.
+    const aside = unreadable ? `${file}.unreadable` : null;
+    if (aside) await rename(file!, aside).catch(() => undefined);
     const session = new Session(typeof kept?.session === 'string' ? kept.session : randomUUID(), graph, options);
     if (kept) session.recall(kept);
     await session.core.open(session.held);
-    if (unreadable) session.notes = [`${basename(file!)} could not be read: this session starts with nothing kept.`];
+    if (aside) session.notes = [`${basename(file!)} could not be read: this session starts with nothing kept, and the file stays as ${basename(aside)}.`];
     return session;
   }
 
@@ -830,7 +833,7 @@ function fitting(
   const kept = new Map<string, Kept>();
   for (const [key, value] of held) {
     if (!(key in designed)) notes.push(`${what(key)} was dropped: ${gone(key)}.`);
-    else if (!same(designed[key], value.default)) notes.push(`${what(key)} was dropped: its design changed.`);
+    else if (!same(designed[key], value?.default)) notes.push(`${what(key)} was dropped: its design changed.`);
     else kept.set(key, value);
   }
   return kept;

@@ -28,7 +28,7 @@ import RoutedEdge from './RoutedEdge';
 import ScheduleLayer from './ScheduleLayer';
 import ThinOut from './ThinOut';
 import { useGlide } from './useGlide';
-import { NEW, edgesOf, nodesOf } from '../../document/store/scheduleActions';
+import { NEW, edgesOf, nodesOf, slidOpen } from '../../document/store/scheduleActions';
 import { sizesOf } from '../../document/model/graphDoc';
 import { CARD, gridOf, topLeft } from '../../document/model/scheduleLayout';
 import { cellName, columnsOf, parseCell } from '../../../../graph/schedule.ts';
@@ -80,7 +80,7 @@ export default function GraphCanvas({ active }: { active: boolean }) {
   // Where the wires are drawn through: the centres of the cells a route names -- and, for the wire
   // being pulled, the cell it would go through. Followed through the columns that slide over.
   const table = useGraphStore((s) => s.table);
-  const opens = useGraphStore((s) => s.aim?.opens ?? null);
+  const opens = useGraphStore((s) => slidOpen(s.aim));
   const pulling = useGraphStore((s) => s.pulling);
   const sized = useGraphStore((s) => s.rfNodes.map((n) => `${n.id}:${n.data.graphNode.width ?? ''}x${n.data.graphNode.height ?? ''}`).join('|'));
   const edges = useMemo(() => {
@@ -284,7 +284,7 @@ export default function GraphCanvas({ active }: { active: boolean }) {
   const onDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.dataTransfer.dropEffect = 'copy';
-    // A node from the palette is held like a card: the cell it would land on lights up.
+    // A node from the palette is held like a card: the cell or the space it would land in lights up -- and no card moves.
     if (rfInstance && event.dataTransfer.types.includes('application/nodetype')) {
       useGraphStore.getState().aimCard(NEW, rfInstance.screenToFlowPosition({ x: event.clientX, y: event.clientY }));
     }

@@ -18,6 +18,10 @@ describe('parseRobots', () => {
     expect(rules.allows('/x/y.pdfx')).toBe(true);
     expect(rules.allows('/a-long-b/c')).toBe(false);
     expect(rules.allows('/ab')).toBe(true);
+    // A site writes its own robots.txt: many stars cost the length of the pattern and the path, not their product.
+    const stars = parseRobots(`User-agent: *\nDisallow: /${'*a'.repeat(40)}*b$\n`);
+    expect(stars.allows(`/${'a'.repeat(5000)}`)).toBe(true);
+    expect(stars.allows(`/${'a'.repeat(50)}b`)).toBe(false);
   });
 
   it('takes the group that names this tool over the one for everyone', () => {
