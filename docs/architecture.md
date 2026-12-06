@@ -458,7 +458,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `frontend/editor/graph/canvas/GraphCanvas.tsx` | The canvas: the schedule's cells, the cards and wires, drag, drop and what a wire let go on empty canvas offers. |
 | `frontend/editor/graph/canvas/GraphNodeView.tsx` | A node's card on the canvas: a header and one row per port. |
 | `frontend/editor/graph/canvas/ResultPreview.tsx` | What a node made last, small, on its card: a line, a count, a sketch or a picture. |
-| `frontend/editor/graph/canvas/RoutedEdge.tsx` | A wire drawn through the cells the schedule routes it through. |
+| `frontend/editor/graph/canvas/RoutedEdge.tsx` | A wire drawn through the cells the schedule routes it through, faded out where it passes behind a card. |
 | `frontend/editor/graph/canvas/ScheduleLayer.tsx` | The table behind the cards: columns, rows and the plus of each cell. |
 | `frontend/editor/graph/canvas/ThinOut.tsx` | The button that moves every card to the earliest column its wires allow. |
 | `frontend/editor/graph/canvas/inView.ts` | A box on screen, in pixels: where it starts and how big it is |

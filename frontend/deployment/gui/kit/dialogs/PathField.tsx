@@ -33,7 +33,13 @@ interface PathFieldProps {
   /** A path was picked in the browser -- besides `onChange`, for a GUI where picking is the event. */
   onPicked?: (path: string) => void;
   onKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void;
-  /** What stands after 📂 Browse… on the same line: the GUI's ✕. */
+  /**
+   * Given, a ✕ stands in the box's right end, saying `clearLabel` and calling this. Inside the box and not after
+   * 📂 Browse…: a button that comes and goes after it moves it, as the first letter typed made the ✕ appear.
+   */
+  onClear?: () => void;
+  clearLabel?: string;
+  /** What stands after 📂 Browse… on the same line: the GUI's ▶ Start -- always there, for the same reason. */
   children?: React.ReactNode;
 }
 
@@ -56,7 +62,7 @@ export function nameToSave(path: string): string | undefined {
  */
 export default function PathField({
   value, onChange, mode, extensions, placeholder, ariaLabel, id,
-  onSurface, compact, mono, autoFocus, readOnly, disabled, onPicked, onKeyDown, children,
+  onSurface, compact, mono, autoFocus, readOnly, disabled, onPicked, onKeyDown, onClear, clearLabel, children,
 }: PathFieldProps) {
   const [browsing, setBrowsing] = useState(false);
   // A file dropped on the box: taken as its path (`droppedPath`), said when it cannot be. Only where a file is chosen.
@@ -87,22 +93,36 @@ export default function PathField({
         onDragLeave={takesDrops ? () => { setOver(false); } : undefined}
         onDrop={takesDrops ? drop : undefined}
       >
-        <input
-          id={id}
-          ref={box}
-          title={value || undefined}
-          onBlur={showEnd}
-          className={`flex-1 min-w-0 rounded-lg ${size} text-sm${mono ? ' font-mono' : ''}`}
-          style={onSurface ? FIELD_ON_SURFACE : FIELD}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder={placeholder}
-          aria-label={ariaLabel}
-          autoFocus={autoFocus}
-          readOnly={readOnly}
-          disabled={disabled}
-        />
+        <div className="relative flex-1 min-w-0">
+          <input
+            id={id}
+            ref={box}
+            title={value || undefined}
+            onBlur={showEnd}
+            className={`w-full rounded-lg ${size} text-sm${mono ? ' font-mono' : ''}`}
+            style={{ ...(onSurface ? FIELD_ON_SURFACE : FIELD), paddingRight: onClear ? 28 : undefined }}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder={placeholder}
+            aria-label={ariaLabel}
+            autoFocus={autoFocus}
+            readOnly={readOnly}
+            disabled={disabled}
+          />
+          {onClear && (
+            <button
+              type="button"
+              title="Clear selection"
+              aria-label={clearLabel ?? 'Clear'}
+              className="hover-raise absolute flex items-center justify-center rounded-md text-xs"
+              style={{ right: 4, top: '50%', transform: 'translateY(-50%)', width: 22, height: 22, color: MUTED }}
+              onClick={onClear}
+            >
+              ✕
+            </button>
+          )}
+        </div>
         <Button
           size={onSurface || compact ? 'sm' : 'md'}
           className="shrink-0"

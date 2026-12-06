@@ -9,8 +9,7 @@ import { cellsFromDrag, resolveWidgetLayout, GUI_GRID_COLUMNS, GUI_MAX_CELL } fr
 import QuickInsert from './QuickInsert';
 import type { PaletteEntry } from './DesignerPalette';
 import { blockCan, widgetValueIsDesign } from '../document/model/gui';
-import Button from '../../deployment/gui/kit/ui/Button';
-import { ACCENT, DIMMER, LINE, MUTED, WARNING_TEXT } from '../../deployment/gui/kit/ui/theme';
+import { ACCENT, DANGER_TEXT, DIMMER, LINE, MUTED, SURFACE, WARNING_TEXT } from '../../deployment/gui/kit/ui/theme';
 
 /**
  * The GUI, plus the few affordances needed to build one.
@@ -24,7 +23,7 @@ import { ACCENT, DIMMER, LINE, MUTED, WARNING_TEXT } from '../../deployment/gui/
  *    and typing, not by selecting it and finding a box in a side panel;
  *  - **`/` inserts.** Type what you want, Enter, carry on;
  *  - **a block is moved by its grip and sized by its corner**, to any cell of the
- *    grid; the bin beside the selected block removes it. There is no second
+ *    grid; the bin on the selected block's corner removes it. There is no second
  *    way to set a width: with a grid, dragging is the simple one.
  *
  * None of it is reachable from the deployed tool's entry point, which is the
@@ -166,7 +165,7 @@ export default function DesignerSurface({
                 }}
                 // Selected, a block waiting for what it shows has its whole height: it is the one being sized.
                 keepRoom={selected}
-                // The bin and the grip stand beside the block, outside its box.
+                // The grip stands beside the block and the bin on its corner, outside its box.
                 style={{
                   // Not selected: the GUI's focus ring shows where the keyboard is.
                   outline: selected ? `2px solid ${ACCENT}` : undefined,
@@ -235,7 +234,7 @@ export default function DesignerSurface({
                 {fires && (
                   <span
                     className="absolute select-none pointer-events-none"
-                    style={{ right: 3, top: 2, fontSize: 10, color: WARNING_TEXT }}
+                    style={{ right: 14, top: 2, fontSize: 10, color: WARNING_TEXT }}
                     title={`Using this block fires "${widget.fires}"`}
                     aria-hidden="true"
                   >
@@ -295,19 +294,23 @@ function InsertionLine() {
 /**
  * What you do to a block, on the block: the bin. Everything else has a way of its own -- the grip
  * moves it (Ctrl+↑↓ too), the corner sizes it to any cell, `/` adds a neighbour -- so there is no
- * second way to set a width. It stands beside the block, on the right, where the grip stands on the
- * left: above it, over the first block, it was cut off by the page's edge.
+ * second way to set a width. A round badge on the block's top right corner, half of it out: the
+ * half out lies in the gap between blocks and covers none of the next block (a bin of its own
+ * beside the block did, over the first letters of the label to its right), and above the block
+ * there is room for ten pixels, where a button of its own height was cut off by the page's edge.
  */
 function DeleteButton({ onRemove }: { onRemove: () => void }) {
   return (
-    <div
-      className="absolute select-none"
-      style={{ right: -34, top: 0, zIndex: 20 }}
+    <button
+      type="button"
+      title="Delete block (Del)"
+      aria-label="Delete block"
+      className="btn btn-danger absolute select-none flex items-center justify-center rounded-full"
+      style={{ right: -10, top: -10, width: 20, height: 20, zIndex: 20, background: SURFACE, border: `1px solid ${LINE}`, color: DANGER_TEXT }}
       onMouseDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
+      onClick={onRemove}
     >
-      <Button variant="danger" size="sm" title="Delete block (Del)" aria-label="Delete block" onClick={onRemove}>
-        <Trash2 size={14} aria-hidden="true" />
-      </Button>
-    </div>
+      <Trash2 size={11} aria-hidden="true" />
+    </button>
   );
 }

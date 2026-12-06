@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { BaseEdge, EdgeLabelRenderer, getBezierPath, useReactFlow, useStore, type EdgeProps } from 'reactflow';
 import { useGraphStore } from '../../document/store/graphStore';
 import { ACCENT, SURFACE } from '../../../deployment/gui/kit/ui/theme';
@@ -39,6 +39,53 @@ function loopUnder(sx: number, sy: number, tx: number, ty: number, lane: number)
   return `M${sx},${sy} H${x1 - r} Q${x1},${sy} ${x1},${sy + r} V${lane - r} Q${x1},${lane} ${x1 - r},${lane} H${x2 + r} Q${x2},${lane} ${x2},${lane - r} V${ty + r} Q${x2},${ty} ${x2 + r},${ty} H${tx}`;
 }
 
+/** A box on the canvas, and the cards the wire may pass behind are those that touch it. */
+interface Area { left: number; top: number; right: number; bottom: number }
+
+/** How far round a card a wire under it is gone, and how softly it goes. */
+const GONE = 20;
+const SOFT = 9;
+
+/**
+ * The cards a wire may pass behind, as `x,y,width,height` boxes in a string (a card moving elsewhere is no change):
+ * those that touch *area*, the space the wire takes, and are not at its ends -- a wire ends at its own cards' dots.
+ */
+function cardsInTheWay(cards: Map<string, { positionAbsolute?: { x: number; y: number }; position: { x: number; y: number }; width?: number | null; height?: number | null }>, ends: string[], area: Area): string {
+  const found: string[] = [];
+  cards.forEach((card, cardId) => {
+    if (ends.includes(cardId) || !card.width || !card.height) return;
+    const { x, y } = card.positionAbsolute ?? card.position;
+    if (x < area.right && x + card.width > area.left && y < area.bottom && y + card.height > area.top) found.push(`${x},${y},${card.width},${card.height}`);
+  });
+  return found.join(';');
+}
+
+/**
+ * What lets a wire fade out as it goes behind the cards in *boxes*: a mask, white all over the wire's space and
+ * black, and blurred, round each card. A wire under a card went in at one side and came out at the other, and
+ * the card's dots stood right there: a card dropped on a wire looked wired between, and was not. Faded, the
+ * wire does not reach the dots -- only a wire that is wired to a card touches one.
+ */
+function Fade({ id, boxes, area }: { id: string; boxes: string; area: Area }) {
+  const region = { x: area.left, y: area.top, width: area.right - area.left, height: area.bottom - area.top };
+  return (
+    <defs>
+      <filter id={`${id}-soft`} filterUnits="userSpaceOnUse" {...region}>
+        <feGaussianBlur stdDeviation={SOFT} />
+      </filter>
+      <mask id={`${id}-fade`} maskUnits="userSpaceOnUse" {...region}>
+        <rect {...region} fill="white" />
+        <g filter={`url(#${id}-soft)`}>
+          {boxes.split(';').map((one) => {
+            const [x, y, width, height] = one.split(',').map(Number);
+            return <rect key={one} x={x - GONE} y={y - GONE} width={width + 2 * GONE} height={height + 2 * GONE} rx={14} fill="black" />;
+          })}
+        </g>
+      </mask>
+    </defs>
+  );
+}
+
 /**
  * A wire: the soft curve the canvas has always drawn, or -- when it was routed -- the curve through the cells
  * it is drawn through. The wire itself, or its handle on its middle or on the cell it goes through, is pulled to
@@ -59,6 +106,12 @@ export default function RoutedEdge(props: EdgeProps<Route>) {
   const [straight, straightX, straightY] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition });
   const back = !routed && sourceX > targetX - 12;
   const path = routed ? pathThrough(sourceX, sourceY, targetX, targetY, points) : back ? loopUnder(sourceX, sourceY, targetX, targetY, lane) : straight;
+  // The space the wire takes -- the control points of its curves are inside it, and room for the fade -- and the cards in it.
+  const xs = [sourceX, targetX, ...points.map((p) => p.x)];
+  const ys = [sourceY, targetY, ...points.map((p) => p.y), ...(back ? [lane] : [])];
+  const area = { left: Math.min(...xs) - 30, top: Math.min(...ys) - 30, right: Math.max(...xs) + 30, bottom: Math.max(...ys) + 30 };
+  const behind = useStore((s) => cardsInTheWay(s.nodeInternals, [source, target], area));
+  const fade = `wire-${useId().replace(/:/g, '')}`;
   const handle = routed ? points[Math.floor((points.length - 1) / 2)] : back ? { x: (sourceX + targetX) / 2, y: lane } : { x: straightX, y: straightY };
   const shown = (data?.routable || routed) && (hover || pulling || !!selected || !!data?.lit || routed);
   const over = (on: boolean): void => {
@@ -71,7 +124,8 @@ export default function RoutedEdge(props: EdgeProps<Route>) {
   const grabbable = !!data?.routable || routed;
   return (
     <>
-      <g onMouseEnter={() => over(true)} onMouseLeave={() => over(false)} onPointerDown={grabbable ? grab : undefined} style={grabbable ? { cursor: 'grab' } : undefined}>
+      {behind && <Fade id={fade} boxes={behind} area={area} />}
+      <g mask={behind ? `url(#${fade}-fade)` : undefined} onMouseEnter={() => over(true)} onMouseLeave={() => over(false)} onPointerDown={grabbable ? grab : undefined} style={grabbable ? { cursor: 'grab' } : undefined}>
         <BaseEdge id={id} path={path} style={style} markerEnd={markerEnd} interactionWidth={22} />
       </g>
       <EdgeLabelRenderer>

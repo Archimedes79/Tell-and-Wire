@@ -18,8 +18,10 @@ export default function InputPickerWidgetView({ widget, value, onChange, onTrigg
   // Filled in already, it starts the graph only when chosen -- which a person
   // looking at a path that is there does not think of doing again: a button
   // beside it does. A line saying "Press Enter" under a tool that shows
-  // "Waiting for data" was read as a tool that does not load.
-  const starts = hasValue && !listed && fires === true;
+  // "Waiting for data" was read as a tool that does not load. It stands there
+  // before a path is, not yet to be pressed: a button that came with the first
+  // letter typed moved 📂 Browse… along with it.
+  const starts = !listed && fires === true;
 
   return (
     <div className="flex flex-col gap-2 h-full">
@@ -40,28 +42,19 @@ export default function InputPickerWidgetView({ widget, value, onChange, onTrigg
         onKeyDown={(e) => { if (e.key === 'Enter') onTrigger(e.currentTarget.value); }}
         // Picking one is.
         onPicked={(picked) => onTrigger(picked)}
+        onClear={hasValue ? () => onChange('') : undefined}
+        clearLabel={`Clear ${widget.label || widget.id}`}
       >
         {starts && (
           <Button
             variant="primary"
             size="sm"
             className="shrink-0"
-            disabled={busy === true}
+            disabled={busy === true || !hasValue}
             onClick={() => onTrigger(asText(value))}
             title={`Start with this ${isDir ? 'folder' : 'file'} -- or press Enter in the path`}
           >
             ▶ Start
-          </Button>
-        )}
-        {hasValue && (
-          <Button
-            variant="quiet"
-            className="shrink-0"
-            onClick={() => onChange('')}
-            title="Clear selection"
-            aria-label={`Clear ${widget.label || widget.id}`}
-          >
-            ✕
           </Button>
         )}
       </PathField>
