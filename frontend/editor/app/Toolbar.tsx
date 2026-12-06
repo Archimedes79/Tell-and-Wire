@@ -224,22 +224,24 @@ export default function Toolbar({
 
   // The bar fits the window: below 1280 pixels its buttons are their icons
   // (`ToolbarButton`), and what it says -- a status, a sweep's progress -- is
-  // cut to the room there is, whole in its tooltip. What still does not fit
-  // scrolls inside the bar: overflowing into the page, it would slide the page
-  // sideways and take the palette and the tabs out of view.
+  // cut to the room there is, whole in its tooltip. Below 720 the app's name
+  // goes, and below 560 the tool's (it is in the tab's title, and the File
+  // menu's first line), which is what lets every button stay in sight down to about
+  // 500. What still does not fit scrolls inside the bar: overflowing into the
+  // page, it would slide the page sideways and take the palette and the tabs out of view.
   return (
     <>
       <header
-        className="flex items-center gap-2 xl:gap-3 px-3 xl:px-5 h-14 flex-shrink-0 min-w-0 overflow-x-auto overflow-y-hidden"
+        className="flex items-center gap-2 xl:gap-3 px-3 xl:px-5 max-[559px]:px-2 max-[559px]:gap-1 h-14 flex-shrink-0 min-w-0 overflow-x-auto overflow-y-hidden"
         style={{ background: SURFACE, borderBottom: `1px solid ${LINE}`, scrollbarWidth: 'thin' }}
       >
-        <span className="shrink-0 whitespace-nowrap text-base font-bold" style={{ color: ACCENT_TEXT }}>Tell & Wire</span>
+        <span className="shrink-0 whitespace-nowrap text-base font-bold max-[719px]:hidden" style={{ color: ACCENT_TEXT }}>Tell & Wire</span>
 
         {/* The tool's name; where it is saved is its tooltip and the File menu's first line.
             Inside a node's graph the trail names where you are, the top graph first. */}
         {!inside && (
           <input
-            className="bg-transparent border-none outline-none text-sm w-44 min-w-[5rem] flex-shrink"
+            className="bg-transparent border-none outline-none text-sm w-44 min-w-[3rem] flex-shrink max-[559px]:hidden"
             // Dashed underneath: it is a name to type over, not a label.
             style={{ color: MUTED, borderBottom: `1px dashed ${LINE}`, paddingBottom: 2 }}
             value={metadata.name}

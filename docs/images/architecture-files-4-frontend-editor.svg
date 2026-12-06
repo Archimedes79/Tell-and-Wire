@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1848" viewBox="0 0 1848 1872.5" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="1848" viewBox="0 0 1848 1887" role="img">
 <title>The editor's page: frontend/editor/</title>
 <desc>The canvas, a node opened in place, the GUI designer, the schedule table, the notebook link and the settings. 136 rows: each file with what it does.</desc>
 <style>svg{font-family:Segoe UI,Helvetica,Arial,sans-serif}.bg{fill:#ffffff}.h{font-size:19px;font-weight:600;fill:#1f1e1d}.n{font-size:12.5px;fill:#5f5e5a}.d{font-size:13px;font-weight:600;fill:#3C3489}.f{font-family:Consolas,Menlo,monospace;font-size:11.5px;font-weight:600;fill:#1f1e1d}.r{font-size:11px;fill:#5f5e5a}.box{fill:#EEEDFE;stroke:#534AB7;stroke-width:.6}.row{stroke:#534AB7;stroke-opacity:.25}@media (prefers-color-scheme:dark){.bg{fill:#1c1c1a}.h,.f{fill:#e8e6dc}.n,.r{fill:#b4b2a9}.d{fill:#CECBF6}.box{fill:#262624;stroke:#AFA9EC}.row{stroke:#AFA9EC}}</style>
-<rect class="bg" width="1848" height="1872.5"/>
+<rect class="bg" width="1848" height="1887"/>
 <text class="h" x="20" y="34">The editor's page: frontend/editor/</text>
 <text class="n" x="20" y="54">The canvas, a node opened in place, the GUI designer, the schedule table, the notebook link and the settings. (136 rows)</text>
 <g>
@@ -242,7 +242,7 @@
 <text class="r" x="954" y="1019">Says what runs when a node runs: its file or its runner, in a sentence.</text>
 </g>
 <g>
-<rect class="box" x="20" y="799.5" width="440" height="424.5" rx="9"/>
+<rect class="box" x="20" y="799.5" width="440" height="439" rx="9"/>
 <text class="d" x="34" y="821.5">frontend/editor/graph/canvas/</text>
 <text class="f" x="34" y="846.5">GraphCanvas.tsx</text>
 <text class="r" x="42" y="861">The canvas: the schedule's cells, the cards and wires, drag, drop and what a wire</text>
@@ -255,25 +255,26 @@
 <text class="r" x="42" y="949.5">What a node made last, small, on its card: a line, a count, a sketch or a picture.</text>
 <line class="row" x1="34" x2="446" y1="956" y2="956"/>
 <text class="f" x="34" y="972">RoutedEdge.tsx</text>
-<text class="r" x="42" y="986.5">A wire drawn through the cells the schedule routes it through.</text>
-<line class="row" x1="34" x2="446" y1="993" y2="993"/>
-<text class="f" x="34" y="1009">ScheduleLayer.tsx</text>
-<text class="r" x="42" y="1023.5">The table behind the cards: columns, rows and the plus of each cell.</text>
-<line class="row" x1="34" x2="446" y1="1030" y2="1030"/>
-<text class="f" x="34" y="1046">ThinOut.tsx</text>
-<text class="r" x="42" y="1060.5">The button that moves every card to the earliest column its wires allow.</text>
-<line class="row" x1="34" x2="446" y1="1067" y2="1067"/>
-<text class="f" x="34" y="1083">inView.ts</text>
-<text class="r" x="42" y="1097.5">A box on screen, in pixels: where it starts and how big it is</text>
-<line class="row" x1="34" x2="446" y1="1104" y2="1104"/>
-<text class="f" x="34" y="1120">nodeRemoval.ts</text>
-<text class="r" x="42" y="1134.5">Whether Delete or Backspace on the canvas removes what is selected.</text>
-<line class="row" x1="34" x2="446" y1="1141" y2="1141"/>
-<text class="f" x="34" y="1157">useGlide.ts</text>
-<text class="r" x="42" y="1171.5">Cards that are put somewhere else glide there instead of jumping.</text>
-<line class="row" x1="34" x2="446" y1="1178" y2="1178"/>
-<text class="f" x="34" y="1194">wireLook.ts</text>
-<text class="r" x="42" y="1208.5">How a wire is drawn: soft grey, in the accent where it touches what is selected.</text>
+<text class="r" x="42" y="986.5">A wire drawn through the cells the schedule routes it through, faded out where it</text>
+<text class="r" x="42" y="1001">passes behind a card.</text>
+<line class="row" x1="34" x2="446" y1="1007.5" y2="1007.5"/>
+<text class="f" x="34" y="1023.5">ScheduleLayer.tsx</text>
+<text class="r" x="42" y="1038">The table behind the cards: columns, rows and the plus of each cell.</text>
+<line class="row" x1="34" x2="446" y1="1044.5" y2="1044.5"/>
+<text class="f" x="34" y="1060.5">ThinOut.tsx</text>
+<text class="r" x="42" y="1075">The button that moves every card to the earliest column its wires allow.</text>
+<line class="row" x1="34" x2="446" y1="1081.5" y2="1081.5"/>
+<text class="f" x="34" y="1097.5">inView.ts</text>
+<text class="r" x="42" y="1112">A box on screen, in pixels: where it starts and how big it is</text>
+<line class="row" x1="34" x2="446" y1="1118.5" y2="1118.5"/>
+<text class="f" x="34" y="1134.5">nodeRemoval.ts</text>
+<text class="r" x="42" y="1149">Whether Delete or Backspace on the canvas removes what is selected.</text>
+<line class="row" x1="34" x2="446" y1="1155.5" y2="1155.5"/>
+<text class="f" x="34" y="1171.5">useGlide.ts</text>
+<text class="r" x="42" y="1186">Cards that are put somewhere else glide there instead of jumping.</text>
+<line class="row" x1="34" x2="446" y1="1192.5" y2="1192.5"/>
+<text class="f" x="34" y="1208.5">wireLook.ts</text>
+<text class="r" x="42" y="1223">How a wire is drawn: soft grey, in the accent where it touches what is selected.</text>
 </g>
 <g>
 <rect class="box" x="476" y="803" width="440" height="513" rx="9"/>
@@ -377,45 +378,45 @@
 <text class="r" x="954" y="1330.5">The list of a node's files, each with whether anything is written in it yet.</text>
 </g>
 <g>
-<rect class="box" x="20" y="1240" width="440" height="519.5" rx="9"/>
-<text class="d" x="34" y="1262">frontend/editor/graph/writing/</text>
-<text class="f" x="34" y="1287">CodeField.tsx</text>
-<text class="r" x="42" y="1301.5">The code box (CodeMirror) a body or a definition is written in.</text>
-<line class="row" x1="34" x2="446" y1="1308" y2="1308"/>
-<text class="f" x="34" y="1324">CodeSurface.tsx</text>
-<text class="r" x="42" y="1338.5">The look of the code box for the editor's scheme.</text>
-<line class="row" x1="34" x2="446" y1="1345" y2="1345"/>
-<text class="f" x="34" y="1361">FileChip.tsx</text>
-<text class="r" x="42" y="1375.5">A file's chip: whether it is written, and a way to open it in the person's own</text>
-<text class="r" x="42" y="1390">editor.</text>
-<line class="row" x1="34" x2="446" y1="1396.5" y2="1396.5"/>
-<text class="f" x="34" y="1412.5">GenerationTranscript.tsx</text>
-<text class="r" x="42" y="1427">The transcript of a writing: what was asked and what came back, for the writing</text>
-<text class="r" x="42" y="1441.5">that ran and the one that runs.</text>
-<line class="row" x1="34" x2="446" y1="1448" y2="1448"/>
-<text class="f" x="34" y="1464">HeadingField.tsx</text>
-<text class="r" x="42" y="1478.5">A node's heading, which is never empty.</text>
-<line class="row" x1="34" x2="446" y1="1485" y2="1485"/>
-<text class="f" x="34" y="1501">LiveGeneration.tsx</text>
-<text class="r" x="42" y="1515.5">What is happening while a generate button is busy: the prompt, the context,</text>
-<text class="r" x="42" y="1530">whether the model has answered.</text>
-<line class="row" x1="34" x2="446" y1="1536.5" y2="1536.5"/>
-<text class="f" x="34" y="1552.5">TryExample.tsx</text>
-<text class="r" x="42" y="1567">Try: run a node on the example its input definition holds, and say what came of</text>
-<text class="r" x="42" y="1581.5">it.</text>
-<line class="row" x1="34" x2="446" y1="1588" y2="1588"/>
-<text class="f" x="34" y="1604">definitionPorts.ts</text>
-<text class="r" x="42" y="1618.5">A node's definitions, following its ports as they are renamed and removed</text>
-<line class="row" x1="34" x2="446" y1="1625" y2="1625"/>
-<text class="f" x="34" y="1641">droppedFile.ts</text>
-<text class="r" x="42" y="1655.5">A file dropped onto a node: taken as its path or its content, with no browse</text>
-<text class="r" x="42" y="1670">dialog.</text>
-<line class="row" x1="34" x2="446" y1="1676.5" y2="1676.5"/>
-<text class="f" x="34" y="1692.5">exampleFile.ts</text>
-<text class="r" x="42" y="1707">The files a node's input definition is written from</text>
-<line class="row" x1="34" x2="446" y1="1713.5" y2="1713.5"/>
-<text class="f" x="34" y="1729.5">generation.ts</text>
-<text class="r" x="42" y="1744">✨ for one node: what its chats ask the backend, and what comes back, written in</text>
+<rect class="box" x="20" y="1254.5" width="440" height="519.5" rx="9"/>
+<text class="d" x="34" y="1276.5">frontend/editor/graph/writing/</text>
+<text class="f" x="34" y="1301.5">CodeField.tsx</text>
+<text class="r" x="42" y="1316">The code box (CodeMirror) a body or a definition is written in.</text>
+<line class="row" x1="34" x2="446" y1="1322.5" y2="1322.5"/>
+<text class="f" x="34" y="1338.5">CodeSurface.tsx</text>
+<text class="r" x="42" y="1353">The look of the code box for the editor's scheme.</text>
+<line class="row" x1="34" x2="446" y1="1359.5" y2="1359.5"/>
+<text class="f" x="34" y="1375.5">FileChip.tsx</text>
+<text class="r" x="42" y="1390">A file's chip: whether it is written, and a way to open it in the person's own</text>
+<text class="r" x="42" y="1404.5">editor.</text>
+<line class="row" x1="34" x2="446" y1="1411" y2="1411"/>
+<text class="f" x="34" y="1427">GenerationTranscript.tsx</text>
+<text class="r" x="42" y="1441.5">The transcript of a writing: what was asked and what came back, for the writing</text>
+<text class="r" x="42" y="1456">that ran and the one that runs.</text>
+<line class="row" x1="34" x2="446" y1="1462.5" y2="1462.5"/>
+<text class="f" x="34" y="1478.5">HeadingField.tsx</text>
+<text class="r" x="42" y="1493">A node's heading, which is never empty.</text>
+<line class="row" x1="34" x2="446" y1="1499.5" y2="1499.5"/>
+<text class="f" x="34" y="1515.5">LiveGeneration.tsx</text>
+<text class="r" x="42" y="1530">What is happening while a generate button is busy: the prompt, the context,</text>
+<text class="r" x="42" y="1544.5">whether the model has answered.</text>
+<line class="row" x1="34" x2="446" y1="1551" y2="1551"/>
+<text class="f" x="34" y="1567">TryExample.tsx</text>
+<text class="r" x="42" y="1581.5">Try: run a node on the example its input definition holds, and say what came of</text>
+<text class="r" x="42" y="1596">it.</text>
+<line class="row" x1="34" x2="446" y1="1602.5" y2="1602.5"/>
+<text class="f" x="34" y="1618.5">definitionPorts.ts</text>
+<text class="r" x="42" y="1633">A node's definitions, following its ports as they are renamed and removed</text>
+<line class="row" x1="34" x2="446" y1="1639.5" y2="1639.5"/>
+<text class="f" x="34" y="1655.5">droppedFile.ts</text>
+<text class="r" x="42" y="1670">A file dropped onto a node: taken as its path or its content, with no browse</text>
+<text class="r" x="42" y="1684.5">dialog.</text>
+<line class="row" x1="34" x2="446" y1="1691" y2="1691"/>
+<text class="f" x="34" y="1707">exampleFile.ts</text>
+<text class="r" x="42" y="1721.5">The files a node's input definition is written from</text>
+<line class="row" x1="34" x2="446" y1="1728" y2="1728"/>
+<text class="f" x="34" y="1744">generation.ts</text>
+<text class="r" x="42" y="1758.5">✨ for one node: what its chats ask the backend, and what comes back, written in</text>
 </g>
 <g>
 <rect class="box" x="476" y="1332" width="440" height="379.5" rx="9"/>
@@ -531,9 +532,9 @@
 <text class="r" x="498" y="1803.5">panel of its own settings.</text>
 </g>
 <g>
-<rect class="box" x="20" y="1775.5" width="440" height="77" rx="9"/>
-<text class="d" x="34" y="1797.5">frontend/editor/gui/widgets/text/</text>
-<text class="f" x="34" y="1822.5">TextInPlace.tsx</text>
-<text class="r" x="42" y="1837">A heading or a paragraph typed where it stands on the GUI.</text>
+<rect class="box" x="20" y="1790" width="440" height="77" rx="9"/>
+<text class="d" x="34" y="1812">frontend/editor/gui/widgets/text/</text>
+<text class="f" x="34" y="1837">TextInPlace.tsx</text>
+<text class="r" x="42" y="1851.5">A heading or a paragraph typed where it stands on the GUI.</text>
 </g>
 </svg>

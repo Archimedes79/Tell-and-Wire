@@ -1,7 +1,6 @@
 import type { WidgetViewProps } from '../WidgetView';
 import { asText } from '../../../../../gui/widgets/text_io/text.ts';
 import PathField from '../../kit/dialogs/PathField';
-import Button from '../../kit/ui/Button';
 import { DIMMER, MUTED } from '../../kit/ui/theme';
 
 /**
@@ -40,19 +39,9 @@ export default function InputPickerWidgetView({ widget, value, onChange, onTrigg
         onKeyDown={(e) => { if (e.key === 'Enter') onTrigger(e.currentTarget.value); }}
         // Picking one is.
         onPicked={(picked) => onTrigger(picked)}
-      >
-        {hasValue && (
-          <Button
-            variant="quiet"
-            className="shrink-0"
-            onClick={() => onChange('')}
-            title="Clear selection"
-            aria-label={`Clear ${widget.label || widget.id}`}
-          >
-            ✕
-          </Button>
-        )}
-      </PathField>
+        onClear={hasValue ? () => onChange('') : undefined}
+        clearLabel={`Clear ${widget.label || widget.id}`}
+      />
       {listed && (
         <span className="text-xs" style={{ color: MUTED }}>{`${value.length} file(s) selected`}</span>
       )}

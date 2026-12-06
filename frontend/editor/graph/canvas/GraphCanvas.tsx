@@ -207,6 +207,30 @@ export default function GraphCanvas({ active }: { active: boolean }) {
   // what it maps: in a narrow window it covered a third of it.
   const roomy = useStore((s) => s.width >= 640);
 
+  // The pointer is held on the canvas -- a card, cards together, a wire from a dot, the canvas itself. Its release is not heard
+  // when it happens outside the window, or over something the system opens: the card then follows the pointer with no
+  // button down, until a click. A move with no button down is the proof that it is up; the release is made for it, with
+  // the drag's own end (the library listens for a mouseup), where the pointer last was. So is a window that loses the focus.
+  const held = useRef(false);
+  React.useEffect(() => {
+    let last = { clientX: 0, clientY: 0 };
+    const letGo = (): void => {
+      if (!held.current) return;
+      held.current = false;
+      document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, view: window, ...last }));
+    };
+    const moved = (event: MouseEvent): void => {
+      last = { clientX: event.clientX, clientY: event.clientY };
+      if (event.buttons === 0) letGo();
+    };
+    window.addEventListener('mousemove', moved, true);
+    window.addEventListener('blur', letGo);
+    return () => {
+      window.removeEventListener('mousemove', moved, true);
+      window.removeEventListener('blur', letGo);
+    };
+  }, []);
+
   // The wire itself is the store's to make (`connect`): a canvas is one way
   // to ask for one, and a test is another.
   const onConnect = useCallback((params: Connection) => {
@@ -223,6 +247,7 @@ export default function GraphCanvas({ active }: { active: boolean }) {
   const onConnectStart = useCallback((_: unknown, params: OnConnectStartParams) => {
     started.current = params;
     wired.current = false;
+    held.current = true;
   }, []);
   // The node a wire let go on empty canvas is to lead to: where it was let go, and what it came from.
   const [next, setNext] = React.useState<{
@@ -232,6 +257,7 @@ export default function GraphCanvas({ active }: { active: boolean }) {
     hint?: string;
   } | null>(null);
   const onConnectEnd = useCallback((event: MouseEvent | TouchEvent) => {
+    held.current = false;
     const start = started.current;
     started.current = null;
     if (!start?.nodeId || !start.handleId || start.handleType !== 'source' || wired.current) return;
@@ -330,12 +356,17 @@ export default function GraphCanvas({ active }: { active: boolean }) {
         onNodesChange={(changes: NodeChange[]) => setRFNodes(applyNodeChanges(changes, useGraphStore.getState().rfNodes) as typeof rfNodes)}
         // Held, a card is pulled toward the cell it would land on, and the space between two columns opens a column for it;
         // let go, it is put there as one change of the table. Dragged along with others it only springs back.
+        onNodeDragStart={() => { held.current = true; }}
+        onSelectionDragStart={() => { held.current = true; }}
+        onMoveStart={(event) => { if (event?.type === 'mousedown') held.current = true; }}
+        onMoveEnd={() => { held.current = false; }}
         onNodeDrag={(_, node, dragged) => {
           if (dragged.length > 1) return;
           const size = sizesOf(nodesOf(useGraphStore.getState())).get(node.id) ?? { width: CARD.width, height: CARD.height };
           useGraphStore.getState().aimCard(node.id, { x: node.position.x + size.width / 2, y: node.position.y + size.height / 2 });
         }}
         onNodeDragStop={(_, node, dragged) => {
+          held.current = false;
           const size = sizesOf(nodesOf(useGraphStore.getState())).get(node.id) ?? { width: CARD.width, height: CARD.height };
           if (dragged.length > 1) useGraphStore.getState().springBack();
           else {
@@ -345,7 +376,7 @@ export default function GraphCanvas({ active }: { active: boolean }) {
           }
         }}
         // Cards chosen together, dragged by the frame round them, are not put anywhere by hand: back to their cells.
-        onSelectionDragStop={() => useGraphStore.getState().springBack()}
+        onSelectionDragStop={() => { held.current = false; useGraphStore.getState().springBack(); }}
         // A drag begins once the node moves, not when the button goes down:
         // at ReactFlow's 0 every click on a node began one.
         nodeDragThreshold={1}

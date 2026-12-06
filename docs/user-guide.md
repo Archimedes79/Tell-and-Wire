@@ -97,6 +97,8 @@ in parallel or in any order, and a chip says so. A faint **+** marks the centre 
   card's wires and under the pointer), and it is drawn through that cell, round the cards. Only a
   wire with a column between its two cards has a cell to go through; a click on it still chooses it.
   Double-click the dot for the straight way; Esc while pulling lets go.
+- **A wire behind a card fades out** round it and does not reach the card's dots: a card standing on a
+  wire is not wired to it. Only a wire that ends at a card touches that card's dots.
 - **Thin out** moves every card to the earliest column its wires allow and closes the empty rows.
   Wires drawn round cards are straightened by it.
 
