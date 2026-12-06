@@ -101,7 +101,7 @@ in parallel or in any order, and a chip says so. A faint **+** marks the centre 
   Wires drawn round cards are straightened by it.
 
 An empty Graph tab says where to start. A node's card has a 🗑 to delete it, as the Delete
-key does: nothing is asked, and Ctrl+Z brings it back. A **⚠ N problems** chip in the bar
+key does: nothing is asked, and Ctrl+Z brings it back (Ctrl+Y or Ctrl+Shift+Z redoes). A **⚠ N problems** chip in the bar
 under the canvas lists what `check` finds, for example a loop that no data node closes or
 a block connected to nothing.
 
@@ -117,7 +117,8 @@ The box on top, **What it does**, is the node in your words:
 > Read the population CSV (a country column and a population column) and show a bar chart
 > of the population per country.
 
-Below it, **Auto generate** writes everything in order, each file from the ones before it. It
+Below it, **Auto generate** writes everything in order, each file from the ones before it (once a
+file it would write holds something, the button reads **Rewrite all** and replaces them). It
 stops after **Pull input** where a wired input has no example to pull -- the message says why --
 rather than write against nothing. Under that are the node's files, a card each -- its name in
 bold, the ports it holds as chips, and a button for each way of working on it. The one open is lit.
@@ -201,12 +202,14 @@ session answers by name. The **Example** file is what a node before it is shaped
 
 - **Types.** A port is `text`, `number`, `boolean`, `json`, `list`, `file_path`, `image`,
   `binary` or `any`. An input marked *Read the file at this path* (`file_path`) is handed
-  the file's content: text as text, a Word document as Markdown, a picture or a PDF as
-  itself, which an AI node sends to its model.
+  the file's content: text as text, a picture or a PDF as itself, which an AI node sends to
+  its model. A Word document is handed on as its path: the document reader reads it
+  ([mcp/](../mcp/README.md)).
 - **What an input takes.** A start point hands on one package, for example
   `{"event": {"name": "draw", "by": "file"}, "values": {"file": {"path": "...", "content": "..."}}}`.
-  An input takes one part of it by a dotted path (`file.content`, `chat.message`), or the
-  whole package.
+  From a GUI, `values` has one key for each block that sends to the start point, named by the
+  block's id (`file` here); from a call, the names the caller gave. An input's **takes** picks
+  one part of it by a dotted path (`file.content`, `chat.message`), or the whole package.
 - **Once per item.** A new node runs once on what arrives. Tick **Run once per item**
   (in the node's settings; it shows when a list arrives) and each item of a list is its own
   call; *Items at once* sets how many run together (four by default).
@@ -250,7 +253,7 @@ file in a folder.
 
 The GUI is built like a document. Type headings and text in place. Press `/` to insert a
 block, or drag one from the left column onto the GUI. Drag a block by its grip, beside it while
-the pointer is on it, to move it, and its corner to size it: the page is a grid of 16 columns, and a
+the pointer is on it, to move it (Ctrl+Up and Ctrl+Down move the chosen block up or down in the GUI's order), and its corner to size it: the page is a grid of 16 columns, and a
 block snaps to its cells, so two blocks stand side by side by being as wide as half of it each. A
 selected block has a 🗑 beside it that deletes it (so does the Delete key). **Heading 1** and **Heading 2**
 are the two sizes of heading, **Text** a paragraph and **Caption** small quiet text; the **H1 · H2 · Text · Caption**
@@ -287,8 +290,8 @@ model is sent is that summary and the last four turns. The summary can be read u
 of it. Nothing compacts by itself.
 
 Where the window comes from is told in the counter's tooltip: Anthropic and Google say it of the model; for any other provider it is a
-guess of 128 000 tokens, and the counter says "window assumed" until `context_tokens` in `ai-settings.json` (or `TW_CONTEXT_TOKENS`) says
-the real one.
+guess -- 8 000 tokens for a local server (`ollama`, `lmstudio`), 128 000 for another hosted one -- and the counter says "window assumed"
+until `context_tokens` in `ai-settings.json` (or `TW_CONTEXT_TOKENS`) says the real one.
 
 A block runs no code. A node shapes the data first. A chart draws a **figure**:
 
@@ -346,7 +349,8 @@ heading, text, settings and ports), `graph-schedule.json` (the order they run in
 and a folder `nodes/<id>/` for each node that keeps code or text of its own. A name ending
 in `.json` writes one file with everything inline. **Save as…** onto a tool or graph file
 that is already there asks first (**Replace**). Anything that would drop unsaved changes (New, Open, Reload, a drop) asks
-first too: **Save**, **Discard** or **Cancel**.
+first too: **Save**, **Discard** or **Cancel**. **File → Copy / paste as JSON…** shows the graph as
+one JSON text, to copy, or to paste another over and **Load graph** (it asks first, as above).
 
 The editor watches the folder. Change a file in your own editor or with git, and the change
 comes in as one undo step. **File → Reload from disk** reopens everything.
@@ -435,6 +439,11 @@ open in the notebook. Details in [notebook.md](notebook.md).
   where to get it and what it needs: the address of its server, or its key. A wrong key, a model name nobody knows and a free tier's
   limit come back with what to do. A small local model may be too small to write a whole graph:
   it says so, and a larger one in Settings (Gemini has a free tier) writes it.
+- **A code node says "Access to this API has been restricted".** It reads the working directory
+  only (not the settings), writes the temp folder only and starts no program. Tick **Read the file
+  at this path** on an input to hand it a file from elsewhere, and write a result through an end
+  point's **Also write it to**. A code node that calls `node.llm` more than 25 times in one run
+  stops with an error that names `TW_MAX_LLM_CALLS`, which raises the limit.
 - **Using the GUI starts nothing.** No block fires the start point: switch **Starts a run**
   on for the block that should. `check` names this too.
 - **The GUI stays empty.** The block shows an end point nothing is wired into, or a wire

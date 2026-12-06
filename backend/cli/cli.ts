@@ -9,8 +9,9 @@
 //     node backend/cli/main.ts graph.json --event go --value name=text   ...sent a value, by name
 //     node backend/cli/main.ts my_project/ --event go --keep  ...and keep the round as a test, in tests/
 //     node backend/cli/main.ts graph.json --every 5m           again, after each run
+//     node backend/cli/main.ts graph.json --every 5m --limit 3 ...and stop after three runs
 //     node backend/cli/main.ts graph.json --bundle ./out       hand it to someone else
-//     node backend/cli/main.ts graph.json --serve             open its GUI in a browser
+//     node backend/cli/main.ts graph.json --serve             open its GUI in a browser (--port N, --host ADDRESS)
 //     node backend/cli/main.ts --editor frontend/dist   the editor itself, on :8000
 //     node backend/cli/main.ts --mcp --mcp-root ./project     graph tools for an assistant, on stdio
 //
@@ -376,8 +377,9 @@ export async function main(argv: string[]): Promise<number> {
   const graph = await loadGraph(options.graphPath);
   // The graph's own clock, when the command line names none: a graph saved as
   // "every 5 minutes" is that on any machine, not only where someone remembers
-  // the flag. `--every` still wins, which is how one run is made of it.
-  if (!options.every) {
+  // the flag. `--every` still wins, which is how one run is made of it; and an
+  // event named is sent once, not at a clock's pace.
+  if (!options.every && !options.event) {
     // Its shortest interval: on the command line a round is the whole graph,
     // every start point counted as started, so one clock is all there is to keep.
     const intervals = graphTriggers(graph, registry).filter((trigger) => trigger.every).map((trigger) => parseInterval(trigger.every));

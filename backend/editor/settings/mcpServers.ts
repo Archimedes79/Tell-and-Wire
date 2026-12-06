@@ -245,7 +245,9 @@ async function install(one: Found): Promise<void> {
     await npm(one.folder);
   } catch (error) {
     const output = (error as { output?: string }).output ?? '';
-    if ((error as { code?: unknown }).code === 'ENOENT' || /not recognized|not found/i.test(output)) {
+    // "No such command" is told by the shell's exit code (127; 9009 in cmd), not by its words: they are in the machine's language.
+    const code = (error as { code?: unknown }).code;
+    if (code === 'ENOENT' || code === 127 || code === 9009 || /not recognized|not found/i.test(output)) {
       throw new Refusal(422, 'Its packages are not installed, and npm is not available here to install them. '
         + `The download of Tell & Wire carries its servers with their packages; a copy without them needs npm, which comes with Node.js. Then run "npm ci --omit=dev" in ${one.folder}.`);
     }

@@ -86,6 +86,7 @@ export async function downloadBundle(asked: RequestOf<(typeof EDITOR_API)['bundl
   link.href = url;
   link.download = zip.name;
   link.click();
-  URL.revokeObjectURL(url);
+  // After the browser has begun the download: revoked at once, a large one may not start in some browsers.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
   return zip.name;
 }

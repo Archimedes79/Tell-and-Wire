@@ -35,7 +35,8 @@ describe('resolveInside', () => {
   });
 
   it('refuses everything outside, and says the same thing as for what is not there', async () => {
-    for (const path of ['../outside.txt', join(base, 'outside.txt'), '../root-evil/secret.txt', join(base, 'root-evil', 'secret.txt'), 'sub/../../outside.txt', 'does-not-exist.pdf', join(base, 'nothing-here.txt')]) {
+    // A network path is refused before it is looked at: on Windows, looking opens a connection to its host.
+    for (const path of ['../outside.txt', join(base, 'outside.txt'), '../root-evil/secret.txt', join(base, 'root-evil', 'secret.txt'), 'sub/../../outside.txt', 'does-not-exist.pdf', join(base, 'nothing-here.txt'), '\\\\host\\share\\a.pdf', '//host/share/a.pdf']) {
       await expect(resolveInside([root], path, 'file'), path).rejects.toThrow(NOT_THERE);
     }
   });

@@ -40,17 +40,27 @@ export function connectionsOf(events: InterfaceEntry[]): Pick<GuiDesign, 'fires'
 /** Why *round* failed, in its own words -- or nothing, for one that went, is going, or was stopped. */
 export function roundError(round: RoundSnapshot | null): string {
   if (!round?.done || round.cancelled) return '';
-  // 'partial' is a run where a node failed and the rest went: it says why, too.
-  if (round.result) return round.result.status === 'success' ? '' : round.result.error ?? '';
+  if (round.result) {
+    if (round.result.status === 'success') return '';
+    // 'partial' is a run where a node failed and the rest went, or one went through in part (a file of a folder it could not do): the
+    // first says why in the round, the second only in that node's own words.
+    return round.result.error
+      ?? round.result.node_results.filter((node) => node.status === 'partial').map((node) => node.error ?? '').filter(Boolean).join(' ');
+  }
   return round.error ?? '';
+}
+
+/** Whether *round* failed outright: what the blocks show is from an earlier round. (A partial round delivered what went.) */
+export function roundFailed(round: RoundSnapshot | null): boolean {
+  return roundError(round) !== '' && round?.result?.status !== 'partial';
 }
 
 /**
  * The GUI in use: *design*, with what the session says of each block by its
- * id -- what it holds, what it shows -- and whether a round is going, and how
- * the last one failed.
+ * id -- what it holds, what it shows -- and whether a round is going, how
+ * the last one failed, and whether what is shown is from an earlier round (`stale`).
  */
-export function guiInUse(design: GuiDesign, session: Pick<GuiSession, 'view' | 'edits'> & { busy: boolean; error: string }): GuiModel {
+export function guiInUse(design: GuiDesign, session: Pick<GuiSession, 'view' | 'edits'> & { busy: boolean; error: string; stale?: boolean }): GuiModel {
   const outputs = session.view?.outputs ?? {};
   const shown = session.view?.shown ?? {};
   const sends = new Set(design.sends);
@@ -64,6 +74,7 @@ export function guiInUse(design: GuiDesign, session: Pick<GuiSession, 'view' | '
     takes: (block) => sends.has(block.id),
     busy: session.busy,
     error: session.error,
+    stale: session.stale,
     outputs: design.outputs.map((output) => ({ ...output, value: outputs[output.name] })),
     empty: design.empty,
   };

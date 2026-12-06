@@ -284,10 +284,10 @@ export function local<Req, Res>(one: Route<Req, Res>): Route<Req, Res> {
 
 /** What any host answers: a graph used by name, by any frontend. */
 export const API = {
-  /** What the graph offers by name: its start points -- each with what the graph reads of what it is sent -- and its end points. */
   /** The connection points a page has to this tool, by name, with their roles and paths: so that a page of its own hard-codes none (`port.ts`). */
   port: route<void, PortView>('GET', '/api/runtime/port'),
 
+  /** What the graph offers by name: its start points -- each with what the graph reads of what it is sent -- and its end points. */
   interface: route<InSession, InterfaceView>('GET', '/api/runtime/interface'),
 
   /** The session now: what each start point was sent, what the outputs showed, the GUI, the round going or gone, the clock. */

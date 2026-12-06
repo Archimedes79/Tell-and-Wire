@@ -27,7 +27,7 @@
 // and each of these was balanced as a whole rather than picked as a hue. An accent that reads on
 // white would vanish on Night, which is why a scheme is a palette and not a colour.
 //
-// The data, and the CSS variables made from it (`schemeVariables`), in `gui/windows` (a delivered tool loads it too) so that what knows a window
+// The data, and the CSS variables made from it (`schemeVariables`), are here in `gui/` (a delivered tool loads it too) so that what knows a window
 // (`gui/notebook`) can tell a drawing function the colours it draws in, and so that the built-in GUI and the notebook's page, which draws its
 // windows on its own, paint with one palette under one set of names.
 //

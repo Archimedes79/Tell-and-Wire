@@ -9,7 +9,7 @@ import { WRITE_PATH_PORT } from '../../../../graph/nodes/end/EndNodeDefinition.t
 import { registry } from '../../../../graph/nodes/registry.ts';
 import { designs } from '../../../../graph/authoring/nodes/registry.ts';
 import { derivedNodePorts } from './ports';
-import { defaultField, takenAs } from './gui';
+import { blocksAt, defaultField, takenAs } from './gui';
 import { NODE_KINDS } from './nodeKinds';
 
 /**
@@ -122,6 +122,25 @@ export function retypeJoined(
   const result = !!into && registry.node(into.node_type)?.isResult === true
     && registry.node(into.node_type)!.valuePorts(into as never).some((port) => port.id === to?.id);
   if (result && from?.multi && to) to.multi = true;
+}
+
+/**
+ * A GUI block that begins to send to a start point (the one, where none sent before): the inputs already wired from that
+ * point, which take its whole package, take what the block sends -- as they would have had the block been there when they
+ * were wired (`retypeJoined`). A GUI is mostly built after the graph, and a code node was left reading `{ text_io: "100" }`
+ * where it wanted 100, with the way out in a setting nobody was looking at.
+ */
+export function takeNewSenders(nodes: CanvasNode[], edges: Edge[], before: GuiWidget[], after: GuiWidget[]): void {
+  for (const { data: { graphNode: start } } of nodes) {
+    if (!registry.node(start.node_type)?.takesPackage) continue;
+    if (blocksAt(before, start.id).send.length || blocksAt(after, start.id).send.length !== 1) continue;
+    for (const edge of edges.filter((one) => one.source === start.id)) {
+      const into = nodes.find((node) => node.id === edge.target)?.data.graphNode;
+      const to = into?.inputs.find((port) => port.id === edge.targetHandle);
+      const sent = to && !to.field ? defaultField(after, start, to)?.choice : undefined;
+      if (into && to && sent) Object.assign(to, takenAs(to, sent, derivedNodePorts(into) === null));
+    }
+  }
 }
 
 /** Where each port of a node went: renamed to an id, or null for removed; per side (`portRenames`). */

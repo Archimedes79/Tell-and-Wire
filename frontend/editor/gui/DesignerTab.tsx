@@ -131,6 +131,13 @@ export default function DesignerTab() {
   useEffect(() => {
     if (!dragEntry) return;
     const onMove = (event: MouseEvent) => {
+      // The button was let go where no release reached the page (the window lost the pointer): the drag is over, not following it.
+      if (event.buttons === 0) {
+        setDragEntry(null);
+        setDragPoint(null);
+        setDropIndex(null);
+        return;
+      }
       setDragPoint({ x: event.clientX, y: event.clientY });
       setDropIndex(indexAt(event));
     };

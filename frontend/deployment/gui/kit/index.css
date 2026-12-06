@@ -23,6 +23,13 @@ html, body, #root {
 .react-flow__handle {
   cursor: crosshair !important;
 }
+/* A dot is 12 px and a card's rows are 20: a press a little beside a dot should pull its wire, not move the card.
+   The catch area reaches 10 px to each side and half-way to the dot of the next row. */
+.react-flow__handle::after {
+  content: '';
+  position: absolute;
+  inset: -4px -10px;
+}
 
 .react-flow__controls button {
   background: var(--ui-surface, #1a1d2e) !important;

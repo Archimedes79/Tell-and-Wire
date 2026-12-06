@@ -26,6 +26,8 @@ import { create } from 'zustand';
 import type { Graph } from '../document/graph';
 import { goingRound, useGraphStore } from '../document/store/graphStore';
 import { call } from '../api/client';
+import { say } from '../document/store/noticeBoard';
+import { errorText } from '../../deployment/gui/kit/api/errorText';
 import { stopRound } from '../../deployment/gui/kit/api/start';
 import { startEvents } from '../../../graph/triggers.ts';
 import { registry } from '../../../graph/nodes/registry.ts';
@@ -59,11 +61,25 @@ let whileRunning: (() => void)[] = [];
 /** While the application runs, hand the server each edit of the document, a moment after it was made. */
 function followEdits(): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let failing = false;
+  const hold = (): void => {
+    useGraphStore.getState().holdDocument().then(
+      () => {
+        if (failing) say('application', '');
+        failing = false;
+      },
+      // Not said, the edits would look live while the application runs the graph from before them.
+      (error: unknown) => {
+        failing = true;
+        say('application', `❌ The running application did not get your change: ${errorText(error, 'the server did not answer')}`);
+      },
+    );
+  };
   const stop = useGraphStore.subscribe((state, before) => {
     if (state.rfNodes === before.rfNodes && state.rfEdges === before.rfEdges && state.metadata === before.metadata
       && state.gui === before.gui) return;
     clearTimeout(timer);
-    timer = setTimeout(() => { void useGraphStore.getState().holdDocument().catch(() => {}); }, HOLD_AFTER_EDIT_MS);
+    timer = setTimeout(hold, HOLD_AFTER_EDIT_MS);
   });
   return () => {
     clearTimeout(timer);

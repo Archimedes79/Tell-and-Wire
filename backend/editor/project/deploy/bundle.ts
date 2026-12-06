@@ -10,7 +10,7 @@
 // written body is JavaScript, so the interpreter that runs the graph runs
 // them too.
 
-import { chmod, copyFile, cp, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, cp, lstat, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync, lstatSync } from 'node:fs';
 import { basename, dirname, extname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -82,8 +82,9 @@ const DATA_LIMIT_BYTES = 50 * 1024 * 1024;
 /** Where a file the tool starts on goes when it came from outside the project. */
 const DATA_DIR = 'data';
 
+/** The bytes of a file or a folder; a link is not followed (it is not carried either, `notCarried`), so a loop of them is no loop. */
 async function sizeOf(path: string): Promise<number> {
-  const found = await stat(path);
+  const found = await lstat(path);
   if (!found.isDirectory()) return found.size;
   let total = 0;
   for (const entry of await readdir(path, { withFileTypes: true })) total += await sizeOf(join(path, entry.name));

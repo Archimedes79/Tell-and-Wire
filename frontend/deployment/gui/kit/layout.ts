@@ -40,9 +40,6 @@ export function cellsFromDrag(pixels: number, cell: number): number {
  */
 export const GUI_NARROW = 640;
 
-/** The least a row is high on a narrow gui, where a cell is a few pixels and a block of four rows would be a sliver. */
-const NARROW_ROW = 28;
-
 export interface WidgetPlacement {
   widget: GuiWidget;
   /** Columns spanned, 1..GUI_GRID_COLUMNS. */
@@ -85,12 +82,17 @@ export function cellSize(containerWidth: number): number {
   return Math.max(8, Math.min(GUI_MAX_CELL, cell));
 }
 
-/** The grid style shared by the designer and the deployed gui. */
+/**
+ * The grid style shared by the designer and the deployed gui. On a *narrow* gui
+ * the blocks are one column, but a row keeps the height it has on a wide one: a
+ * block is as tall as its designer drew it, not a sliver of rows a few pixels
+ * high (a table of four rows was cut after three).
+ */
 export function gridStyle(cell: number, narrow = false): React.CSSProperties {
   return {
     display: 'grid',
     gridTemplateColumns: `repeat(${GUI_GRID_COLUMNS}, 1fr)`,
-    gridAutoRows: `minmax(${narrow ? NARROW_ROW : cell}px, auto)`,
+    gridAutoRows: `minmax(${narrow ? GUI_MAX_CELL : cell}px, auto)`,
     gap: GUI_GAP,
     maxWidth: GUI_MAX_WIDTH,
     margin: '0 auto',

@@ -8,8 +8,8 @@ import { rename, rm, writeFile } from 'node:fs/promises';
 const HELD = new Set(['EPERM', 'EACCES', 'EBUSY']);
 const TRIES = 8;
 
-/** Write *text* to *path*, the file there or none replaced in one step; *mode* is the new file's, where the system honours one. */
-export async function writeWhole(path: string, text: string, mode?: number, move: typeof rename = rename): Promise<void> {
+/** Write *text* (or the *bytes* of a file that is none) to *path*, the file there or none replaced in one step; *mode* is the new file's, where the system honours one. */
+export async function writeWhole(path: string, text: string | Uint8Array, mode?: number, move: typeof rename = rename): Promise<void> {
   const beside = `${path}.${process.pid}.tmp`;
   try {
     await writeFile(beside, text, { encoding: 'utf8', ...(mode === undefined ? {} : { mode }) });

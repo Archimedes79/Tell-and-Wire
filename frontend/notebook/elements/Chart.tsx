@@ -97,7 +97,10 @@ export default function Chart({ data }: { data: unknown }) {
   }, [box]);
   const sole = soleValue(data);
   if (typeof sole === 'string' && sole.trim().startsWith('<svg')) return <img alt="" src={`data:image/svg+xml;utf8,${encodeURIComponent(sole)}`} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />;
-  const figure = figureOf(data);
+  const whole = figureOf(data);
+  // What is drawn is as many as fit: said in the title where it is fewer than there are, not left for the reader to count.
+  const fit = whole?.kind === 'bars' ? 24 : whole?.kind === 'donut' ? Infinity : 40;
+  const figure = whole && whole.points.length > fit ? { ...whole, title: `${whole.title ? `${whole.title} -- ` : ''}the first ${fit} of ${whole.points.length}` } : whole;
   if (!figure) return <div style={{ margin: 'auto', color: 'var(--muted)' }}>{`A chart draws points -- a list of numbers, or {"kind", "title", "points": [{"label", "value"}]} -- and this is ${(JSON.stringify(data) ?? String(data)).slice(0, 100)}. A code step before it can make them.`}</div>;
   if (!figure.points.length) return <div style={{ margin: 'auto', color: 'var(--muted)' }}>{figure.title || 'Nothing to plot.'}</div>;
   // Bars have a least height of their own: with more of them than the box has room for, it scrolls rather than the letters shrinking.
@@ -109,7 +112,8 @@ function drawn(figure: Figure, W: number, H: number) {
   const { points } = figure;
   const top = figure.title ? 28 : 8;
   const title = figure.title && <text x={W / 2} y="17" textAnchor="middle" fontSize="13" fontWeight="600" style={{ fill: INK }}>{figure.title}</text>;
-  const max = Math.max(...points.map((one) => one.value), 0) || 1;
+  // Not `Math.max(...values)`: a spread of a long list is an error of its own.
+  const max = points.reduce((most, one) => Math.max(most, one.value), 0) || 1;
 
   if (figure.kind === 'donut') {
     const total = points.reduce((sum, one) => sum + Math.abs(one.value), 0) || 1;

@@ -110,7 +110,8 @@ export function windowsRoutes(deps: WindowsDeps) {
         }
         // What was written for the steps is the open project's, wherever it is saved to: a "Save as…" takes it along.
         const source = (asked.from ? write.graphAt(resolve(expandHome(asked.from))) : null) ?? there;
-        const before: Graph | undefined = source ? await project.loadGraph(source).catch(() => undefined) : undefined;
+        // Read it or refuse: a project that could not be read just now (a lock, a half-written file) is not one with no code, and saved over, would lose it.
+        const before: Graph | undefined = source ? await project.loadGraph(source) : undefined;
         const graph = windowsToGraph(windows, before);
         // The page finds an end point by its id, and two windows may each show a "Result": checked with every end point called by its
         // id, so that one name in two windows is not taken for a fault.

@@ -2,7 +2,7 @@ import { memo } from 'react';
 import type { GuiWidget } from '../kit/guiWidget';
 import { roundGoing, setEdit, useSession } from '../kit/api/session';
 import { GuiSurface } from './GuiSurface';
-import { guiInUse, roundError, type GuiDesign } from './guiInUse';
+import { guiInUse, roundError, roundFailed, type GuiDesign } from './guiInUse';
 
 /**
  * The GUI in use, for the host that runs rounds: *design* with what the
@@ -15,7 +15,8 @@ const LiveGui = memo(function LiveGui({ design, onEvent }: { design: GuiDesign; 
   const edits = useSession((s) => s.edits);
   const busy = useSession(roundGoing);
   const error = useSession((s) => roundError(s.round));
-  return <GuiSurface gui={guiInUse(design, { view, edits, busy, error })} onValue={(block, value) => setEdit(block.id, value)} onEvent={onEvent} />;
+  const stale = useSession((s) => roundFailed(s.round));
+  return <GuiSurface gui={guiInUse(design, { view, edits, busy, error, stale })} onValue={(block, value) => setEdit(block.id, value)} onEvent={onEvent} />;
 });
 
 export default LiveGui;

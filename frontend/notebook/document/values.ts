@@ -5,10 +5,19 @@ import { inBlock, mentionOf, outEnd, type Window, type WindowIn, type WindowOut 
 export { inBlock, outEnd };
 
 /** What an input holds before anyone has set it: what the window says, else what its kind starts at. */
-export function startValue(one: WindowIn): string | number {
+function startValue(one: WindowIn): string | number {
   if (one.kind === 'number') return typeof one.value === 'number' ? one.value : one.min ?? 0;
   if (one.kind === 'choice') return one.value !== undefined ? String(one.value) : one.options?.[0] ?? '';
   return one.value === undefined ? '' : String(one.value);
+}
+
+/**
+ * What an input holds now: what was set on the page (*set*, by block id), else its start. A choice set to a word that is no longer
+ * among its options -- they were edited since -- was not set to what it shows, which is the first.
+ */
+export function inputValue(one: WindowIn, set: Record<string, unknown>, blockId: string): unknown {
+  if (!(blockId in set) || (one.kind === 'choice' && !(one.options ?? []).includes(String(set[blockId])))) return startValue(one);
+  return set[blockId];
 }
 
 /** The window an input block belongs to, by its id (`<window>_in_<name>`): the one with the longest id that begins it, where one id begins another's. */

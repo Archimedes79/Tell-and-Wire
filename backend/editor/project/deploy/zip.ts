@@ -54,6 +54,8 @@ function u32(n: number): Buffer { const b = Buffer.alloc(4); b.writeUInt32LE(n >
 
 /** The archive holding *entries*, each deflated, in the order given. */
 export function zip(entries: ZipEntry[]): Buffer {
+  // The count is a 16-bit number in the format; past it the writer would fail with a message about a buffer.
+  if (entries.length > 0xffff) throw new Error(`A zip holds at most 65,535 files, and this one would hold ${entries.length}: give the tool fewer files to start on.`);
   const { date, time } = dosDateTime(new Date());
   const locals: Buffer[] = [];
   const central: Buffer[] = [];

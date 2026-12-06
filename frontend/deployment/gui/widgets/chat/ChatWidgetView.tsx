@@ -75,8 +75,9 @@ export default function ChatWidgetView({ value, onChange, onTrigger, busy, contr
     }
   };
 
+  // While the model shortens the turns the conversation stays as it is: its answer is written over what stood when it was asked.
   const send = () => {
-    if (busy || !pending.trim()) return;
+    if (busy || compacting || !pending.trim()) return;
     setProblem('');
     const next: ChatValue = { ...chat, pending: pending.trim() };
     onTrigger(next);
@@ -136,7 +137,7 @@ export default function ChatWidgetView({ value, onChange, onTrigger, busy, contr
           className="flex-1 min-w-0 rounded-lg px-3 py-2 text-sm resize-none"
           style={{ ...FIELD, height: 40 }}
           value={sending ? '' : pending}
-          readOnly={sending}
+          readOnly={sending || compacting}
           aria-busy={sending}
           onChange={(e) => onChange({ ...chat, pending: e.target.value })}
           onKeyDown={(e) => {
@@ -148,7 +149,7 @@ export default function ChatWidgetView({ value, onChange, onTrigger, busy, contr
           placeholder="Message…  (Enter sends, Shift+Enter for a new line)"
           aria-label="Message"
         />
-        <Button variant="primary" className="h-10 shrink-0" onClick={send} disabled={busy || !pending.trim()}>
+        <Button variant="primary" className="h-10 shrink-0" onClick={send} disabled={busy || compacting || !pending.trim()}>
           Send
         </Button>
         {foldable && (
@@ -167,7 +168,7 @@ export default function ChatWidgetView({ value, onChange, onTrigger, busy, contr
             size="sm"
             className="h-10 shrink-0"
             onClick={() => onChange({ messages: [], pending })}
-            disabled={busy}
+            disabled={busy || compacting}
             title="Forget this conversation and start a new one"
           >
             New chat

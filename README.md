@@ -32,7 +32,7 @@ products build it, on the same project format, and what one made the other opens
   picker, a dropdown, a slider, a button, a chart, a table, a chat. A block starts the graph at a
   start point and shows what an end point hands back -- by name, nothing is wired to the GUI, so
   either half can be redesigned without touching the other. A chat shows how full the model's
-  window is and, when a conversation grows long, has the model shorten it. The page is drawn in
+  window is and, when a conversation grows long, lets you have the model shorten it (**Compact**). The page is drawn in
   one of four colour schemes (Night, Paper, White, Graphite), the notebook's windows the same.
 
 **The notebook** is a page you write, like any web page, with windows standing in it to be used. A window takes what
@@ -99,8 +99,8 @@ specific ways:
 
 - **It serves one**, for graphs. `node backend/cli/main.ts --mcp --mcp-root <folder>` starts an MCP
   server on stdio with nine tools -- the graph guide, have this machine's model write a graph,
-  validate, save, run, run one node, test, list -- so an AI assistant can design and test Tell & Wire
-  graphs in that folder.
+  validate, save, run, what a graph offers by name (`graph_interface`), run one node, test, list -- so an AI
+  assistant can design and test Tell & Wire graphs in that folder.
 - **It uses them**, in AI nodes. An AI node can call the tools of MCP servers. A web reader and a
   Word and PDF reader come with the download (`mcp/`), and any other can be added
   (*Tools for an AI node*, below).
@@ -147,10 +147,22 @@ directory, so run the examples from the repository root:
 node backend/cli/main.ts examples/population_plotter          # run once, print the result as JSON
 node backend/cli/main.ts check examples/population_plotter    # what is wrong, without running
 node backend/cli/main.ts test --offline examples/nested_statistics   # node examples and kept runs
-node backend/cli/main.ts my_tool --serve                      # serve its GUI
-node backend/cli/main.ts my_tool --bundle ./out               # write a deployable folder
-node backend/cli/main.ts --mcp --mcp-root ./tools             # an MCP server on stdio
 ```
+
+The commands and options (a package has no `check`, `test`, `run-node`, `--keep`, `--bundle` or `--mcp`):
+
+| | |
+|---|---|
+| `check <tool>…` | What is wrong, without running; exit code 1 if anything is |
+| `test <tool>… [--offline] [--node ID]` | Each code and AI node on the example in its `input.js`, held to its `output.js`, and the kept runs again; `--offline` asks no model, `--node` tests that node only |
+| `run-node <tool> <node> ['{"port": value}']` | One node by itself, printed as JSON: on the inputs given, or on its `input.js` example |
+| `--event NAME`, `--value name=text` | Run the round that start point starts, sent a value (`file.content` reaches inside `file`) |
+| `--every 5m`, `--limit N` | Run again after each run (`30s`, `5m`, `2h`, `1d`), at most N times |
+| `--keep` | Keep the round, once it ran through, as a test in the project's `tests/` |
+| `--serve`, `--port N`, `--host ADDRESS` | Serve the tool's GUI, on the first free port from 8000 or on N, on `127.0.0.1` or on ADDRESS |
+| `--bundle FOLDER` | Write a folder to hand on |
+| `--editor FOLDER` | Serve the editor built in FOLDER (`npm start`) |
+| `--mcp`, `--mcp-root FOLDER` | An MCP server on stdio, for graphs in FOLDER |
 
 ## Set up a model
 

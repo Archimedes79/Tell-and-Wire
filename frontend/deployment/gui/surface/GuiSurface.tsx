@@ -44,6 +44,8 @@ export interface GuiModel {
   busy: boolean;
   /** Why the last round failed, in its own words; empty when it did not. */
   error: string;
+  /** The last round failed outright: what the blocks show is from the round before, and is drawn dimmed. */
+  stale?: boolean;
   /** For a GUI without blocks: what the graph hands back, each output under its label. */
   outputs: ShownOutput[];
   /** The graph has no nodes at all: nothing to run, nothing to show. */
@@ -114,11 +116,13 @@ export function GuiGrid({
  * none, and none of that code is in its bundle.
  */
 export function GuiBlock({
-  placement, value, incoming, onChange, onTrigger, fires, busy, style, frame, blockRef, keepRoom, children, content,
+  placement, value, incoming, stale, onChange, onTrigger, fires, busy, style, frame, blockRef, keepRoom, children, content,
 }: {
   placement: WidgetPlacement;
   value: unknown;
   incoming: unknown;
+  /** What it shows is from an earlier round, the last having failed: dimmed, and said so. */
+  stale?: boolean;
   onChange: (next: unknown) => void;
   onTrigger: (value?: unknown) => void;
   /** Using it starts a round: see `WidgetViewProps.fires`. */
@@ -157,10 +161,12 @@ export function GuiBlock({
       ref={blockRef}
       data-block
       className="relative rounded-xl flex flex-col gap-1 min-w-0 overflow-hidden"
+      title={stale && incoming !== undefined ? 'From the run before: the last one failed.' : undefined}
       style={{
         ...blockStyle(placement, waiting, narrow),
         ...toneStyle(widget.tone as Tone, look),
         alignSelf: sits,
+        opacity: stale && incoming !== undefined ? 0.45 : undefined,
         // A box's edge and a bare block's edge are the same line -- a field, a heading and a card start at one left margin, which
         // is the one thing a document must get right; what is in a box is set in from it.
         padding: bare ? '2px 0' : '10px 14px',
@@ -276,6 +282,7 @@ export function GuiSurface({ gui, onValue, onEvent }: {
                 key={widget.id}
                 placement={placement}
                 incoming={incoming}
+                stale={gui.stale}
                 value={blockValue(widget, gui.valueOf(widget), incoming)}
                 onChange={(next) => keep(widget, next)}
                 onTrigger={(next) => fire(widget, next)}

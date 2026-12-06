@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mkdtemp, readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -184,6 +184,16 @@ describe('state', () => {
     const again = await open(echo(), guiFile);
     expect(again.kept().gui).toEqual({ pick: 'b', shown: 'picked b' });
     expect(again.view().shown).toEqual({ shown: 'picked b' });
+  });
+
+  it('puts a state.json it cannot read aside, to start from nothing: the first round that keeps something must not write over it', async () => {
+    const file = await scratch();
+    await writeFile(file, '{ "session": "kept", ');
+    const session = await open(counter(), file);
+    expect(session.dropped.join(' ')).toMatch(/could not be read.*\.unreadable/);
+    await session.run(null);
+    expect(await readFile(`${file}.unreadable`, 'utf8')).toBe('{ "session": "kept", ');
+    expect(session.kept().nodes).toEqual({ count: { total: 1 } });
   });
 
   it('is not the project\'s: a save and a check leave state.json alone, and a bundle never carries it', async () => {

@@ -233,6 +233,8 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
       try {
         return await settings.save(asked);
       } catch (error) {
+        // A refusal is already said as it should be ("cannot be read ... fix it by hand"), with the file in it.
+        if (error instanceof Refusal) throw error;
         throw new Refusal(500, `Could not write ${settingsPath()}: ${messageOf(error)}`);
       }
     },
@@ -257,7 +259,6 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
   };
 }
 
-/** The editor as a part of a server (`serve`): the page it serves, the routes it adds, and what answers them. */
 /**
  * What a project holds beside its graph -- the page it is served with, its kept rounds -- copied from the project at *from*
  * into the one at *to*, where that has none: saved as another, a tool lost them, and was deployed without its page.
@@ -271,6 +272,7 @@ async function takeAlong(from: string, to: string): Promise<void> {
   }
 }
 
+/** The editor as a part of a server (`serve`): the page it serves, the routes it adds, and what answers them. */
 export function editorPart(dist: string) {
   return { dist, api: EDITOR_API, handlers: (held?: SessionHolder) => ({ ...productRoutes('editor'), ...editorRoutes(held) }) };
 }

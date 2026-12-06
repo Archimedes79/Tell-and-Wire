@@ -76,6 +76,8 @@ export default function App() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (!(event.ctrlKey || event.metaKey)) return;
+      // With a dialog open the keys are the dialog's: Ctrl+Z there must not undo the page behind it.
+      if (document.querySelector('[role="dialog"]')) return;
       const key = event.key.toLowerCase();
       const typing = (event.target as HTMLElement | null)?.closest?.('input, textarea, select');
       if (key === 's') {

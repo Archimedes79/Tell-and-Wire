@@ -36,10 +36,10 @@ export function inWindow(doc: Windows, id: string, change: (window: Window) => W
 /** A window with nothing in it yet but a first cell and a first output, on a page that has *others*. */
 export function newWindow(doc: Windows, title = 'New window'): Window {
   const name = freshName(title, doc.windows.map((window) => window.title));
-  // "New window 2" is `new_window2`, not `new_window_2`: no id begins another's followed by an underscore, as the nodes of a window are named.
-  let id = idOf(name).replace(/_(\d+)$/, '$1');
-  // "new_window2", not "new_window_2": no window's id begins another's followed by an underscore, as the nodes of a window do.
-  for (let n = 2; doc.windows.some((window) => window.id === id); n += 1) id = `${idOf(name)}${n}`;
+  // "New window 2" is `new_window2`, not `new_window_2`: no window's id begins another's followed by an underscore, as the nodes of a window are named.
+  const base = idOf(name).replace(/_(\d+)$/, '$1');
+  let id = base;
+  for (let n = 2; doc.windows.some((window) => window.id === id); n += 1) id = `${base}${n}`;
   return {
     id, title: name, span: 8,
     inputs: [{ name: 'Text', kind: 'text' }],

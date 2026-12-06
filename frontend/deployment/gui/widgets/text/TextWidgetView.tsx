@@ -48,7 +48,7 @@ export default function TextWidgetView({ widget }: WidgetViewProps) {
       className="h-full overflow-auto flex flex-col items-start"
       style={{ color: style.color, fontSize: style.fontSize }}
     >
-      <Markdown source={source} />
+      <Markdown source={source} tone={{ size: style.fontSize, color: style.color }} />
     </div>
   );
 }

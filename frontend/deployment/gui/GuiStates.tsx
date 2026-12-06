@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Modal from './kit/ui/Modal';
 import { call } from './kit/api/client';
 import { errorText } from './kit/api/errorText';
+import { forgetEdits } from './kit/api/session';
 import Button from './kit/ui/Button';
 import { ACCENT_FILL, ACCENT_TEXT, DIM, FIELD, LINE, MUTED } from './kit/ui/theme';
 
@@ -50,6 +51,8 @@ export default function GuiStates({ onClose }: { onClose: () => void }) {
   });
   const load = (which: string) => act(async () => {
     const { dropped } = await call('loadState', { name: which });
+    // What was set here and not sent would shadow what was loaded.
+    forgetEdits();
     return dropped.length ? `Loaded “${which}”. ${dropped.join(' ')}` : `Loaded “${which}”.`;
   });
 

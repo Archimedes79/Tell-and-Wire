@@ -40,6 +40,9 @@ const endedEarly = new Map<string, boolean>();
  */
 const ENDED_EARLY_KEPT = 16;
 
+/** What the id of a round the server turned down starts with (`roundRefused`): the server knows no such round. */
+const REFUSED = 'refused-';
+
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** Let go of what *sent* gave, now that its round ran to its end: unless it was set again since. */
@@ -50,7 +53,8 @@ function kept(edits: Record<string, unknown>, sent: Record<string, unknown>): Re
 function sessionTold(view: SessionView): void {
   useSession.setState((state) => ({
     view,
-    round: view.round ?? state.round,
+    // The server's word is the round: none there (a restart, another tab's Start over) is none here -- but a refusal, which only this GUI saw.
+    round: view.round ?? (state.round?.round_id.startsWith(REFUSED) ? state.round : null),
     // Another session -- another document, or a server started anew: what was
     // set for the one before is not this one's.
     ...(state.view && state.view.session !== view.session ? { edits: {}, sent: {} } : {}),
@@ -123,7 +127,7 @@ let refusals = 0;
 function refused(reason: string, started: RoundSnapshot['started']): RoundSnapshot {
   refusals += 1;
   return {
-    round_id: `refused-${refusals}`, done: true, cancelled: false, completed: 0, total: 0, current_label: '', running: [], finished: {},
+    round_id: `${REFUSED}${refusals}`, done: true, cancelled: false, completed: 0, total: 0, current_label: '', running: [], finished: {},
     item_done: 0, item_total: 0, idle_seconds: null, error: reason, result: null, outputs: null, started,
   };
 }

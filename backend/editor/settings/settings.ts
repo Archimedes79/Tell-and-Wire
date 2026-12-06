@@ -62,6 +62,13 @@ export function status(cwd = process.cwd(), env: Env = process.env): SettingsSta
   };
 }
 
+/** Why the file cannot be read. A JSON error quotes the text around the fault, and in this file that may be a key: only where it is is said. */
+function unreadable(error: unknown): string {
+  if (!(error instanceof SyntaxError)) return messageOf(error);
+  const where = /at position \d+(?: \(line \d+ column \d+\))?/.exec(error.message)?.[0];
+  return where ? `not valid JSON ${where}` : 'not valid JSON';
+}
+
 /**
  * Read the file, let *change* edit what it says, and write it back whole.
  *
@@ -74,7 +81,7 @@ export async function edit(change: (file: SettingsFile) => void, cwd = process.c
   try {
     file = parseSettingsFile(path);
   } catch (error) {
-    throw new Refusal(409, `${path} cannot be read (${messageOf(error)}). Fix it by hand first: saving over it now would lose the keys and tool servers in it.`);
+    throw new Refusal(409, `${path} cannot be read (${unreadable(error)}). Fix it by hand first: saving over it now would lose the keys and tool servers in it.`);
   }
   change(file);
   await mkdir(dirname(path), { recursive: true });

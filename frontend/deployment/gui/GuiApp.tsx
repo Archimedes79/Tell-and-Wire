@@ -77,11 +77,12 @@ export default function GuiApp() {
     load();
     return watchSession();
   }, [load]);
-  // Another design than the one drawn: another session, or this one's edited.
+  // Another design than the one drawn: another session, or this one's edited. And one that was never drawn, its load having failed: tried
+  // again once the server speaks (it was not up yet, or the design was being written).
   const held = view ? designOf(view.session, view.design_revision) : null;
   useEffect(() => {
-    if (design && held && held !== design.drawn) load();
-  }, [design, held, load]);
+    if (held && (design ? held !== design.drawn : loadError)) load();
+  }, [design, held, loadError, load]);
   // The tab of a tool someone was handed is called what the tool is.
   const toolName = design?.name;
   useEffect(() => {

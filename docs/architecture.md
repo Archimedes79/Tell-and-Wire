@@ -117,8 +117,8 @@ Everything a package carries, and what runs a tool in the editor and in the note
 | Box | Folders | Sub-blocks and what they hold |
 |---|---|---|
 | **Browser** | `frontend/deployment/`, `frontend/deployment/gui/`, `frontend/deployment/windows/` | `gui/`: what a deployed tool's browser loads -- `kit/` (API client, look, dialogs), `surface/` (the GUI drawn), `widgets/` (the block views). `windows/`: the page of framed windows a tool made of them shows, and running them in order; it knows no editor. |
-| **Session host** | `backend/deployment/host/`, `backend/deployment/gui/`, `backend/deployment/project/` | `host/`: `session.ts` (the graph in use, what nodes keep, `state.json`), `rounds.ts` (the queue of rounds), `serve.ts` and `http.ts` (the server), `api.ts` (the wire), `lifecycle.ts`, `browse.ts`. `gui/`: `hooks.ts`, the GUI as the host uses it. `project/`: `folder.ts` (reads a project folder), `layout.ts` (where things are in an install). |
-| **Graph execution engine** | `backend/deployment/runtime/` | `executor.ts` (a round), `latch.ts` and `reuse.ts` (what every node made last, and what may be reused), the core protocol (`protocol.ts`, in this process by `localCore.ts` or as a program of its own by `stdio.ts`), `examples.ts`, `nodes/` (the **runner** of every node kind), `services.ts` and `confine.ts` (what a node touches the world with, and the sandbox), `clock.ts`, `offline.ts`. |
+| **Session host** | `backend/deployment/host/`, `backend/deployment/gui/`, `backend/deployment/project/` | `host/`: `session.ts` (the graph in use, what nodes keep, `state.json`), `rounds.ts` (the queue of rounds), `serve.ts` and `http.ts` (the server), `api.ts` (the wire), `clock.ts` (the clock of a tool that runs by itself), `lifecycle.ts`, `browse.ts`. `gui/`: `hooks.ts`, the GUI as the host uses it. `project/`: `folder.ts` (reads a project folder), `layout.ts` (where things are in an install). |
+| **Graph execution engine** | `backend/deployment/runtime/` | `executor.ts` (a round), `latch.ts` and `reuse.ts` (what every node made last, and what may be reused), the core protocol (`protocol.ts`, in this process by `localCore.ts` or as a program of its own by `stdio.ts`), `examples.ts`, `nodes/` (the **runner** of every node kind), `services.ts` and `confine.ts` (what a node touches the world with, and the sandbox), `offline.ts`. |
 | **AI at run time** | `backend/deployment/runtime/ai/`, `mcp/`, `mcp/web/`, `mcp/documents/` | The model client and its settings, and the tool servers an AI node may call: a web reader and a Word and PDF reader, optional, each a package of its own. |
 
 Beside the blocks: `scripts/` (the launchers, packaging, the licence check), `docs/`, and `frontend/test/` (what the page's
@@ -916,8 +916,6 @@ For the editor only; a package leaves `backend/editor/` behind, so it answers no
 | `POST /api/graphs/rounds/keep` | Keep a round that ran through as a test of the project |
 | `POST /api/ai/generate`, `GET /api/ai/generate/progress` | ✨: write one of a node's files from the standard prompt and what was said to its chat (`ask`), or change the file there is as said (`refine.change`), and watch it being written |
 | `POST /api/ai/generate-graph` | ✨ Describe a graph: design a whole graph from a description, or change one |
-| `POST /api/windows/load`, `POST /api/windows/save` | The notebook: open a project with the windows it was made from (and whether the graph beside them is still what they made), and save windows as a project (`docs/notebook.md`) |
-| `POST /api/windows/describe` | Windows from a description, or the windows there are changed as it says; nothing is written |
 | `GET /api/ai/settings`, `POST /api/ai/settings`, `GET /api/ai/providers` | The two AI settings and the providers to choose from |
 | `GET /api/mcp/servers`, `POST /api/mcp/servers/:name` | The tool servers in `mcp/` and what this machine has set up; set one up (install its packages, write its entry, start it once) (loopback only) |
 | `POST /api/deploy/bundle` | Write the tool as a package zip |
@@ -926,6 +924,14 @@ For the editor only; a package leaves `backend/editor/` behind, so it answers no
 
 Types and table: `backend/editor/host/api.ts`; handlers: `editorRoutes` in
 `backend/editor/host/routes.ts`.
+
+### The notebook API
+
+Beside the product routes both products answer, the notebook's server has three of its own
+(`backend/notebook/api.ts`, handlers in `routes.ts`): `POST /api/windows/load` and `POST /api/windows/save` open a project with
+the windows it was made from (and say whether the graph beside them is still what they made) and save windows as a project;
+`POST /api/windows/describe` makes windows from a description, or changes the ones there are as it says, writing nothing
+(`docs/notebook.md`). It answers `POST /api/runtime/hold` as the editor does.
 
 ### The core protocol
 
@@ -1082,8 +1088,9 @@ folder. A package carries:
 
 It leaves out `backend/editor/`, `backend/architecture/`, the editor's folders in `graph/` and
 `gui/`, tests and `state.json`. Its model comes from the `TW_AI_*` variables or `ai-settings.json`
-beside `run.sh`. The downloadable editor (`scripts/package.mjs`) is not a package: it carries
-everything, with Node.
+beside `run.sh`. The downloadable editor (`scripts/package.mjs`) is not a package: it carries the
+whole editor and the tool servers, with Node -- and not the notebook, which has a download of its own
+(`scripts/package-notebook.mjs`); so the editor's Notebook button shows only in a checkout, where both are.
 
 ## Security boundaries
 
@@ -1139,6 +1146,8 @@ Besides the provider keys and addresses in the README:
 | `TW_ALLOWED_HOSTS` | Host names a server bound wider than loopback answers to, comma-separated |
 | `TW_EDITOR_ON_NETWORK` | Lets the editor start bound beyond this machine, when nobody else can reach its port |
 | `TW_NO_BROWSER` | Do not open a browser on start |
+| `PORT` | Read by the download's `run.cmd` and `run.sh` (the editor's and the notebook's): start on this port, not the first free one from 8000 |
+| `TW_DOCS_*`, `TW_WEB_*` | The tool servers' own settings: the folders and limits of the document reader, the limits of the web reader (`mcp/documents/README.md`, `mcp/web/README.md`) |
 | `TW_TIMEOUT_MS`, `TW_MCP_TIMEOUT_MS` | How long a model call (10 min) or an MCP tool call (2 min) may take; `0`: no limit |
 | `TW_MAX_TOKENS`, `TW_MAX_LLM_CALLS` | A model answer's token budget (4096; an answer cut off by it is an error); `node.llm` calls per body run (25) |
 | `TW_AI_ATTEMPTS`, `TW_AI_RETRY_DELAY` | How often a model call is tried when the line drops, the provider is busy or the answer is empty (3, at most 10), and the wait before the second try in seconds, doubled each time (1, at most 60) |

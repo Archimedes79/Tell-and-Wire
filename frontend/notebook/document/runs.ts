@@ -6,7 +6,7 @@
 
 import { call, wordsOf } from './api';
 import { compile, standing, useNotebook, type NodeState, type Outcome, type WindowResult } from './store';
-import { NO_CHAT, chatsOf, inBlock, outEnd, sentBy, startValue, starterOf } from './values';
+import { NO_CHAT, chatsOf, inBlock, inputValue, outEnd, sentBy, starterOf } from './values';
 import { afterEdit, afterRun, runOrder, type Window, type Windows } from '../../../gui/notebook/windows.ts';
 import { failedInPart, owns } from '../../../gui/windows/owns.ts';
 import { sliderRange } from '../../../gui/widgets/slider/range.ts';
@@ -31,9 +31,9 @@ const sleep = (ms: number) => new Promise<void>((over) => { setTimeout(over, ms)
 /** What an input holds now: what was set on the page, else what its window says. */
 function heldValue(window: Window, blockId: string): unknown {
   const set = useNotebook.getState().values;
-  if (blockId in set) return set[blockId];
   const one = window.inputs.find((input) => inBlock(window, input) === blockId);
-  if (one) return startValue(one);
+  if (one) return inputValue(one, set, blockId);
+  if (blockId in set) return set[blockId];
   return chatsOf(window).some((chat) => outEnd(window, chat) === blockId) ? NO_CHAT : undefined;
 }
 

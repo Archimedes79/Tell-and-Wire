@@ -11,6 +11,7 @@ import { stopRound } from '../../../deployment/gui/kit/api/start';
 import {
   buildReactFlowGraph, defaultMetadata, exported, normalizeGraph,
 } from '../model/graphDoc';
+import { takeNewSenders } from '../model/wires';
 import { endCoalescing, historyActions } from './history';
 import { flushPanels } from './flushPanels';
 import { subgraphActions } from './subgraphs';
@@ -357,9 +358,11 @@ export const useGraphStore = create<GraphStore>()(
 
     setGui: (blocks, { coalesce, add = [] } = {}) => {
       get().commit(coalesce);
+      const before = get().gui as GuiWidget[];
       set((state) => {
         state.gui = blocks as never;
         for (const node of add) state.rfNodes.push({ id: node.id, type: 'graphNode', position: node.position, data: { graphNode: node } } as never);
+        takeNewSenders(state.rfNodes as never, state.rfEdges as never, before, blocks);
       });
       // A start point a block makes stands at the left, where a run begins.
       if (add.length) get().refit();
