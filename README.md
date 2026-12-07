@@ -279,13 +279,6 @@ inherit variables named like keys, tokens, secrets or passwords from the environ
 it what it needs in its own `env`. A tool call gets two minutes
 (`TW_MCP_TIMEOUT_MS`, `0` for none), and the model at most eight turns of calls per answer.
 
-## Container
-
-```bash
-docker compose up --build    # the editor beside a model server container, on 127.0.0.1:8000
-docker run -p 127.0.0.1:8000:8000 -v ./data:/app/data ghcr.io/archimedes79/tell-and-wire:latest
-```
-
 ## Examples
 
 [`examples/`](examples/) holds nine tools, each a folder; open one with **File → Open…**. The

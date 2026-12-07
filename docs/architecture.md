@@ -1128,8 +1128,7 @@ what a maintainer can reason about. The other ways were looked at and are not ta
 ## Security boundaries
 
 - Everything binds to loopback; nothing asks who is calling. The editor refuses to start bound wider
-  (`--host`, a container) unless `TW_EDITOR_ON_NETWORK=1` says the port is open to nobody else (the
-  Docker image sets it: `docker-compose.yml` publishes on the host's `127.0.0.1`). A tool bound wider
+  (`--host`) unless `TW_EDITOR_ON_NETWORK=1` says the port is open to nobody else. A tool bound wider
   prints a warning, and every route is open to whoever reaches the port, except the ones `api.ts`
   marks `local` (browsing, finding projects and files, opening a node's file in an editor) and a
   round that sets a picker's file or folder: those answer 403. What stays open includes opening and
@@ -1197,5 +1196,5 @@ needs it), `npm test` (Vitest in `graph/`, `backend/` and `frontend/`), `npm run
 against the licences it may have, `scripts/licenses.mjs`). CI (`.github/workflows/ci.yml`) runs
 these, then `node backend/cli/main.ts check` and `test --offline` over every folder in `examples/`,
 and `node --test scripts/launcher.test.mjs scripts/package.test.mjs` (the package test on Linux and
-Windows). A green push to `main` rebuilds the `latest` pre-release and the container image; a
+Windows). A green push to `main` rebuilds the `latest` pre-release; a
 `vX.Y.Z` tag publishes a release with the Windows and Linux zips.

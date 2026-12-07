@@ -2,8 +2,8 @@
 //
 // Tell & Wire has no runtime dependencies -- only devDependencies -- and Node
 // runs its TypeScript unbuilt. So everything a recipient needs is source plus
-// the already-built page: unzip, run the script, no `npm install`, no build,
-// no Docker. The tool servers under mcp/ are the exception that proves it: they
+// the already-built page: unzip, run the script, no `npm install`, no build.
+// The tool servers under mcp/ are the exception that proves it: they
 // have dependencies of their own, so they come with them, installed here, as
 // `npm ci --omit=dev` leaves them and with their licences -- the download
 // carries Node and no npm, so a server that were left to install itself
@@ -114,7 +114,7 @@ function version() {
 // at its top on Windows, bin/node elsewhere -- whose binary and LICENSE go into
 // the zip as node/. That zip is for that system only, and needs nothing
 // installed: having to install Node 24 first was what stopped people who only
-// wanted to try it, and was why they reached for the container instead.
+// wanted to try it.
 const args = process.argv.slice(2);
 const nodeAt = args.indexOf('--node');
 const nodeFolder = nodeAt >= 0 ? args.splice(nodeAt, 2)[1] : undefined;

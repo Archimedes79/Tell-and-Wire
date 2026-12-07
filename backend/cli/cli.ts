@@ -263,8 +263,8 @@ export async function runServer(options: CliOptions, given?: Product): Promise<n
 
   // The editor opens, saves and runs code at any path, and keeps the keys, for
   // whoever reaches it, asking nobody who they are: beyond this machine that is
-  // said out loud, not left to a flag typed in passing. A container opts in
-  // (its loopback is its own); a tool the editor is not serving needs no opt-in.
+  // said out loud, not left to a flag typed in passing. A tool the editor is
+  // not serving needs no opt-in.
   if (product && options.host && !isLoopbackHost(options.host) && process.env.TW_EDITOR_ON_NETWORK !== '1') {
     throw new Error(
       `The ${product.name} runs code, writes files and keeps keys for whoever reaches it, so it is not offered on ${options.host}.`
