@@ -257,6 +257,12 @@ const GraphNodeView = memo(({ id, data, selected }: NodeProps<RFNodeData>) => {
             title="Working now"
           />
         )}
+        {/* Said where it is worth knowing: a node that takes a second or more, which is the one to wait for. */}
+        {!going && (executionResult?.took_ms ?? 0) >= 1000 && (
+          <span className="shrink-0 text-xs tabular-nums" style={{ color: MUTED }} title="How long it ran, the last time">
+            {(executionResult!.took_ms! / 1000).toFixed(executionResult!.took_ms! < 10_000 ? 1 : 0)} s
+          </span>
+        )}
         {status && !working && (
           <span
             className="w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-bold leading-none shrink-0"

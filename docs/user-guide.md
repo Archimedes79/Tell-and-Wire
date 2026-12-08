@@ -344,7 +344,8 @@ it; the delivered GUI has a Stop of its own while a run goes.
   done gets its mark -- ✓ done, ! failed, – did not run -- as it finishes. The bar says how many
   nodes are done and which one is working.
 - After a run every node's card shows what it made: a line of text, a row count, a
-  small chart, a thumbnail, or the first line of an error.
+  small chart, a thumbnail, or the first line of an error. A node that took a second or more
+  also says how long.
 - **The run report.** The word that ends the run in the bar (*success*, *partial*, *error*, with
   **· Report**) opens it, as does the **Report** button on a failure's notice. It lists every node
   in the order it ran, says in plain words what to look at first -- the AI that cannot be reached,

@@ -119,6 +119,8 @@ export interface NodeResult {
   held?: boolean;
   /** It ran only as context, nothing it depends on had changed, and `outputs` is what it made last time (`backend/deployment/runtime/reuse.ts`). */
   reused?: boolean;
+  /** How long it ran, in milliseconds, what its inputs read included. Not there where it did not run. */
+  took_ms?: number;
 }
 
 /**
