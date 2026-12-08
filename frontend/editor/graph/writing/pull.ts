@@ -90,6 +90,28 @@ export async function arrivedAt(node: GraphNode, graph: Graph): Promise<Arrived>
   return { inputs: got.inputs, texts, unread, error: null, doubts: got.doubts };
 }
 
+/** Whether *value* is nothing to show a node: absent, or an empty text, list or object. */
+const blank = (value: unknown): boolean => value === undefined || value === null
+  || (typeof value === 'string' ? !value.trim() : typeof value === 'object' && !Object.keys(value).length);
+
+/**
+ * *arrived*, with what the *last* run handed *node* where the run for this pull
+ * brought nothing -- and which inputs that is (`fromLast`). A message typed on
+ * the GUI is sent once and its box is empty again, so only the run it was sent
+ * with had it. Not for an input that reads a file: a run keeps its path.
+ */
+export function withLastRun(node: GraphNode, arrived: Arrived, last: Record<string, unknown> | undefined): Arrived & { fromLast: string[] } {
+  const reads = new Set(filePorts(node, registry));
+  const fromLast = node.inputs.map((port) => port.id).filter((id) => !reads.has(id) && blank(arrived.inputs[id]) && !blank(last?.[id]));
+  return { ...arrived, fromLast, inputs: { ...arrived.inputs, ...Object.fromEntries(fromLast.map((id) => [id, last?.[id]])) } };
+}
+
+/** The wired inputs of *node* whose example is there and says nothing: what is written against it is written against nothing. */
+export function emptyExamples(node: GraphNode, ports: PulledPort[], edges: Wire[]): string[] {
+  const wired = new Set(edges.filter((edge) => edge.target === node.id).map((edge) => edge.targetHandle));
+  return ports.filter((port) => wired.has(port.id) && port.example !== undefined && blank(port.example)).map((port) => port.id);
+}
+
 /** The inputs of *node* as a pull writes them (`inputFile`), from what *arrived* of a run before it. */
 export function pulledPorts(node: GraphNode, nodes: GraphNode[], edges: Wire[], arrived: Pick<Arrived, 'inputs' | 'texts'>): PulledPort[] {
   const reads = new Set(filePorts(node, registry));

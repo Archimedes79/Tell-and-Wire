@@ -140,7 +140,9 @@ names other ports than the node has.
 - **Pull input** writes `input.js` from the graph, with no model: its types from the
   `output.js` of the node wired before it, its example from running what comes before it on
   the example data -- a file an input reads is read for you. If a node before it asks a model,
-  that is a model call, and the button says so.
+  that is a model call, and the button says so. A message typed on the GUI is sent once, so
+  its example is what the last run handed the node; where there is neither, the pull says the
+  example is empty.
 - **Pull output** takes the place of the output's **Chat** where every output goes into a field of a
   data node: `output.js` is read off the field -- its type, and the filled example of what it
   holds. No model, no run.
