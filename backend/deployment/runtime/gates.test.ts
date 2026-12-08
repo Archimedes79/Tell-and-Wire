@@ -66,6 +66,9 @@ describe('the ◆ is a gate', () => {
     expect(began(second, 'read')).toBe(false);                        // not pressed *this* round
     expect(result(second, 'reader')).toMatchObject({ status: 'skipped', held: true, outputs: { text: 'the file' } });
     expect(result(second, 'shown')!.inputs.value).toBe('long: the file');
+    // A node that ran says how long it took; one that stood still took no time.
+    expect(result(first, 'reader')!.took_ms).toEqual(expect.any(Number));
+    expect(result(second, 'reader')!.took_ms).toBeUndefined();
 
     // A gate that never opened has nothing to hold.
     ran = [];

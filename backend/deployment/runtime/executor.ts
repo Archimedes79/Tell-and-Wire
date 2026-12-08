@@ -346,6 +346,7 @@ export async function executeGraph(graph: Graph, options: RunOptions): Promise<E
       }
 
       runtime.report?.({ type: 'node_start', node_id: nodeId });
+      const began = Date.now();
 
       try {
         // What the run reports having received is what came off the wires --
@@ -377,7 +378,7 @@ export async function executeGraph(graph: Graph, options: RunOptions): Promise<E
         if (key && !failures.length) options.reuse!.set(key, produced);
         const result = ranTo(element, node, inputs, produced, failures, notes);
         if (result.status === 'partial') partial.add(nodeId);
-        finish(result);
+        finish({ ...result, took_ms: Date.now() - began });
       } catch (error) {
         // Stopped in the middle of this node: not the node's failure, and not
         // something a catch-errors port should turn into data.
@@ -393,7 +394,7 @@ export async function executeGraph(graph: Graph, options: RunOptions): Promise<E
         } else {
           failed.add(nodeId);
         }
-        finish(result);
+        finish({ ...result, took_ms: Date.now() - began });
       }
     }
   }
