@@ -17,7 +17,9 @@ import {
   type Refine, type Write,
 } from '../writing/generation';
 import { inputFilesOf } from '../writing/exampleFile';
-import { arrivedAt, modelsBefore, onlyStated, pullGap, pullable, pullableOutput, pulledOutputs, pulledPorts, statedPorts, type Arrived } from '../writing/pull';
+import {
+  arrivedAt, emptyExamples, modelsBefore, onlyStated, pullGap, pullable, pullableOutput, pulledOutputs, pulledPorts, statedPorts, withLastRun, type Arrived,
+} from '../writing/pull';
 import { inputFile, outputFile } from '../../../../graph/editor/pull.ts';
 import type { NodePanel } from './nodePanel';
 
@@ -78,7 +80,11 @@ export async function pullInput(nodeId: string, target: Target): Promise<boolean
   let complete = false;
   const written = await runGenerate(nodeId, {
     pending: 'Running what feeds it…',
-    run: () => arrivedAt(target.node() ?? start, graphOf(target)),
+    run: async () => {
+      const arrived = await arrivedAt(target.node() ?? start, graphOf(target));
+      const last = around(target).executionResult?.node_results.find((result) => result.node_id === nodeId);
+      return withLastRun(target.node() ?? start, arrived, last?.inputs);
+    },
     apply: (arrived) => change(target, (now) => ({ ...now, config: { ...now.config, input_definition: inputFile(portsOf(now, arrived)) } })),
     success: (arrived) => {
       const now = target.node() ?? start;
@@ -93,8 +99,13 @@ export async function pullInput(nodeId: string, target: Target): Promise<boolean
         return `⚠️ input.js pulled, but a run brought nothing for ${stated.join(', ')}: the example there is the one the node before it states in its output.js, not what it made. If that node should have run, open it and press ▶ Try, then pull again.`;
       }
       const doubts = arrived.doubts ?? [];
-      return doubts.length
-        ? `⚠️ input.js pulled, but ${doubts.join('; ')}.`
+      if (doubts.length) return `⚠️ input.js pulled, but ${doubts.join('; ')}.`;
+      const named = (ids: string[]) => ids.map((id) => `"${id}"`).join(', ');
+      // Said and gone on with: what is written next is still to be had, and a run gives the pull its example.
+      const empty = emptyExamples(now, ports, edges);
+      if (empty.length) return `⚠️ input.js pulled, but the example of ${named(empty)} is empty. Run the tool with something real, then press Pull again.`;
+      return arrived.fromLast.length
+        ? `✅ input.js pulled: its definition from the nodes before it, and as the example of ${named(arrived.fromLast)} what the last run handed it.`
         : '✅ input.js pulled: its definition from the nodes before it, its example from running them.';
     },
     failure: 'Pulling input.js failed',

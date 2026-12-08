@@ -3,7 +3,7 @@ import type { GraphNode, Port, Wire } from '../../document/graph';
 import { NODE_KINDS } from '../../document/model/nodeKinds';
 import { definitionExample, typedefProperties } from '../../../../graph/files/definition.ts';
 import { inputFile, outputFile } from '../../../../graph/editor/pull.ts';
-import { modelsBefore, onlyStated, pullGap, pullable, pullableOutput, pulledOutputs, pulledPorts, statedPorts } from './pull';
+import { emptyExamples, modelsBefore, onlyStated, pullGap, pullable, pullableOutput, pulledOutputs, pulledPorts, statedPorts, withLastRun } from './pull';
 
 /**
  * Pull: input.js read off the graph -- the type from the output.js of the node
@@ -52,6 +52,13 @@ describe('pulling an input', () => {
     // One call of a node that runs per item is handed one item of the list that arrives.
     const each: GraphNode = { ...counter, inputs: [port('text', { multi: true })], config: { ...counter.config, batch_mode: 'per_item' } };
     expect(pulledPorts(each, nodes, edges, { inputs: { text: ['first', 'second'] }, texts: {} })[0]).toMatchObject({ type: 'string', example: 'first' });
+
+    // A message is sent once: where a run for the pull brings nothing, what the last run handed the node is the example.
+    const sent = { inputs: { text: '' }, texts: {}, unread: [], error: null };
+    expect(withLastRun(counter, sent, { text: 'What was typed.' })).toMatchObject({ inputs: { text: 'What was typed.' }, fromLast: ['text'] });
+    expect(withLastRun(counter, { ...sent, inputs: { text: 'New.' } }, { text: 'Old.' })).toMatchObject({ inputs: { text: 'New.' }, fromLast: [] });
+    // With neither, the example is empty, and the pull says so.
+    expect(emptyExamples(counter, pulledPorts(counter, nodes, edges, sent), edges)).toEqual(['text']);
   });
 
   it('reads an input off what the node before it says it hands on, with nothing run -- a list of it where that node runs per item', () => {
