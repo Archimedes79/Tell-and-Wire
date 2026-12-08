@@ -135,6 +135,8 @@ describe('every example', () => {
       const result = await (await Session.open(await load(name), { runtime, gui: guiHooks })).run(null);
       expect(result.node_results.filter((n) => n.status === 'error').map((n) => `${n.node_id}: ${n.error}`), name).toEqual([]);
       expect(result.status, name).toBe('success');
+      // Nor is a node handed something other than its input.js says: a shipped tool does not warn about itself.
+      expect(result.node_results.flatMap((n) => n.messages ?? []).filter((said) => said.startsWith('Does not fit its input.js')), name).toEqual([]);
     }
   }, 600_000);
 

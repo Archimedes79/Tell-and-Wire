@@ -1,2 +1,2 @@
-/** @typedef {Object} Input @property {number} gross gross pay, before tax */
-module.exports = { "gross": 200 };
+/** @typedef {Object} Input @property {string} gross gross pay, before tax, as typed */
+module.exports = { "gross": "200" };
