@@ -167,7 +167,7 @@ checks that the graph on disk is what its windows make, and presses the buttons 
 A cell that runs several models in parallel (steps stand one under the other and run in turn; `paper_review_panel` is one cell
 for each reviewer), a memory that lasts between rounds (the counter), and starting by itself (when the tool starts, every few minutes).
 The notebook's own look -- the bar, the dock, the ground -- is a pale ground with white cards; the scheme of the tool is kept in the document and told
-to the model, and the delivered tool draws it. A tool that says no look is White; the others are chosen at the top. The graph editor has a look of its own too (toolbar, beside Help; white by default), kept in the browser and not in any file.
+to the model, and the delivered tool draws it. A tool that says no look is White; the others are chosen at the top. The graph editor has a look of its own too (**⚙ Settings → Appearance**; white by default), kept in the browser and not in any file.
 
 ## Two more details
 

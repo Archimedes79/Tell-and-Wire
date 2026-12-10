@@ -75,7 +75,7 @@ products build it, on the same project format, and what one made the other opens
   what comes out, with an example each way. A schedule table says in which step each node runs
   -- and which may run side by side.
 - **The GUI** (GUI tab). The page a person uses the tool through, in the browser: text, a file
-  picker, a dropdown, a slider, a button, a chart, a table, a chat. A block starts the graph at a
+  picker, a dropdown, a slider, a button, a chart, a table, a picture, a chat. A block starts the graph at a
   start point and shows what an end point hands back -- by name, nothing is wired to the GUI, so
   either half can be redesigned without touching the other. A chat shows how full the model's
   window is and, when a conversation grows long, lets you have the model shorten it (**Compact**). The page is drawn in

@@ -241,9 +241,9 @@ session answers by name. The **Example** file is what a node before it is shaped
 - **Tools for the model.** An AI node can let its model call tools while it answers: a web page
   to read, a Word or PDF file in a folder you name. In the node's settings, **Tools the model may
   use → + Add MCP server** lists the servers that come with Tell & Wire (one click for the web
-  reader; the document reader asks for its folders first) and takes any other MCP server by its
-  address. **Edit config** changes a server's settings on this machine, **Remove** takes it off the
-  node. See [mcp/](../mcp/README.md).
+  reader; the document reader asks for its folders first) and takes any other MCP server by the
+  name this machine's settings file gives it (`mcp_servers`). **Edit config** changes a server's
+  settings on this machine, **Remove** takes it off the node. See [mcp/](../mcp/README.md).
 
 ## 5. Start points and end points
 
