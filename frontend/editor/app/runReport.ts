@@ -118,6 +118,7 @@ export function wentWell(result: ExecutionResult & { fresh?: string[] }, nodes: 
 export function runReport(result: ExecutionResult & { fresh?: string[] }, nodes: (Pick<GraphNode, 'id' | 'label'> & { node_type?: string })[]): RunReport {
   const labelOf = (id: string) => nodes.find((node) => node.id === id)?.label || id;
   const reported = result.node_results.map((one) => reportNode(one, labelOf(one.node_id)));
+  const fresh = (node: ReportNode) => node.status === 'success' && (!result.fresh || result.fresh.includes(node.id));
   const bareIds = bareEnds(result, nodes);
   const bare = reported.filter((node) => bareIds.includes(node.id));
   for (const node of bare) node.plain = 'Nothing arrived here: what it shows is empty.';
