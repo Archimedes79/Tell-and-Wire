@@ -226,11 +226,14 @@ export class Session {
     }
     // What cannot be read is not written over by the first round that keeps something: it is put aside, where a person can mend it.
     const aside = unreadable ? `${file}.unreadable` : null;
-    if (aside) await rename(file!, aside).catch(() => undefined);
+    const putAside = aside !== null && await rename(file!, aside).then(() => true, () => false);
     const session = new Session(typeof kept?.session === 'string' ? kept.session : randomUUID(), graph, options);
     if (kept) session.recall(kept);
     await session.core.open(session.held);
-    if (aside) session.notes = [`${basename(file!)} could not be read: this session starts with nothing kept, and the file stays as ${basename(aside)}.`];
+    if (aside) {
+      const fate = putAside ? `the file stays as ${basename(aside)}` : 'it could not be put aside, and the first round that keeps something writes over it';
+      session.notes = [`${basename(file!)} could not be read: this session starts with nothing kept, and ${fate}.`];
+    }
     return session;
   }
 
