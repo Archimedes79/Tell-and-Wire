@@ -124,7 +124,7 @@ const answers = (windows: Windows['windows']): unknown => windows.map(({ span: _
   inputs: inputs.map(({ width: _width, rows: _rows, ...one }) => one),
   outputs: outputs.map(({ width: _width, rows: _rows, ...one }) => one),
 }));
-export const sameWindows = (a: Windows, b: Windows): boolean => JSON.stringify(answers(a.windows)) === JSON.stringify(answers(b.windows));
+const sameWindows =(a: Windows, b: Windows): boolean => JSON.stringify(answers(a.windows)) === JSON.stringify(answers(b.windows));
 
 /**
  * The windows whose answers still stand after the document went from *before* to *after*: those written the same, that take from no window
@@ -259,7 +259,8 @@ export const useNotebook = create<NotebookState>((set, get) => ({
       set({ error: wordsOf(error, 'The model could not make windows of that.'), said: modelSaid(error) });
       return false;
     } finally {
-      set({ busy: '' });
+      // A save may be writing meanwhile (Ctrl+S): it is still writing.
+      set((state) => ({ busy: state.busy === 'describing' ? '' : state.busy }));
     }
   },
 
