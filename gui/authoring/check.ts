@@ -172,7 +172,7 @@ export function problemsIn(graph: Graph, inside = '', depth = 0): Problem[] {
       fix: 'End every branch in an "end" node -- an end point, what the graph hands back under its name, which a block on the GUI can show; config.write_mode "file" or "directory" writes it too.',
     });
   }
-  if (!inside) problems.push(...sharedResultLabels(graph), ...guiProblems(graph, registry));
+  if (!inside) problems.push(...sharedResultLabels(graph), ...sharedWrites(graph), ...guiProblems(graph, registry));
 
   return problems;
 }
@@ -207,6 +207,23 @@ function sharedResultLabels(graph: Graph): Problem[] {
     });
   }
   return problems;
+}
+
+/**
+ * Nodes set to write to the same place -- one file, or one name in one folder: what one writes, the other writes over,
+ * and in a folder what a run left under a name is removed by the next one that writes it. Each run then
+ * keeps the last one's files only, and nothing says that anything was lost.
+ */
+function sharedWrites(graph: Graph): Problem[] {
+  const bySlot = new Map<string, string[]>();
+  for (const node of graph.nodes) {
+    for (const slot of registry.node(node.node_type)?.writes(node) ?? []) bySlot.set(slot, [...(bySlot.get(slot) ?? []), node.id]);
+  }
+  return [...bySlot].filter(([, ids]) => ids.length > 1).map(([slot, ids]) => ({
+    where: `nodes ${names(ids)}`,
+    problem: `These end points write to the same place, "${slot}": what one writes, the other writes over.`,
+    fix: 'Give each its own file or folder (config.path); in a folder, a value of its own name is a place of its own too.',
+  }));
 }
 
 /** The same problem, said about a graph that is inside a node. */
