@@ -23,7 +23,7 @@ import type { AiRequest, AiService, ToolAccess, ToolSpec } from '../../../../gra
 import { DEFAULT_ENDPOINTS } from '../../../../graph/endpoints.ts';
 
 /** What carries a model call: as much of `fetch` as one needs. */
-export type Send = (url: string, init: { method: 'POST'; headers: Record<string, string>; body: string; signal: AbortSignal }) =>
+type Send =(url: string, init: { method: 'POST'; headers: Record<string, string>; body: string; signal: AbortSignal }) =>
   Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 
 /**
