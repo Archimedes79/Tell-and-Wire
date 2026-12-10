@@ -85,7 +85,7 @@ export default function FileMenu({ actions, where }: { actions: FileAction[]; wh
       return;
     }
     const bounds = button.current.getBoundingClientRect();
-    setAt({ left: Math.max(8, Math.min(bounds.left, window.innerWidth - 272)), top: bounds.bottom + 4 });
+    setAt({ left: Math.max(8, Math.min(bounds.left, window.innerWidth - 304)), top: bounds.bottom + 4 });
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -126,7 +126,7 @@ export default function FileMenu({ actions, where }: { actions: FileAction[]; wh
           ref={menu}
           role="menu"
           aria-label="File"
-          className="nokey fixed z-50 w-64 rounded-lg py-1 shadow-2xl"
+          className="nokey fixed z-50 w-72 rounded-lg py-1 shadow-2xl"
           style={{ ...PANEL, left: at.left, top: at.top }}
           onKeyDown={onKeyDown}
         >
@@ -149,7 +149,7 @@ export default function FileMenu({ actions, where }: { actions: FileAction[]; wh
               >
                 <span className="flex-1 min-w-0">
                   <span className="block">{action.label}</span>
-                  {action.hint && <span className="block truncate text-xs" style={{ color: DIM }}>{action.hint}</span>}
+                  {action.hint && <span className="block text-xs" style={{ color: DIM }}>{action.hint}</span>}
                 </span>
                 {action.shortcut && <span className="shrink-0 text-xs" style={{ color: DIM }}>{action.shortcut}</span>}
               </button>
