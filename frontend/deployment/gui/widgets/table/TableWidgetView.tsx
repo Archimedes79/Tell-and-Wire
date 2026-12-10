@@ -142,7 +142,7 @@ export default function TableWidgetView({ widget, value, incoming }: WidgetViewP
           </tbody>
         </table>
       </div>
-      <SaveButton title="Save this table as a CSV file" onSave={save} />
+      <SaveButton title="Save this table as a CSV file" onSave={save} below />
     </div>
   );
 }
