@@ -110,7 +110,7 @@ function graphIn(answer: unknown): Record<string, unknown> | null {
   return {
     ...document,
     edges: document.edges.map((edge: Record<string, unknown>) => (edge && typeof edge === 'object' && typeof edge.id !== 'string'
-      ? { id: `${edge.source_node_id}.${edge.source_port_id} -> ${edge.target_node_id}.${edge.target_port_id}`, ...edge }
+      ? { ...edge, id: `${edge.source_node_id}.${edge.source_port_id} -> ${edge.target_node_id}.${edge.target_port_id}` }
       : edge)),
   };
 }
