@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExecutionResult } from '../document/graph';
-import { explain, reportText, runReport } from './runReport';
+import { explain, reportText, runReport, wentWell } from './runReport';
 
 const nodes = [{ id: 'read', label: 'Read file' }, { id: 'ask', label: 'Summarize' }, { id: 'end', label: 'Result' }];
 
@@ -84,6 +84,16 @@ describe('the report of a run', () => {
     expect(runReport({ status: 'success', outputs: {}, node_results: [end('end', 'x'), end('errors', null)] }, two).well).toBe(true);
     expect(runReport({ status: 'success', outputs: {}, node_results: [end('end', ''), end('errors', 'x')], fresh: ['errors'] }, two).well).toBe(true);
     expect(ran([{ a: 1 }]).summary).toBe('It went well: 2 of 2 nodes ran.');
+    // Asked after every run, it reads no more than what the end points were handed: data nobody looks at is not turned into text.
+    const unread = { toJSON() { throw new Error('turned into text'); } };
+    const run = (value: unknown): ExecutionResult => ({
+      status: 'success', outputs: {},
+      node_results: [{ node_id: 'read', status: 'success', inputs: { text: unread }, outputs: { rows: unread } }, { node_id: 'end', status: 'success', inputs: { value }, outputs: {} }],
+    });
+    expect(wentWell(run('x'), typed)).toBe(true);
+    expect(wentWell(run(''), typed)).toBe(false);
+    expect(wentWell({ ...run('x'), status: 'partial' }, typed)).toBe(false);
+    expect(() => runReport(run('x'), typed)).toThrow('turned into text');
   });
 
   it('is plain text that carries no data of the person unless asked to', () => {

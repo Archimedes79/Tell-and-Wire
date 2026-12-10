@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { say } from '../document/store/noticeBoard';
-import { runReport } from './runReport';
+import { runReport, wentWell } from './runReport';
 import { BookOpen, FileText, Play, Redo2, Settings, Square, Undo2, Wand2 } from 'lucide-react';
 import ToolbarButton from '../../deployment/gui/kit/ui/ToolbarButton';
 import Button from '../../deployment/gui/kit/ui/Button';
@@ -114,13 +114,14 @@ export default function Toolbar({
   useEffect(() => {
     if (!executionResult || executionResult === told.current) return;
     told.current = executionResult;
-    const report = runReport(executionResult, useGraphStore.getState().rootGraph().nodes);
+    const { nodes } = useGraphStore.getState().rootGraph();
     // A run that ended in success and left the table empty is said too: "success" alone sends nobody to look.
     const { status } = executionResult;
-    if (!(status === 'error' || status === 'partial' || (status === 'success' && !report.well))) {
+    if (!(status === 'error' || status === 'partial' || (status === 'success' && !wentWell(executionResult, nodes)))) {
       say('run', '');
       return;
     }
+    const report = runReport(executionResult, nodes);
     say('run', report.summary, {
       level: executionResult.status === 'error' ? 'error' : 'warning',
       action: { label: 'Report', run: onOpenReport },

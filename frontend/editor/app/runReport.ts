@@ -95,18 +95,31 @@ function reportNode(result: NodeResult, label: string): ReportNode {
   return { id: result.node_id, label, status, plain, error, messages, inputs: glance(result.inputs), outputs: glance(result.outputs) };
 }
 
+/**
+ * The end points that were handed nothing, by id: every node ran, and the table the person looks at is empty.
+ * It reads no more than what went in, so that it can be asked after every run, and the report is built only for one that is looked at.
+ */
+function bareEnds(result: ExecutionResult & { fresh?: string[] }, nodes: (Pick<GraphNode, 'id'> & { node_type?: string })[]): string[] {
+  const shows = (id: string) => registry.node(nodes.find((node) => node.id === id)?.node_type ?? '')?.isResult === true;
+  // Only what this round ran is judged: what an earlier round left standing was said then.
+  const ends = result.node_results.filter((one) => !one.held && one.status === 'success'
+    && (!result.fresh || result.fresh.includes(one.node_id)) && shows(one.node_id));
+  const empty = ends.filter((one) => Object.values(one.inputs ?? {}).every(isEmpty));
+  // All of them, or none is remarked: an end point for what failed, or for what was turned down, is rightly empty in a good run.
+  return empty.length === ends.length ? empty.map((one) => one.node_id) : [];
+}
+
+/** Whether *result* went well and left nothing empty where the person looks: the report is worth opening only if not. */
+export function wentWell(result: ExecutionResult & { fresh?: string[] }, nodes: (Pick<GraphNode, 'id'> & { node_type?: string })[]): boolean {
+  return result.status === 'success' && !bareEnds(result, nodes).length;
+}
+
 /** The report of *result*, for the nodes of the graph it was a run of. */
 export function runReport(result: ExecutionResult & { fresh?: string[] }, nodes: (Pick<GraphNode, 'id' | 'label'> & { node_type?: string })[]): RunReport {
   const labelOf = (id: string) => nodes.find((node) => node.id === id)?.label || id;
   const reported = result.node_results.map((one) => reportNode(one, labelOf(one.node_id)));
-  // An end point that was handed nothing: every node ran, and the table the person looks at is empty.
-  const shows = (id: string) => registry.node(nodes.find((node) => node.id === id)?.node_type ?? '')?.isResult === true;
-  // Only what this round ran is judged: what an earlier round left standing was said then.
-  const fresh = (node: ReportNode) => node.status === 'success' && (!result.fresh || result.fresh.includes(node.id));
-  const ends = reported.map((node, at) => ({ node, inputs: result.node_results[at].inputs })).filter((one) => fresh(one.node) && shows(one.node.id));
-  const empty = ends.filter((one) => Object.values(one.inputs ?? {}).every(isEmpty)).map((one) => one.node);
-  // All of them, or none is remarked: an end point for what failed, or for what was turned down, is rightly empty in a good run.
-  const bare = empty.length === ends.length ? empty : [];
+  const bareIds = bareEnds(result, nodes);
+  const bare = reported.filter((node) => bareIds.includes(node.id));
   for (const node of bare) node.plain = 'Nothing arrived here: what it shows is empty.';
   const failed = reported.find((node) => node.status === 'error');
   const done = reported.filter((node) => node.status === 'success' || node.status === 'partial').length;
