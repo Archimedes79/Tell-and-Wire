@@ -198,6 +198,9 @@ describe('a whole graph, changed as said', () => {
     const answered = (json: string) => generateGraph('x', { ai: scripted([`\`\`\`json\n${json}\n\`\`\``]), target });
     await expect(answered('{"error": "no"}')).rejects.toThrow(/holds no node/);
     await expect(answered('{"nodes":[{"id":"Total","node_type":"end"},{"id":"total","node_type":"code"}],"edges":[]}')).rejects.toThrow(/could not be saved/);
+    // A wire whose id is no text (null, a number) is given one by its ends, like one that has none.
+    const wired = await answered('{"nodes":[{"id":"a","node_type":"code"},{"id":"b","node_type":"code"}],"edges":[{"id":null,"source_node_id":"a","source_port_id":"output","target_node_id":"b","target_port_id":"input"}]}');
+    expect(parseGraph(wired.graph).edges[0].id).toBe('a.output -> b.input');
   });
 
   it('is not sent how each node was written, and loses none of it: a kept node\'s history comes back from the graph that was sent', async () => {
