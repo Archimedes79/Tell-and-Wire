@@ -58,6 +58,33 @@ describe('--host', () => {
   });
 });
 
+/** A graph that holds its own clock keeps it on the command line, and an event named is sent once, not at the clock's pace. */
+describe('a graph with a clock', () => {
+  it('runs again after its interval, and runs once where an event is named', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'tell-and-wire-clock-'));
+    await writeProject(dir, parseGraph({
+      metadata: { name: 'Clocked' },
+      nodes: [
+        { id: 'api', node_type: 'start', config: { started_by: 'call' } },
+        { id: 'clock', node_type: 'start', config: { started_by: 'itself', every: '1s' } },
+      ],
+      edges: [],
+    }));
+    try {
+      // The clock alone: a second round, after the wait the run says.
+      const clocked = await printed([dir, '--limit', '2']);
+      expect(clocked.code).toBe(0);
+      expect(clocked.err).toContain('Waiting 1s');
+      // The event named: sent once, however many rounds the clock would have made.
+      const sent = await printed([dir, '--event', 'api', '--limit', '2']);
+      expect(sent.code).toBe(0);
+      expect(sent.err).not.toContain('Waiting');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
+});
+
 /**
  * One node by itself, from a command line: what its panel tries, with no
  * editor anywhere -- the node's example, and the files its example reads.
