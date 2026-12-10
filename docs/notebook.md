@@ -87,9 +87,9 @@ A width is kept in cells and read back as the nearest share the notebook offers 
 
 `backend/notebook/fromGraph.test.ts` holds this: a page that uses every kind of input, output and step comes back from its files as it was, field for field, and each example is read from the files it is kept in and makes the same files again.
 
-**A step renamed** keeps what was written for it (its prompt, its definitions) while its sentence is the same.
+**A step renamed** keeps what was written for it (its prompt, its definitions) while its sentence is the same. What the graph editor set on a node and the windows do not say -- the model of a cell, where an end point writes, a file beside a cell's code -- stays through every save of the page.
 
-**A change made outside.** The graph editor opens a notebook's project as a graph, and what it changes is what the page says the next time the project is opened in the notebook -- a cell worded differently is that sentence. A change the windows cannot say, such as a node of its own, leaves the page as what could be read and marks the project *changed outside*: saving would write over the rest, so the notebook asks (**Save as…**, or **Write over it**). A project with no window's heading in its gui is a graph, not a page, and does not open.
+**A change made outside.** The graph editor opens a notebook's project as a graph, and what it changes is what the page says the next time the project is opened in the notebook -- a cell worded differently is that sentence. A change the windows cannot say, such as a node of its own, leaves the page as what could be read and marks the project *changed outside*: saving would write over the rest, so the notebook asks (**Save as…**, or **Write over it**). It asks the same when a cell's code was changed outside while the page was open. A project with no window's heading in its gui is a graph, not a page, and does not open.
 
 ## Between the notebook and the full version
 

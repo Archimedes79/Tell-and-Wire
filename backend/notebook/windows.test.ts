@@ -105,6 +105,31 @@ describe('a notebook on disk', () => {
     expect(await readFile(join(copy, 'nodes', 'summarize_gist', 'prompt.md'), 'utf8')).toContain('Summarize the text, faithfully.');
   });
 
+  it('keeps what the graph editor set on a node, and asks before writing over code changed outside', async () => {
+    const path = await tmp();
+    const { saveWindows, openWindows } = routes();
+    const coded: Windows = { ...DOC, windows: [{ ...DOC.windows[0], steps: [{ name: 'Summary', sentence: 'Shorten @Text.', how: 'code', code: 'function run(i) { return { summary: i.text }; }' }] }] };
+    await saveWindows({ path, windows: coded });
+
+    // A setting of the node's own and a file beside its code, as the graph editor writes them.
+    const nodes = join(path, 'graph-nodes.json');
+    const kept = JSON.parse(await readFile(nodes, 'utf8'));
+    kept.summarize_out_summary.config = { write_mode: 'file', path: 'summary.md' };
+    await writeFile(nodes, JSON.stringify(kept, null, 2), 'utf8');
+    await writeFile(join(path, 'nodes', 'summarize_summary', 'helper.js'), 'module.exports = 1;\n', 'utf8');
+    const opened = await openWindows({ path });
+    expect(opened.stale).toBe(false);
+    await saveWindows({ path, from: path, windows: opened.windows, replace: true });
+    expect(await readFile(nodes, 'utf8')).toContain('summary.md');
+    expect(existsSync(join(path, 'nodes', 'summarize_summary', 'helper.js'))).toBe(true);
+
+    // The cell's code edited outside while the page still holds the old: asked once, then written.
+    await writeFile(join(path, 'nodes', 'summarize_summary', 'code.js'), 'function run(i) { return { summary: "outside" }; }\n', 'utf8');
+    await expect(saveWindows({ path, from: path, windows: opened.windows, replace: true })).rejects.toMatchObject({ status: 409, extra: { changed: true } });
+    await saveWindows({ path, from: path, windows: opened.windows, replace: true });
+    expect(await readFile(join(path, 'nodes', 'summarize_summary', 'code.js'), 'utf8')).not.toContain('outside');
+  });
+
   it('refuses windows that cannot be made into a tool, and a file where a folder is meant', async () => {
     const { saveWindows } = routes();
     const none: Windows = { ...DOC, windows: [{ ...DOC.windows[0], outputs: [] }] };

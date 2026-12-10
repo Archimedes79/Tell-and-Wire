@@ -231,6 +231,8 @@ export const useNotebook = create<NotebookState>((set, get) => ({
       return true;
     } catch (error) {
       if (error instanceof CallFailed && error.body.taken) set({ taken: path });
+      // Changed outside while it was open here: asked as a project found changed when it was opened is.
+      else if (error instanceof CallFailed && error.body.changed) set({ stale: true });
       else set({ error: wordsOf(error, 'It could not be saved.') });
       return false;
     } finally {

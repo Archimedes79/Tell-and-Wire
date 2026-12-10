@@ -91,9 +91,19 @@ export function windowsRoutes(deps: WindowsDeps) {
         }
         // What was written for the steps is the open project's, wherever it is saved to: a "Save as…" takes it along.
         const source = (asked.from ? write.graphAt(resolve(expandHome(asked.from))) : null) ?? there;
+        // What changed outside since it was read here, asked before the read below takes it as seen.
+        const folder = source && source === there ? project.projectFolderOf(source) : null;
+        const outside = folder ? await write.changesOnDisk(folder) : [];
         // Read it or refuse: a project that could not be read just now (a lock, a half-written file) is not one with no code, and saved over, would lose it.
         const before: Graph | undefined = source ? await project.loadGraph(source) : undefined;
         const graph = windowsToGraph(windows, before);
+        // A text changed outside that the page has another of -- a cell's code, edited in the graph editor meanwhile -- is not written
+        // over without a word: the page asks, and the next save writes (the change was reported once).
+        const over = outside.filter((change) => typeof change.value === 'string' && change.value
+          && graph.nodes.some((node) => node.id === change.node_id && node.config[change.field] !== change.value));
+        if (over.length) {
+          throw new Refusal(409, `Changed outside the notebook since it was opened: ${over.map((change) => change.node_id).join(', ')}. Saving would write over that.`, { changed: true });
+        }
         // The page finds an end point by its id, and two windows may each show a "Result": checked with every end point called by its
         // id, so that one name in two windows is not taken for a fault.
         const unfit = problemsIn({ ...graph, nodes: graph.nodes.map((node) => (registry.node(node.node_type)?.isResult ? { ...node, label: node.id } : node)) });
