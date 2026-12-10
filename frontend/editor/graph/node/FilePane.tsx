@@ -47,14 +47,14 @@ function JsonEditor({ node, field, setConfig, ...editor }: Omit<EditorProps, 'va
   useEffect(() => setDraft(null), [shown]);
   let problem = '';
   try {
-    if (draft !== null) JSON.parse(draft);
+    if (draft?.trim()) JSON.parse(draft);
   } catch (error) {
     problem = error instanceof Error ? error.message : 'It is not JSON.';
   }
   const keep = useRef(() => {});
   keep.current = () => {
     if (draft === null || problem) return;
-    setConfig(field, fieldsFrom(draft), ONCE);
+    setConfig(field, draft.trim() ? fieldsFrom(draft) : {}, ONCE);
     setDraft(null);
   };
   useEffect(() => {
