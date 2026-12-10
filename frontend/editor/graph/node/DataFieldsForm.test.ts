@@ -70,6 +70,11 @@ describe('a data node\'s fields by hand', () => {
     await act(async () => { flushPanels(); });
     expect(held()).toEqual({ count: 6 });
     expect(store().rfEdges).toHaveLength(1);
+    // An emptied box is no fault: it stores no fields, as it did.
+    await type('');
+    await act(async () => { box().dispatchEvent(new FocusEvent('focusout', { bubbles: true })); });
+    expect(held()).toEqual({});
+    expect(screen.textContent).not.toContain('Not JSON');
     await act(async () => { root.unmount(); });
   });
 });
