@@ -64,7 +64,13 @@ export async function readPorts(
     // yet hands on "", and the node is there to say "choose a file", not to be told
     // `ENOENT: open ""`.
     // What is in it, as `fileContent.ts` says: text as text, a picture or a PDF as itself.
-    const read = (path: unknown): Promise<string> | string => (String(path ?? '').trim() ? fileContent(String(path), files) : '');
+    const read = (path: unknown): Promise<string> | string => {
+      const where = String(path ?? '');
+      if (!where.trim()) return '';
+      // Whether it may be read from there is the file service's to say: a path that came off a wire is not always the person's.
+      files.wired(where);
+      return fileContent(where, files);
+    };
     if (Array.isArray(value)) {
       const items = each.ports.has(key);
       const texts: unknown[] = new Array(value.length);

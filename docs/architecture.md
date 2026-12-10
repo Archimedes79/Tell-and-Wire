@@ -1141,7 +1141,11 @@ what a maintainer can reason about. The other ways were looked at and are not ta
   (`backend/deployment/runtime/confine.ts`, `confine.test.ts`). A path written in the graph file -- a
   start or end point's `path` -- is relative and stays below the working directory (links followed);
   `check` says so, and a run refuses. A path that comes at run time from the person -- a file chosen
-  on the GUI, a call's values, the command line -- is theirs. The files that hold keys or a command
+  on the GUI, a call's values, the command line -- is theirs. A path that arrives on a wire -- at an
+  end point's `path`, at a port that reads a file -- is theirs only where they pointed: one a node made
+  of its own (code, a model's answer, a memory) stays below the working directory, or below a folder,
+  or beside a file, that the start points were sent (`wired`). What a tool's own files fill its GUI in
+  with counts as sent: it is on the page before the person presses Run. The files that hold keys or a command
   (the settings files) are never read, written or listed, whoever names them, and a code body does
   not see them. A tool served beyond loopback (`--host`) touches nothing outside its folder at all,
   so a remote caller's values cannot name a local path. An end point's file names are made of its

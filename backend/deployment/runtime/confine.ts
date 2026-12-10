@@ -8,6 +8,9 @@
 //     the tool runs in (`inProject`, with links followed). A path from the
 //     person at run time is not held to that -- unless the tool is served
 //     beyond this machine (`confineEverything`): then nobody's is.
+//  3. A path that arrives on a wire (`wired`) is the person's only where the
+//     person pointed: what a node made of its own -- code, a model, a memory
+//     -- stays below the folder too, or at what the start points were sent.
 //
 // The folder is the working directory: a deployed tool and the MCP server run
 // in their project folder, and the editor in the folder it was started in.
@@ -44,6 +47,45 @@ export function inProject(path: string): string {
   const full = resolve(path);
   if (!inside(real('.'), real(full))) throw new Error(`"${path}" leads out of the folder the tool runs in, through a link.`);
   return full;
+}
+
+/** Where the person pointed, worked out once for a run's list of what its start points were sent: the folders, and the folders of the files. */
+const pointed = new WeakMap<readonly string[], { below: string[]; beside: string[] }>();
+
+function pointedAt(named: readonly string[]): { below: string[]; beside: string[] } {
+  let known = pointed.get(named);
+  if (!known) {
+    const below = new Set<string>();
+    const beside = new Set<string>();
+    for (const one of named) {
+      const theirs = real(one);
+      let folder = false;
+      try { folder = statSync(theirs).isDirectory(); } catch { /* not there yet: a file to be written */ }
+      (folder ? below : beside).add(folder ? theirs : dirname(theirs));
+    }
+    known = { below: [...below], beside: [...beside] };
+    pointed.set(named, known);
+  }
+  return known;
+}
+
+/**
+ * *path* as it arrived on a wire, resolved, or an error saying why a graph may not follow it (rule 3).
+ *
+ * A path that is one of *named* is the person's. Any other was made on the way -- by code, by a model, from a memory --
+ * and a graph may be a stranger's: it stays below the folder the tool runs in, or where the person pointed: below a
+ * folder they named (its listing, kept in part), beside a file they named (a summary written next to it). Without this,
+ * code that returned `C:\...\Startup\x.cmd` into an end point's path wrote it, and a file anywhere was read by
+ * returning its name into a port that reads.
+ */
+export function wired(path: string, named: readonly string[] = []): string {
+  const full = resolve(path);
+  if (named.includes(path)) return full;
+  const here = real(full);
+  if (inside(real('.'), here)) return full;
+  const { below, beside } = pointedAt(named);
+  if (below.some((folder) => inside(folder, here)) || beside.some((folder) => relative(folder, dirname(here)) === '')) return full;
+  throw new Error(`"${path}" is outside the folder the tool runs in, and nobody chose it: a path a node makes stays in that folder, or at a file or folder the tool was sent.`);
 }
 
 let everything = false;

@@ -160,7 +160,8 @@ export async function executeGraph(graph: Graph, options: RunOptions): Promise<E
   if (broken.length) throw new Error(unrunnable(broken));
   const { signal } = options;
   const depth = options.depth ?? 0;
-  const runtime = stoppable(options.runtime, signal);
+  // Said for the graph the person started: a graph inside a node runs on the same runtime, and what it is handed is not the person's.
+  const runtime = stoppable(depth ? options.runtime : namingPaths(options.runtime, graph, registry), signal);
   const { nodes, edges } = graph;
   const byId = new Map(nodes.map((n) => [n.id, n]));
 
@@ -442,6 +443,24 @@ export function stoppable(runtime: Runtime, signal: AbortSignal | undefined): Ru
 }
 
 /**
+ * *runtime* whose files know where the person pointed (`FileService.wired`): every short line among what the start points of
+ * *graph* were sent -- a file chosen on the GUI, a call's values, the command line. A path a node makes of its own is held to
+ * that and to the tool's folder; one written in a tool's files to fill its GUI in counts as chosen, as the person sees it there.
+ */
+function namingPaths(runtime: Runtime, graph: Graph, registry: Kinds): Runtime {
+  const named: string[] = [];
+  const look = (value: unknown): void => {
+    if (typeof value === 'string') {
+      // A path, not what a file says: a text of pages is no place.
+      if (value.length <= 1024 && !value.includes('\n')) named.push(value);
+    } else if (Array.isArray(value)) value.forEach(look);
+    else if (value && typeof value === 'object') Object.values(value).forEach(look);
+  };
+  for (const node of graph.nodes) if (registry.node(node.node_type)?.takesPackage) look(node.config.values);
+  return { ...runtime, files: { ...runtime.files, wired: (path) => runtime.files.wired(path, named) } };
+}
+
+/**
  * The runtime a node is handed: the same one, plus the way to run the graph
  * it holds, if it holds one, and the blocks of the GUI that show what it hands on.
  *
@@ -583,7 +602,7 @@ export async function executeNode(
   }
   const why = nothingToDo(element, node, inputs, graph.edges);
   if (why) return { node_id: nodeId, status: 'skipped', inputs, outputs: {}, error: null, messages: [why] };
-  const runtime = stoppable(options.runtime, options.signal);
+  const runtime = stoppable(options.depth ? options.runtime : namingPaths(options.runtime, graph, options.registry), options.signal);
   try {
     const arrived = await readInputs(element, node, inputs, runtime, options.registry);
     const { produced, failures, notes } = await runNode(

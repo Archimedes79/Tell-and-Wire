@@ -14,7 +14,7 @@ import { dirname, extname, join, relative, resolve } from 'node:path';
 import { lent, type CodeService, type FileService, type Runtime } from '../../../graph/nodes/Runtime.ts';
 import { aiService, withoutKeys } from './ai/providers.ts';
 import { mcpToolService } from './ai/tools.ts';
-import { inProject, inside, reachable } from './confine.ts';
+import { inProject, inside, reachable, wired } from './confine.ts';
 import { aiSetting, configuredMcpServers, configuredSettings, candidatePaths } from './ai/settings.ts';
 import { messageOf } from '../../../graph/errors.ts';
 import { ASIDE_NAME } from '../../../graph/nodes/code/CodeNodeDefinition.ts';
@@ -50,6 +50,7 @@ async function atPath<T>(path: string, work: () => Promise<T>): Promise<T> {
 export const nodeFiles: FileService = {
   resolve: (path: string) => resolve(path),
   inProject,
+  wired,
   size: (path: string) => atPath(path, async () => (await stat(reachable(path))).size),
   read: (path: string, mode: 'text' | 'binary' = 'text') => atPath(path, async () => {
     const bytes = await readFile(reachable(path));

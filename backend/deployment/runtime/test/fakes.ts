@@ -19,7 +19,7 @@ export function quietRuntime(over: Partial<Omit<Runtime, 'files'>> & { files?: P
   const { files, ...rest } = over;
   return {
     files: {
-      read: async () => '', write: async () => {}, list: async () => [], resolve: (path) => path, inProject: (path) => path,
+      read: async () => '', write: async () => {}, list: async () => [], resolve: (path) => path, inProject: (path) => path, wired: (path) => path,
       size: async () => 0,
       ...files,
     },

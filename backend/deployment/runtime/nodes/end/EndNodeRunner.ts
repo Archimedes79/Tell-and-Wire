@@ -10,7 +10,8 @@ export class EndNodeRunner extends NodeRunner<EndNodeDefinition> {
     const settings = this.kind.config(node);
     // A wired `path` sets the target at run time and always wins over the
     // configured one; it is a control input, not a value to report back.
-    const target = inputs[WRITE_PATH_PORT] ? runtime.files.resolve(String(inputs[WRITE_PATH_PORT])) : settings.mode !== 'none' && settings.path ? runtime.files.inProject(settings.path) : '';
+    // It is the person's where the person named it, and held to the tool's folder where a node made it (`wired`).
+    const target = inputs[WRITE_PATH_PORT] ? runtime.files.wired(String(inputs[WRITE_PATH_PORT])) : settings.mode !== 'none' && settings.path ? runtime.files.inProject(settings.path) : '';
     const values: Record<string, unknown> = { ...inputs };
     delete values[WRITE_PATH_PORT];
 

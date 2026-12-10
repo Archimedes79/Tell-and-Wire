@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { linkSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { confineEverything, inProject, inside } from './confine.ts';
-import { nodeFiles } from './services.ts';
+import { confineEverything, inProject, inside, wired } from './confine.ts';
+import { nodeFiles, nodeRuntime } from './services.ts';
+import { executeGraph } from './executor.ts';
+import { edge, graphOf, node } from './test/fakes.ts';
+import { registry } from '../../../graph/nodes/registry.ts';
 
 afterEach(() => {
   confineEverything(false);
@@ -49,6 +52,49 @@ describe('which files a graph may reach', () => {
       rmSync(outside, { recursive: true, force: true });
     }
   });
+});
+
+describe('a path that arrives on a wire', () => {
+  it('is followed out of the tool\'s folder only where the person pointed: a path code makes is neither written to nor read', async () => {
+    const outside = mkdtempSync(join(tmpdir(), 'tell-and-wire-confine-'));
+    const [secret, planted, chosen] = [join(outside, 'secret.txt'), join(outside, 'planted.txt'), join(outside, 'chosen')];
+    writeFileSync(secret, 'the secret');
+    mkdirSync(chosen);
+    const port = (id: string, type = 'any') => ({ id, name: id, kind: 'input' as const, data_type: type as never, multi: false, required: false, description: '' });
+    // Code returns two paths of its own: one an end point is to write to, one a node is to read.
+    const graph = (sent: Record<string, unknown>) => graphOf(
+      [
+        node('go', 'start', { started_by: 'gui', values: sent }),
+        node('make', 'code', { code: `function run() { return { where: ${JSON.stringify(planted)}, read: ${JSON.stringify(secret)} }; }` }, { in: ['go'], out: ['where', 'read'] }),
+        { ...node('reader', 'code', { code: 'function run(i) { return { got: i.file }; }' }, { out: ['got'] }), inputs: [port('file', 'file_path')] },
+        { ...node('out', 'end', { write_mode: 'file' }), inputs: [port('value'), port('path')] },
+      ],
+      [edge('a', 'go', 'data', 'make', 'go'), edge('b', 'make', 'read', 'out', 'value'), edge('c', 'make', 'where', 'out', 'path'), edge('d', 'make', 'read', 'reader', 'file')],
+    );
+    const run = async (sent: Record<string, unknown>) => {
+      const { node_results: results } = await executeGraph(graph(sent), { runtime: nodeRuntime(), registry, trigger: { node_id: 'go', port_id: 'data' } });
+      return Object.fromEntries(results.map((one) => [one.node_id, one.error ?? one.outputs]));
+    };
+    try {
+      const alone = await run({});
+      expect(alone.reader).toMatch(/nobody chose it/);
+      expect(alone.out).toMatch(/nobody chose it/);
+      expect(existsSync(planted)).toBe(false);
+      // The person chose the file: it is read, and what is written beside it is written.
+      const sent = await run({ file: { path: secret, content: 'the secret' } });
+      expect(sent.reader).toEqual({ got: 'the secret' });
+      expect(readFileSync(planted, 'utf8')).toBe(secret);
+
+      // Below a folder that was named, beside a file that was, anywhere in the tool's own folder -- and nowhere else.
+      expect(wired(join(chosen, 'deep', 'x.txt'), [chosen])).toBe(join(chosen, 'deep', 'x.txt'));
+      expect(() => wired(planted, [chosen])).toThrow(/nobody chose it/);
+      expect(() => wired(join(chosen, 'x.txt'), [secret])).toThrow(/nobody chose it/);
+      expect(wired('data/made.csv')).toBe(join(process.cwd(), 'data', 'made.csv'));
+      expect(() => wired('../made.csv')).toThrow(/nobody chose it/);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  }, 60_000);
 });
 
 describe('whether a path lies in a folder', () => {
