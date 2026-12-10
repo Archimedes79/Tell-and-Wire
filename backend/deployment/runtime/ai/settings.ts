@@ -92,13 +92,15 @@ export interface SettingsFile {
 /**
  * One settings file, parsed, or why it cannot be: missing is empty, anything
  * but a JSON object throws. For a writer, which must not save over a file it
- * could not read -- the keys and tool servers in it would be gone.
+ * could not read -- the keys and tool servers in it would be gone. A reader
+ * (*lenient*) takes the text as far as it reads: a file saved in another
+ * encoding keeps its keys, and only a name with an umlaut in it is damaged.
  */
-export function parseSettingsFile(path: string): SettingsFile {
+export function parseSettingsFile(path: string, lenient = false): SettingsFile {
   if (!existsSync(path)) return {};
   const bytes = readFileSync(path);
-  // Saved over, what did not read would be lost.
-  if (!isUtf8(bytes)) throw new Error('it is not UTF-8 text');
+  // Saved over, what did not read would be lost: only a writer refuses it.
+  if (!lenient && !isUtf8(bytes)) throw new Error('it is not UTF-8 text');
   // Without the mark Windows puts first, which JSON does not take: the file read as empty, and its keys as not there.
   const parsed = JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, '')) as unknown;
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('it is not a JSON object');
@@ -112,7 +114,7 @@ export function parseSettingsFile(path: string): SettingsFile {
  */
 export function readSettingsFile(path: string): SettingsFile {
   try {
-    return parseSettingsFile(path);
+    return parseSettingsFile(path, true);
   } catch {
     return {};
   }

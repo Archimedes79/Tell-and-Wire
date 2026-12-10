@@ -75,6 +75,14 @@ describe('settings', () => {
     expect(readSettingsFile(file).writing_ai).toBeUndefined();
   });
 
+  it('reads a file saved in another encoding as far as it reads, and does not save over it', async () => {
+    const { file, env } = await own();
+    await writeFile(file, Buffer.from('{"api_keys":{"openai":"sk-1"},"ai":{"model":"mä"}}', 'latin1'));
+    expect(readSettingsFile(file).api_keys).toEqual({ openai: 'sk-1' });
+    await expect(save({ api_keys: { anthropic: 'new' } }, '/nowhere', env)).rejects.toThrow(/cannot be read/);
+    expect(Buffer.from(await readFile(file)).includes(0xe4)).toBe(true);
+  });
+
   it('says why the one AI setting cannot answer yet, in a sentence that says what to do', async () => {
     vi.stubGlobal('fetch', async () => { throw new TypeError('fetch failed'); });
     // Nothing set up resolves to Ollama, which is not there: "Now: ollama / llama3" would read as ready.
