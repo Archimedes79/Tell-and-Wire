@@ -24,7 +24,8 @@ export async function writeWhole(path: string, text: string | Uint8Array, mode?:
       }
     }
   } catch (error) {
-    await rm(beside, { force: true });
+    // Held like the file was: that must not hide why the write failed.
+    await rm(beside, { force: true }).catch(() => undefined);
     throw error;
   }
 }

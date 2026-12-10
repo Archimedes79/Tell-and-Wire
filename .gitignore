@@ -36,6 +36,7 @@ ai-settings.json
 
 # What a session of a graph keeps beside it: never deployed, gone after a reset.
 state.json
+state.json.unreadable
 *.state.json
 
 # The downloadable package, built by scripts/package.mjs.
