@@ -184,6 +184,9 @@ describe('a newcomer', () => {
     await ollama.complete({ prompt: 'hi' });
     await ollama.complete({ prompt: 'hi', system: 'x'.repeat(45_000) });
     expect(calls.map((call) => call.body.options.num_ctx)).toEqual([8192, 32768]);
+    // More than the most it is asked to take in is refused, with the way out, and nothing is sent: it would have dropped the instructions.
+    await expect(ollama.complete({ prompt: 'hi', system: 'x'.repeat(100_000) })).rejects.toThrow(/more than the 32768 Ollama is asked to take in.*once per item/);
+    expect(calls).toHaveLength(2);
     // A 200 answer that is a web page is said as a wrong address, not as a parse error that reads like a fault of the AI.
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, text: async () => '<!doctype html><html></html>' }) as Response));
     await expect(service({ provider: 'lmstudio', model: 'local', attempts: 1 }).complete({ prompt: 'x' })).rejects.toThrow(/web page.*⚙ Settings/);
