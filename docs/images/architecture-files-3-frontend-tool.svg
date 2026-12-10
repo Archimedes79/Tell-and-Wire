@@ -339,7 +339,7 @@
 <text class="r" x="498" y="1527">Under the page: the cells of a window (the list), what every window does (under</text>
 <text class="r" x="498" y="1541.5">the hood), and the debug window</text>
 <line class="row" x1="490" x2="902" y1="1548" y2="1548"/>
-<text class="f" x="490" y="1564">Haube.tsx</text>
+<text class="f" x="490" y="1564">UnderTheHood.tsx</text>
 <text class="r" x="498" y="1578.5">Under the hood: what every window of the page does, left to right, with what runs</text>
 <text class="r" x="498" y="1593">between written on the wires.</text>
 </g>

@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Cells from './Cells';
 import Debug from './Debug';
-import Haube from './Haube';
+import UnderTheHood from './UnderTheHood';
 import Boundary from '../elements/Boundary';
 import { useNotebook, type DockTab } from '../document/store';
 import type { Windows } from '../../../gui/notebook/windows.ts';
@@ -62,7 +62,7 @@ export default function Dock({ doc }: { doc: Windows }) {
           <Boundary key={tab === 'cells' ? `${tab} ${shown?.id}` : tab} value={doc} what="This could not be shown">
             {tab === 'debug' ? <Debug />
               : !shown ? <p className="nb-lead">The page has no window yet. Add one with <b>+</b> between the words.</p>
-              : tab === 'cells' ? <Cells key={shown.id} doc={doc} window={shown} /> : <Haube doc={doc} />}
+              : tab === 'cells' ? <Cells key={shown.id} doc={doc} window={shown} /> : <UnderTheHood doc={doc} />}
           </Boundary>
         </div>
       )}

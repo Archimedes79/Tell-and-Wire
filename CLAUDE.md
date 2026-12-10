@@ -15,7 +15,7 @@ gui are apart all the way. Tier first, then role.
 
 | Box of the picture | Folders |
 |---|---|
-| Editor: GUI editor, graph editor, their shell | `frontend/editor/{gui,graph,document,app,api}/` |
+| Editor: GUI editor, graph editor, their shell | `frontend/editor/{gui,graph,document,elements,fields,dialogs,app,api}/` |
 | Editor backend, and its part of the definitions | `backend/editor/{project,graph,settings,assistant,host}/`; `graph/editor/`, `gui/editor/` |
 | Notebook: page, cells, shell | `frontend/notebook/{gui,graph,document,elements}/` |
 | Notebook backend, and its model | `backend/notebook/`; `gui/notebook/` |

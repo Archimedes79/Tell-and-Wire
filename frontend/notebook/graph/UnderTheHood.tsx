@@ -12,7 +12,7 @@ function openCell(id: string, label: string): void {
   setTimeout(() => document.querySelector(selector)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }), 60);
 }
 
-export default function Haube({ doc }: { doc: Windows }) {
+export default function UnderTheHood({ doc }: { doc: Windows }) {
   return (
     <div className="nb-wide">
       {doc.windows.map((window) => <Flow key={window.id} doc={doc} window={window} />)}
