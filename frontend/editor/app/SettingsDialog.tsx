@@ -201,7 +201,8 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
       dismissOnBackdrop={false}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          {/* Cancel takes back what Save would write. The colours are not among it: with nothing else changed, the dialog is closed. */}
+          <Button onClick={onClose}>{changed ? 'Cancel' : 'Close'}</Button>
           <Button variant="primary" onClick={() => { void save(); }} disabled={!changed || saving}>{saving ? '…' : 'Save'}</Button>
         </>
       }
@@ -210,7 +211,7 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
         <section>
           <h3 className="text-sm font-semibold mb-1" style={{ color: TEXT }}>Appearance</h3>
           <p className="text-xs mb-3" style={{ color: DIM }}>
-            The colours of this editor, kept in this browser. A tool's own colours -- its GUI tab and what it is delivered as -- are chosen on the GUI tab.
+            The colours of this editor, applied as you choose and kept in this browser. A tool's own colours -- its GUI tab and what it is delivered as -- are chosen on the GUI tab.
           </p>
           <label htmlFor="editor-colours" className="sr-only">Colour scheme of the editor</label>
           <select
