@@ -90,6 +90,9 @@ describe('pulling an input', () => {
     // What reads a field is shown it filled; a run only shows how it starts.
     const reader: GraphNode = { ...NODE_KINDS.code.create('reader'), inputs: [port('total')] };
     expect(pulledPorts(reader, [keep, reader], [wire('keep', 'total', 'reader', 'total')], { inputs: { total: 0 }, texts: {} })[0]).toMatchObject({ type: 'number', example: 42 });
+    // An input that names the memory and the field it comes by ("keep.names") is shown that field's list, as a run hands it.
+    const lister: GraphNode = { ...NODE_KINDS.code.create('lister'), inputs: [port('names', { field: 'keep.names' })] };
+    expect(pulledPorts(lister, [keep, lister], [wire('keep', 'names', 'lister', 'names')], { inputs: {}, texts: {} })[0]).toMatchObject({ type: 'Array<string>', example: ['Ada'] });
 
     // What a pull could not find is said, and stops what would be written after it.
     const bare = pulledPorts(counter, nodes, edges, { inputs: {}, texts: {} }).map((one) => ({ ...one, example: undefined }));
