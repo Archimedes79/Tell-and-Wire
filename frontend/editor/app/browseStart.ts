@@ -15,11 +15,11 @@ export function folderOf(path: string): string {
  *   folder, the name opened on "Directory not found: …\untitled_tool";
  * - a path saved to again, in the folder it is in, with its own name: a saved
  *   project's own folder opened, and "Save here" put a project inside it;
- * - a path to open from, there.
+ * - a path to open from, in the folder it is in too: what is opened next is
+ *   beside the tool that is open, not inside it.
  */
 export function browseStart(mode: 'load' | 'save', path: string, lastFolder: string, suggested: string): { initialPath: string; defaultName: string } {
   const whole = path.trim().replace(/[\\/]+$/, '');
   if (!/[\\/]/.test(whole)) return { initialPath: lastFolder, defaultName: whole || suggested };
-  if (mode === 'save') return { initialPath: folderOf(whole), defaultName: nameToSave(whole) ?? suggested };
-  return { initialPath: path, defaultName: suggested };
+  return { initialPath: folderOf(whole), defaultName: mode === 'save' ? nameToSave(whole) ?? suggested : suggested };
 }
