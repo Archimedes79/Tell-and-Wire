@@ -6,6 +6,9 @@ import { useLayoutEffect, useState } from 'react';
 interface Point { label: string; value: number }
 interface Figure { kind: 'bars' | 'columns' | 'line' | 'donut'; title: string; points: Point[] }
 
+/** How many points each kind draws: more would not be readable at the size a window has. A donut draws all, and names the first twelve. */
+const DRAWN: Record<Figure['kind'], number> = { bars: 24, columns: 40, line: 40, donut: Infinity };
+
 // The notebook's colours, by variable (`notebook.css`), so a chart follows the look the notebook has.
 const COLOURS = Array.from({ length: 8 }, (_, at) => `var(--series-${at + 1})`);
 const INK = 'var(--ink)', MUTED = 'var(--muted)', AXIS = 'var(--line2)';
@@ -99,12 +102,13 @@ export default function Chart({ data }: { data: unknown }) {
   if (typeof sole === 'string' && sole.trim().startsWith('<svg')) return <img alt="" src={`data:image/svg+xml;utf8,${encodeURIComponent(sole)}`} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />;
   const whole = figureOf(data);
   // What is drawn is as many as fit: said in the title where it is fewer than there are, not left for the reader to count.
-  const fit = whole?.kind === 'bars' ? 24 : whole?.kind === 'donut' ? Infinity : 40;
-  const figure = whole && whole.points.length > fit ? { ...whole, title: `${whole.title ? `${whole.title} -- ` : ''}the first ${fit} of ${whole.points.length}` } : whole;
+  const figure = whole && whole.points.length > DRAWN[whole.kind]
+    ? { ...whole, title: `${whole.title ? `${whole.title} -- ` : ''}the first ${DRAWN[whole.kind]} of ${whole.points.length}` }
+    : whole;
   if (!figure) return <div style={{ margin: 'auto', color: 'var(--muted)' }}>{`A chart draws points -- a list of numbers, or {"kind", "title", "points": [{"label", "value"}]} -- and this is ${(JSON.stringify(data) ?? String(data)).slice(0, 100)}. A code step before it can make them.`}</div>;
   if (!figure.points.length) return <div style={{ margin: 'auto', color: 'var(--muted)' }}>{figure.title || 'Nothing to plot.'}</div>;
   // Bars have a least height of their own: with more of them than the box has room for, it scrolls rather than the letters shrinking.
-  const tall = figure.kind === 'bars' ? Math.max(size.h, (figure.title ? 28 : 8) + Math.min(figure.points.length, 24) * 18 + 6) : size.h;
+  const tall = figure.kind === 'bars' ? Math.max(size.h, (figure.title ? 28 : 8) + Math.min(figure.points.length, DRAWN.bars) * 18 + 6) : size.h;
   return <div ref={setBox} style={{ width: '100%', height: '100%' }}><svg width={size.w} height={tall} viewBox={`0 0 ${size.w} ${tall}`} role="img" aria-label={figure.title || 'chart'}>{drawn(figure, size.w, tall)}</svg></div>;
 }
 
@@ -141,7 +145,7 @@ function drawn(figure: Figure, W: number, H: number) {
   }
 
   if (figure.kind === 'bars') {
-    const shownPoints = points.slice(0, 24);
+    const shownPoints = points.slice(0, DRAWN.bars);
     const height = (H - top - 6) / shownPoints.length;
     const left = Math.min(130, Math.max(70, W * 0.22));
     return (
@@ -163,7 +167,7 @@ function drawn(figure: Figure, W: number, H: number) {
   }
 
   // columns and line
-  const shownPoints = points.slice(0, 40);
+  const shownPoints = points.slice(0, DRAWN[figure.kind]);
   const left = 44, bottom = H - 26, width = W - left - 12, span = bottom - top;
   const low = Math.min(0, ...shownPoints.map((one) => one.value));
   const range = max - low || 1;
