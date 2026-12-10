@@ -192,6 +192,15 @@ export abstract class NodeDefinition<C = unknown> extends ElementDefinition<Grap
   }
 
   /**
+   * What this node writes to disk where it is set to, as names no other node may write: the path of a file, or of a
+   * folder with the name of each value it writes there. Nothing where it writes none, or where the path comes with a run.
+   * `check` compares them: two nodes writing one name write over each other.
+   */
+  writes(_node: GraphNode): string[] {
+    return [];
+  }
+
+  /**
    * Whether this node is where its graph meets whatever holds it: `'in'` for
    * where what the graph above hands down arrives, `'out'` for what it is
    * handed back up. A start point and an end point -- the same two ends a
