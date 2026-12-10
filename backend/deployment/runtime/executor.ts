@@ -307,14 +307,14 @@ export async function executeGraph(graph: Graph, options: RunOptions): Promise<E
         continue;
       }
 
-      // What a node that remembers is not handed: the nulls of a source that failed and caught it -- "nothing arrived", not a value to keep.
-      const inputs = collectInputs(nodeId, edges, outputs, node.inputs,
-        (e) => !(element.isMemory && caught.has(e.source_node_id) && e.source_port_id !== ERROR_PORT));
-      // What it keeps is what arrived on wires whose source made something for the port, as it arrived now.
-      if (element.isMemory) {
-        handed.set(nodeId, collectInputs(nodeId, edges, outputs, node.inputs,
-          (e) => e.source_port_id in (outputs.get(e.source_node_id) ?? {}) && !(caught.has(e.source_node_id) && e.source_port_id !== ERROR_PORT)));
-      }
+      // What a node that remembers is handed is what it keeps, and hands on: what arrived now on wires whose source made something
+      // for the port in this round. Not the nulls of a source that failed and caught it -- "nothing arrived", not a value to keep --
+      // and not what a source that stood still was left holding, which is a round that has passed: kept again, it would put back
+      // what the memory was filled with since, or stand in a list beside the one value that did arrive.
+      const inputs = collectInputs(nodeId, edges, outputs, node.inputs, element.isMemory
+        ? (e) => !held.has(e.source_node_id) && e.source_port_id in (outputs.get(e.source_node_id) ?? {}) && !(caught.has(e.source_node_id) && e.source_port_id !== ERROR_PORT)
+        : undefined);
+      if (element.isMemory) handed.set(nodeId, inputs);
 
       // The ◆ is a gate. Wired, it must be opened by this round: by the event
       // the round began with, or by a `true` some node computed in it. Shut,
