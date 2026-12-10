@@ -130,7 +130,8 @@ export function parseArgs(argv: string[]): CliOptions {
   };
   const required = (arg: string, what: string): string => {
     const value = followed();
-    if (value === undefined) throw new Error(`${arg} wants ${what}.`);
+    // Nothing, or an empty word: a script's "$EVENT" that was never set.
+    if (!value?.trim()) throw new Error(`${arg} wants ${what}.`);
     return value;
   };
   for (; i < argv.length; i += 1) {
@@ -206,7 +207,9 @@ async function runOnce(graph: Graph, trigger: Trigger | null, options: CliOption
   for (const node of graph.nodes) registry.node(node.node_type)?.setState(node, nodes[node.id] ?? {});
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   if (options.keep) await (await editorCommands()).keepRun(graph, result, trigger, options.graphPath, before);
-  return result.status === 'error' ? 1 : 0;
+  // A node that failed is a run that failed, for whatever is chained after the command: `error` alone is only a run in which
+  // every node failed, and a start point does not.
+  return result.error ? 1 : 0;
 }
 
 /**

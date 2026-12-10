@@ -189,7 +189,7 @@ A graph also runs without the editor. Paths inside a graph resolve against the w
 directory, so run the examples from the repository root:
 
 ```bash
-node backend/cli/main.ts examples/population_plotter          # run once, print the result as JSON
+node backend/cli/main.ts examples/population_plotter          # run once, print the result as JSON; exit code 1 if a node failed
 node backend/cli/main.ts check examples/population_plotter    # what is wrong, without running
 node backend/cli/main.ts test --offline examples/nested_statistics   # node examples and kept runs
 ```

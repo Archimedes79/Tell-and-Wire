@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { parseGraph } from '../../graph/graph.ts';
@@ -29,7 +29,7 @@ describe('parseArgs', () => {
     expect(() => parseArgs(['--mcp', '--mcp-root'])).toThrow(/--mcp-root wants/);
     // An event or a value left out is said, not run as "every start point" or dropped.
     expect(() => parseArgs(['g', '--event'])).toThrow(/--event wants/);
-    expect(() => parseArgs(['g', '--event', '--keep'])).toThrow(/--event wants/);
+    expect(() => parseArgs(['g', '--event', ''])).toThrow(/--event wants/);
     expect(() => parseArgs(['g', '--value'])).toThrow(/--value wants/);
   });
 });
@@ -187,6 +187,10 @@ describe("a start point's command line", () => {
       // A mistyped option is said, never passed over.
       await expect(printed([dir, '--mcp', '--mcp-rot', '.'])).rejects.toThrow(/Unknown option "--mcp-rot"/);
       await expect(printed([dir, '--serve', '--prot', '9000'])).rejects.toThrow(/Unknown option "--prot"/);
+      // A run in which a node failed ends with 1, though its start point ran.
+      await writeFile(join(dir, 'nodes', 'shout', 'code.js'), 'function run() { throw new Error("boom"); }\n', 'utf8');
+      const failed = await printed([dir, '--text', 'hi']);
+      expect([JSON.parse(failed.out).status, failed.code]).toEqual(['partial', 1]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
