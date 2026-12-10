@@ -136,10 +136,13 @@ export function parseArgs(argv: string[]): CliOptions {
   for (; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--value') {
-      const [name, ...rest] = (argv[++i] ?? '').split('=');
-      if (name) put(options.values, name, rest.join('='));
+      // Said when nothing follows: a value left out was dropped without a word, and an `--event` with no name ran every start point.
+      const given = required(arg, 'name=text');
+      const [name, ...rest] = given.split('=');
+      if (!name) throw new Error(`--value wants name=text, not "${given}".`);
+      put(options.values, name, rest.join('='));
     } else if (arg === '--event') {
-      options.event = argv[++i] ?? '';
+      options.event = required(arg, 'the name of a start point');
     } else if (arg === '--every') {
       options.every = parseInterval(argv[++i] ?? '');
     } else if (arg === '--limit') {

@@ -27,6 +27,10 @@ describe('parseArgs', () => {
     expect(parseArgs(['g', '--bundle', '--keep'])).toMatchObject({ bundle: 'bundle', keep: true });
     expect(() => parseArgs(['--host', '--port', '9000'])).toThrow(/--host wants/);
     expect(() => parseArgs(['--mcp', '--mcp-root'])).toThrow(/--mcp-root wants/);
+    // An event or a value left out is said, not run as "every start point" or dropped.
+    expect(() => parseArgs(['g', '--event'])).toThrow(/--event wants/);
+    expect(() => parseArgs(['g', '--event', '--keep'])).toThrow(/--event wants/);
+    expect(() => parseArgs(['g', '--value'])).toThrow(/--value wants/);
   });
 });
 
