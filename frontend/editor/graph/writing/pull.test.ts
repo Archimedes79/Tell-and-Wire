@@ -6,7 +6,7 @@ import { inputFile, outputFile } from '../../../../graph/editor/pull.ts';
 import { emptyExamples, modelsBefore, onlyStated, pullGap, pullable, pullableOutput, pulledOutputs, pulledPorts, statedPorts, withLastRun } from './pull';
 
 /**
- * Pull: input.js read off the graph -- the type from the output.js of the node
+ * Pull: input_example.js read off the graph -- the type from the output.js of the node
  * before it, the example from a run of what is before it.
  */
 
@@ -72,7 +72,7 @@ describe('pulling an input', () => {
     expect(onlyStated(only, pulledPorts(only, nodes, edges, none), nodes, edges, none)).toEqual(['text']);
     const ran = { inputs: { text: 'Real text.' }, texts: {} };
     expect(onlyStated(only, pulledPorts(only, nodes, edges, ran), nodes, edges, ran)).toEqual([]);
-    // A wired input nothing states an example for is left to be asked: half an input.js is none.
+    // A wired input nothing states an example for is left to be asked: half an input_example.js is none.
     expect(statedPorts(counter, [writer, NODE_KINDS.code.create('reader'), counter], edges)).toBeUndefined();
   });
 

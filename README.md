@@ -51,7 +51,7 @@ the code or the prompt -- and a chat for each file changes it as you say. A whol
 drawn from one description, too -- and in the notebook a page of windows. A local model (Ollama, LM Studio) will do,
 or an API of your choice.
 
-**Code first: it is all files.** Every node is a folder of plain text: `input.js` and
+**Code first: it is all files.** Every node is a folder of plain text: `input_example.js` and
 `output.js`, and `code.js` or `prompt.md`. Open any of them in your own editor, change it, diff it in
 git; the editor follows the folder. Nothing the AI wrote is out of reach, and nothing hides in a
 format: a node's example is its test (▶ Try), and a run that went well can be kept as an offline test.
@@ -154,8 +154,8 @@ The commands and options (a package has no `check`, `test`, `run-node`, `--keep`
 | | |
 |---|---|
 | `check <tool>…` | What is wrong, without running; exit code 1 if anything is |
-| `test <tool>… [--offline] [--node ID]` | Each code and AI node on the example in its `input.js`, held to its `output.js`, and the kept runs again; `--offline` asks no model, `--node` tests that node only |
-| `run-node <tool> <node> ['{"port": value}']` | One node by itself, printed as JSON: on the inputs given, or on its `input.js` example |
+| `test <tool>… [--offline] [--node ID]` | Each code and AI node on the example in its `input_example.js`, held to its `output.js`, and the kept runs again; `--offline` asks no model, `--node` tests that node only |
+| `run-node <tool> <node> ['{"port": value}']` | One node by itself, printed as JSON: on the inputs given, or on its `input_example.js` example |
 | `--event NAME`, `--value name=text` | Run the round that start point starts, sent a value (`file.content` reaches inside `file`) |
 | `--every 5m`, `--limit N` | Run again after each run (`30s`, `5m`, `2h`, `1d`), at most N times |
 | `--keep` | Keep the round, once it ran through, as a test in the project's `tests/` |

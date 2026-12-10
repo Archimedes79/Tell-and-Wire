@@ -131,7 +131,7 @@
 <text class="r" x="498" y="568.5">Which files a graph may reach</text>
 <line class="row" x1="490" x2="902" y1="575" y2="575"/>
 <text class="f" x="490" y="591">examples.ts</text>
-<text class="r" x="498" y="605.5">A node's example: what its input.js gives one call, held to its output.js</text>
+<text class="r" x="498" y="605.5">A node's example: what its input_example.js gives one call, held to its output.js</text>
 <line class="row" x1="490" x2="902" y1="612" y2="612"/>
 <text class="f" x="490" y="628">executor.ts</text>
 <text class="r" x="498" y="642.5">Running a graph: initialise, wire, order, execute</text>
