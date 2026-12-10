@@ -309,7 +309,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `backend/editor/assistant/transport.ts` | stdio: JSON-RPC, one message per line |
 | `backend/editor/graph/brief.ts` | The variables of a node's prompts, filled from what the node and the graph hold. |
 | `backend/editor/graph/generate.ts` | Writing a node's files with a model |
-| `backend/editor/graph/generateGraph.ts` | Writing a whole graph with a model: one designed from a description, or the graph there is, changed as asked |
+| `backend/editor/graph/generateGraph.ts` | Writing a whole graph with a model: one designed from a description, or the graph there is, changed as asked; checked, and put to the model once more with the problems it brought |
 | `backend/editor/graph/generatePrompts.ts` | What the model is told when ✨ writes a node's files, and when it designs or changes a whole graph: the prose around what the node and the graph hold |
 | `backend/editor/graph/graphPrompt.ts` | What the model is told before it designs a whole graph |
 | `backend/editor/host/api.ts` | The wire between the editor and the server: the routes only the editor serves, and what travels |

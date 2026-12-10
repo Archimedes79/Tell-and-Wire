@@ -241,7 +241,7 @@
 <text class="r" x="498" y="1252">stdio: JSON-RPC, one message per line</text>
 </g>
 <g>
-<rect class="box" x="932" y="1088.5" width="440" height="254" rx="9"/>
+<rect class="box" x="932" y="1088.5" width="440" height="268.5" rx="9"/>
 <text class="d" x="946" y="1110.5">backend/editor/graph/</text>
 <text class="f" x="946" y="1135.5">brief.ts</text>
 <text class="r" x="954" y="1150">The variables of a node's prompts, filled from what the node and the graph hold.</text>
@@ -251,14 +251,15 @@
 <line class="row" x1="946" x2="1358" y1="1193.5" y2="1193.5"/>
 <text class="f" x="946" y="1209.5">generateGraph.ts</text>
 <text class="r" x="954" y="1224">Writing a whole graph with a model: one designed from a description, or the graph</text>
-<text class="r" x="954" y="1238.5">there is, changed as asked</text>
-<line class="row" x1="946" x2="1358" y1="1245" y2="1245"/>
-<text class="f" x="946" y="1261">generatePrompts.ts</text>
-<text class="r" x="954" y="1275.5">What the model is told when ✨ writes a node's files, and when it designs or</text>
-<text class="r" x="954" y="1290">changes a whole graph: the prose around what the node and the graph hold</text>
-<line class="row" x1="946" x2="1358" y1="1296.5" y2="1296.5"/>
-<text class="f" x="946" y="1312.5">graphPrompt.ts</text>
-<text class="r" x="954" y="1327">What the model is told before it designs a whole graph</text>
+<text class="r" x="954" y="1238.5">there is, changed as asked; checked, and put to the model once more with the</text>
+<text class="r" x="954" y="1253">problems it brought</text>
+<line class="row" x1="946" x2="1358" y1="1259.5" y2="1259.5"/>
+<text class="f" x="946" y="1275.5">generatePrompts.ts</text>
+<text class="r" x="954" y="1290">What the model is told when ✨ writes a node's files, and when it designs or</text>
+<text class="r" x="954" y="1304.5">changes a whole graph: the prose around what the node and the graph hold</text>
+<line class="row" x1="946" x2="1358" y1="1311" y2="1311"/>
+<text class="f" x="946" y="1327">graphPrompt.ts</text>
+<text class="r" x="954" y="1341.5">What the model is told before it designs a whole graph</text>
 </g>
 <g>
 <rect class="box" x="20" y="1099.5" width="440" height="165.5" rx="9"/>
@@ -300,13 +301,13 @@
 <text class="r" x="498" y="1419">A zip archive, written by hand</text>
 </g>
 <g>
-<rect class="box" x="932" y="1358.5" width="440" height="114" rx="9"/>
-<text class="d" x="946" y="1380.5">backend/editor/settings/</text>
-<text class="f" x="946" y="1405.5">mcpServers.ts</text>
-<text class="r" x="954" y="1420">The tool servers that come with this installation, for the editor</text>
-<line class="row" x1="946" x2="1358" y1="1426.5" y2="1426.5"/>
-<text class="f" x="946" y="1442.5">settings.ts</text>
-<text class="r" x="954" y="1457">The editor's settings dialog, and the one file behind it</text>
+<rect class="box" x="932" y="1373" width="440" height="114" rx="9"/>
+<text class="d" x="946" y="1395">backend/editor/settings/</text>
+<text class="f" x="946" y="1420">mcpServers.ts</text>
+<text class="r" x="954" y="1434.5">The tool servers that come with this installation, for the editor</text>
+<line class="row" x1="946" x2="1358" y1="1441" y2="1441"/>
+<text class="f" x="946" y="1457">settings.ts</text>
+<text class="r" x="954" y="1471.5">The editor's settings dialog, and the one file behind it</text>
 </g>
 <g>
 <rect class="box" x="476" y="1450.5" width="440" height="297.5" rx="9"/>

@@ -172,6 +172,8 @@ repairs the body where it failed. An AI node's **▶ Try** asks the model on the
   what it can -- `input_example.js` off the nodes before, `output.js` off the data node an output goes
   into -- and asks the model for the rest.
   **File → ✨ Describe a graph…** designs a whole graph from a description: good for a first sketch.
+  A graph the model writes is checked, as the problem list checks it; where the check finds problems the
+  model brought, it is shown them once, with what to do about each, and the better answer is taken.
 
 A start point, a folder, an end point and a subgraph have no files: they open on their
 settings. **Edit the GUI** on a node a block uses goes to the GUI tab.

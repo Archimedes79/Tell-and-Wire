@@ -158,6 +158,49 @@ describe('a whole graph', () => {
   });
 });
 
+describe('a whole graph the check finds problems in', () => {
+  /** A graph whose one wire goes to *to*: a port of "count" only as "categories". */
+  const written = (to: string) => ({
+    metadata: { name: 'Count', description: 'Counts the categories of a text.' },
+    nodes: [
+      { id: 'go', node_type: 'start', label: 'Go', description: 'A call starts it.', config: { started_by: 'call' }, inputs: [], outputs: [port('data', 'output')] },
+      { id: 'count', node_type: 'code', label: 'Count', description: 'Count the categories.', config: { code: 'function run() { return { total: 1 }; }' },
+        inputs: [port('categories', 'input')], outputs: [port('total', 'output')] },
+      { id: 'shown', node_type: 'end', label: 'Total', description: '', config: {}, inputs: [port('value', 'input')], outputs: [] },
+    ],
+    edges: [
+      { id: 'e1', source_node_id: 'go', source_port_id: 'data', target_node_id: 'count', target_port_id: to },
+      { id: 'e2', source_node_id: 'count', source_port_id: 'total', target_node_id: 'shown', target_port_id: 'value' },
+    ],
+  });
+  const fenced = (document: unknown) => `\`\`\`json\n${JSON.stringify(document)}\n\`\`\``;
+  const wiredTo = (reply: { graph: unknown }) => (reply.graph as ReturnType<typeof written>).edges[0].target_port_id;
+
+  it('is put to the model once more with what the check says, and the second answer is taken where it has fewer', async () => {
+    const ai = scripted([fenced(written('category')), fenced(written('categories'))]);
+    const reply = await generateGraph('Count the categories of a text.', { ai, target });
+    expect(ai.asked).toHaveLength(2);
+    expect(ai.asked[1].prompt).toContain('Your answer was:');
+    expect(ai.asked[1].prompt).toContain('port "category" is not an input of node "count"');
+    expect(wiredTo(reply)).toBe('categories');
+    expect(reply.calls).toHaveLength(2);
+  });
+
+  it('stays as it was written where the second answer cannot be read or has no fewer problems', async () => {
+    const unreadable = scripted([fenced(written('category')), 'I could not.']);
+    expect(wiredTo(await generateGraph('x', { ai: unreadable, target }))).toBe('category');
+    const same = scripted([fenced(written('category')), fenced(written('category'))]);
+    expect(wiredTo(await generateGraph('x', { ai: same, target }))).toBe('category');
+    expect(same.asked).toHaveLength(2);
+  });
+
+  it('is not sent back for a problem the graph already had: a change answers for what it brought', async () => {
+    const ai = scripted([fenced(written('category'))]);
+    await generateGraph('Say it another way.', { ai, target }, parseGraph(written('category')));
+    expect(ai.asked).toHaveLength(1);
+  });
+});
+
 describe('a whole graph, changed as said', () => {
   const current = parseGraph({
     metadata: { name: 'Word tool', description: 'Counts words.', gui_scheme: 'paper' },

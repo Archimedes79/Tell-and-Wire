@@ -11,11 +11,14 @@ import { registry } from '../../../graph/nodes/registry.ts';
 import { WRITING_KEYS } from '../../../graph/authoring/handedOn.ts';
 import { exchangeEntry, withExchange } from '../../../graph/authoring/history.ts';
 import { GRAPH_SYSTEM } from './graphPrompt.ts';
-import { changePrompt } from './generatePrompts.ts';
+import { changePrompt, graphRepairPrompt } from './generatePrompts.ts';
 import { GenerationFailed, firstBlock, recording } from './generate.ts';
 import type { AICall, Target } from '../host/api.ts';
 import { messageOf } from '../../../graph/errors.ts';
 import { unsavableIds } from '../../../graph/files/flow.ts';
+import type { Problem } from '../../../graph/wiring.ts';
+import { problemsIn } from '../../../gui/authoring/check.ts';
+import { completeGui } from '../../../gui/editor/complete.ts';
 
 /** A value as JSON with every object's keys in one order: two that say the same compare equal. */
 const canonical = (value: unknown): string => JSON.stringify(value, (_key, item: unknown) => (
@@ -125,11 +128,24 @@ function unusable(document: unknown, current: Graph | undefined): string {
   return unsavable ? `makes a graph that could not be saved -- ${unsavable.where}: ${unsavable.problem}` : '';
 }
 
+/** The problems `check` finds in *document*, as a route hands it over: with its GUI completed. */
+const problemsOf = (document: unknown): Problem[] => {
+  const graph = parseGraph(structuredClone(document));
+  completeGui(graph, registry);
+  return problemsIn(graph);
+};
+
+const keyOf = (one: Problem): string => `${one.where}|${one.problem}`;
+
 /**
  * Ask for a whole Graph DSL document: one designed from *description* -- or,
  * given the graph there is (*current*), that graph changed as *description*
  * says, its ids and whatever the change does not touch kept. A graph with no
  * nodes yet is designed, under its name. The caller parses the document.
+ *
+ * What the model wrote is checked (`check`, which speaks to a model and spells out each repair), and a graph with problems
+ * is put to it once more with them, as the code of a node is repaired with the evidence. The second answer is taken only
+ * where it has fewer problems; a change answers for the problems it brought, not for the ones the graph had.
  */
 export async function generateGraph(
   description: string, deps: { ai: AiService; target: Target; calls?: AICall[] }, current?: Graph,
@@ -139,32 +155,51 @@ export async function generateGraph(
   const prompt = current?.nodes.length
     ? changePrompt(current, description)
     : `Design a graph that does the following:\n${description}`;
-  let raw: string;
-  try {
-    raw = await ai.complete({ prompt, system: GRAPH_SYSTEM, ...deps.target });
-  } catch (error) {
-    throw new GenerationFailed(messageOf(error), calls);
+
+  /** The graph the model's answer to *asked* is, with the explanation after it, and what it wrote; or why it is none. */
+  const answered = async (asked: string): Promise<{ graph: unknown; explanation: string; written: string }> => {
+    let raw: string;
+    try {
+      raw = await ai.complete({ prompt: asked, system: GRAPH_SYSTEM, ...deps.target });
+    } catch (error) {
+      throw new GenerationFailed(messageOf(error), calls);
+    }
+    // Read as every other answer is: a code node's body in the document may
+    // write "```" into a string, and the block does not end there.
+    const fenced = firstBlock(raw);
+    const candidate = fenced ? fenced.code : raw.trim();
+    let graph: unknown;
+    try {
+      graph = JSON.parse(candidate);
+    } catch {
+      // Said to whoever asked: what went wrong most often, and what to do. The transcript keeps the rest.
+      throw new GenerationFailed(
+        `The answer of ${deps.target.provider} / ${deps.target.model} was not a whole graph -- it may have been cut off, or the model is too small to write one. `
+        + 'Try again, ask for less at once, or choose a larger model in ⚙ Settings (Google Gemini has a free tier).',
+        calls,
+      );
+    }
+    const document = graphIn(graph);
+    const taken = document && current ? keptFrom(current, document, exchangeEntry(`Change of the graph: ${description}`, calls, new Date())) : document;
+    const wrong = taken ? unusable(taken, current) : 'holds no node';
+    if (wrong) {
+      throw new GenerationFailed(`The answer of ${deps.target.provider} / ${deps.target.model} ${wrong}, so nothing was changed. Try again, or say it another way.`, calls);
+    }
+    return { graph: taken, explanation: fenced?.after ?? '', written: candidate };
+  };
+
+  const first = await answered(prompt);
+  const had = new Set(current ? problemsOf(current).map(keyOf) : []);
+  const brought = (graph: unknown): Problem[] => problemsOf(graph).filter((one) => !had.has(keyOf(one)));
+  const found = brought(first.graph);
+  if (found.length) {
+    try {
+      const second = await answered(graphRepairPrompt(prompt, first.written, found));
+      if (brought(second.graph).length < found.length) return { graph: second.graph, explanation: second.explanation, calls };
+    } catch (error) {
+      // What the repair could not be read as, or the model could not answer, leaves the first answer as it was.
+      if (!(error instanceof GenerationFailed)) throw error;
+    }
   }
-  // Read as every other answer is: a code node's body in the document may
-  // write "```" into a string, and the block does not end there.
-  const fenced = firstBlock(raw);
-  const candidate = fenced ? fenced.code : raw.trim();
-  let graph: unknown;
-  try {
-    graph = JSON.parse(candidate);
-  } catch {
-    // Said to whoever asked: what went wrong most often, and what to do. The transcript keeps the rest.
-    throw new GenerationFailed(
-      `The answer of ${deps.target.provider} / ${deps.target.model} was not a whole graph -- it may have been cut off, or the model is too small to write one. `
-      + 'Try again, ask for less at once, or choose a larger model in ⚙ Settings (Google Gemini has a free tier).',
-      calls,
-    );
-  }
-  const document = graphIn(graph);
-  const taken = document && current ? keptFrom(current, document, exchangeEntry(`Change of the graph: ${description}`, calls, new Date())) : document;
-  const wrong = taken ? unusable(taken, current) : 'holds no node';
-  if (wrong) {
-    throw new GenerationFailed(`The answer of ${deps.target.provider} / ${deps.target.model} ${wrong}, so nothing was changed. Try again, or say it another way.`, calls);
-  }
-  return { graph: taken, explanation: fenced?.after ?? '', calls };
+  return { graph: first.graph, explanation: first.explanation, calls };
 }

@@ -9,7 +9,7 @@
 import type { PromptKind } from '../../../graph/editor/prompts.ts';
 import type { Language } from '../../../graph/authoring/generation.ts';
 import { textOutput, type Definitions } from '../../../graph/files/definition.ts';
-import { names } from '../../../graph/wiring.ts';
+import { names, type Problem } from '../../../graph/wiring.ts';
 import { RUN_PORT } from '../../../graph/triggers.ts';
 import type { Graph } from '../../../graph/graph.ts';
 import { withoutWriting } from '../../../graph/authoring/handedOn.ts';
@@ -317,5 +317,18 @@ export function changePrompt(current: Graph, description: string): string {
     'Answer with the whole graph after the change, as one complete document of the same shape. Keep every '
       + 'node\'s id, and keep everything the change does not touch -- nodes, wires, labels, settings, '
       + 'code and prompts -- exactly as it is. A new node gets an id no other node has.',
+  ].join('\n\n');
+}
+
+/**
+ * The second pass over a graph a model wrote: what was asked, the answer, and what checking the answer found, each with the
+ * repair `check` spells out. Said as the code of a node is repaired, with the evidence -- not "try again".
+ */
+export function graphRepairPrompt(asked: string, answer: string, problems: Problem[]): string {
+  return [
+    asked,
+    `Your answer was:\n\`\`\`json\n${answer}\n\`\`\``,
+    `Checking it found ${problems.length === 1 ? 'a problem' : 'problems'}:\n${problems.map((one) => `- ${one.where}: ${one.problem} ${one.fix}`).join('\n')}`,
+    'Answer with the whole graph again, as one complete document of the same shape, with each of these put right and everything else exactly as it is.',
   ].join('\n\n');
 }
