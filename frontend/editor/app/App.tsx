@@ -407,6 +407,8 @@ export default function App() {
       const typing = !!target && (target.isContentEditable
         || !!target.matches?.('textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])'));
       if (typing) return;
+      // With a dialog open the keys are the dialog's: Ctrl+Z on its dropdown must not undo the graph behind it.
+      if (document.querySelector('[role="dialog"]')) return;
 
       if (key === 'z' && !event.shiftKey) {
         event.preventDefault();
