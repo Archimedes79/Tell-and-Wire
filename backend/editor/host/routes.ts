@@ -21,7 +21,7 @@ import { registry } from '../../../graph/nodes/registry.ts';
 import { startFromGui } from '../../../gui/gui.ts';
 import { completeGui } from '../../../gui/editor/complete.ts';
 import { CannotBundle, filesIn, writeBundle } from '../project/deploy/bundle.ts';
-import { builtGui } from '../../deployment/project/layout.ts';
+import { builtGui, installFolder } from '../../deployment/project/layout.ts';
 import { expandHome } from '../../deployment/host/browse.ts';
 import { zipMode } from '../project/deploy/launchers.ts';
 import { nodeRuntime } from '../../deployment/runtime/services.ts';
@@ -265,5 +265,5 @@ async function takeAlong(from: string, to: string): Promise<void> {
 
 /** The editor as a part of a server (`serve`): the page it serves, the routes it adds, and what answers them. */
 export function editorPart(dist: string) {
-  return { dist, api: EDITOR_API, handlers: (held?: SessionHolder) => ({ ...productRoutes('editor'), ...editorRoutes(held) }) };
+  return { dist, api: EDITOR_API, handlers: (held?: SessionHolder) => ({ ...productRoutes('editor'), ...editorRoutes(held) }), examples: join(installFolder(), 'examples') };
 }

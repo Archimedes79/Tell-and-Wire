@@ -217,7 +217,7 @@ export interface BrowseEntry { name: string; path: string; is_dir: boolean; proj
  * One directory, for a picker -- on this machine only: it is for the person at the keyboard.
  * `project`: the directory shown is a project itself.
  */
-export interface BrowsePage { path: string; parent: string | null; entries: BrowseEntry[]; roots: string[]; project?: boolean; /** The folder shown is the program's own, or in it. */ program?: boolean }
+export interface BrowsePage { path: string; parent: string | null; entries: BrowseEntry[]; /** Where to jump to: home, the product's examples, the drives. */ roots: string[]; project?: boolean; /** The folder shown is the program's own, or in it. */ program?: boolean }
 
 /** Which model a deployed tool calls, and whether `ai-settings.json` is there; where it is stays on the machine. Read-only: see the route. */
 export interface ToolAiSettings {

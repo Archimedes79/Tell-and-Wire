@@ -4,7 +4,7 @@
 // has. What they do is done elsewhere: the windows and what they make by `gui/notebook`, their file by `files.ts`, the words to a
 // model by `describe.ts`, and the project by the layers every other save goes through (`backend/authoring`).
 
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { NotAGraph, NotFound, messageOf } from '../../graph/errors.ts';
 import { parseGraph, type Graph } from '../../graph/graph.ts';
 import { registry } from '../../graph/nodes/registry.ts';
@@ -16,6 +16,7 @@ import { windowProblems, windowsToGraph, type Windows } from '../../gui/notebook
 import { expandHome } from '../deployment/host/browse.ts';
 import { Refusal, type HandlersOf } from '../deployment/host/http.ts';
 import * as project from '../deployment/project/folder.ts';
+import { installFolder } from '../deployment/project/layout.ts';
 import { GenerationFailed, GenerationRefused, type AICall, type Target } from '../authoring/ask.ts';
 import type { AiService } from '../../graph/nodes/Runtime.ts';
 import { NOTEBOOK_API, type WindowsFile } from './api.ts';
@@ -148,5 +149,5 @@ export function notebookRoutes(held: SessionHolder = holderOf()): HandlersOf<typ
 
 /** The notebook as a part of a server (`serve`): the page it serves, the routes it adds, and what answers them. */
 export function notebookPart(dist: string) {
-  return { dist, api: NOTEBOOK_API, handlers: (held?: SessionHolder) => ({ ...productRoutes('notebook'), ...settingsRoutes(), ...notebookRoutes(held) }) };
+  return { dist, api: NOTEBOOK_API, handlers: (held?: SessionHolder) => ({ ...productRoutes('notebook'), ...settingsRoutes(), ...notebookRoutes(held) }), examples: join(installFolder(), 'notebook-examples') };
 }
