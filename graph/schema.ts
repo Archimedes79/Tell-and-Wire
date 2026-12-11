@@ -131,6 +131,9 @@ function placeOf(path: string[], side: Side): string {
 /** Which of a node's two definitions a value is held to: what it returned to its output.js, what it was handed to its input_example.js. */
 type Side = 'output' | 'input';
 
+/** The file that says it, by side. */
+const FILE: Record<Side, string> = { output: 'output.js', input: 'input_example.js' };
+
 /**
  * Where *value* breaks *schema*, as sentences naming the place: `output "rows"
  * at [3].Population is text; output.js says a number`. Empty when it fits.
@@ -149,8 +152,8 @@ export function mismatches(value: unknown, schema: Schema, path: string[] = [], 
   if (!fits) {
     const place = placeOf(path, side);
     // Null where something was expected is a missing value, and said as such.
-    found.push(actual === 'null' ? `${place} is empty; ${side}.js says ${typeWords(allowed)}`
-      : `${place} is ${typeWords([actual])}; ${side}.js says ${typeWords(allowed)}`);
+    found.push(actual === 'null' ? `${place} is empty; ${FILE[side]} says ${typeWords(allowed)}`
+      : `${place} is ${typeWords([actual])}; ${FILE[side]} says ${typeWords(allowed)}`);
     return found;
   }
   if (actual === 'object') {

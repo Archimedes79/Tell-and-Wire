@@ -88,6 +88,8 @@ describe('a run held to its output.js', () => {
     const handed = (mode: string, text: unknown) => executeNode(taking(mode), 'count', { text }, { runtime: runtime({ total: 1 }), registry });
     expect((await handed('whole_list', [{ output: { sender: 'Ada' } }])).messages).toEqual(['Does not fit its input_example.js: input "text" at [0].sender is missing']);
     expect((await handed('per_item', [{ sender: 'Ada' }, { name: 'Bo' }])).messages).toEqual(['Does not fit its input_example.js: input "text" at [1].sender is missing']);
+    // Said with the name of the file that says it.
+    expect((await handed('whole_list', 'no list')).messages).toEqual(['Does not fit its input_example.js: input "text" is text; input_example.js says a list']);
     expect((await handed('whole_list', [{ sender: 'Bo', more: 1 }])).messages).toBeUndefined();
     // Nothing arrived on it: whether it needs it is another question.
     expect((await handed('whole_list', null)).messages).toBeUndefined();
