@@ -44,7 +44,7 @@ import { registry } from '../../../graph/nodes/registry.ts';
 import type { GuiHooks } from '../gui/hooks.ts';
 import type { AiService, ProgressEvent, Runtime } from '../../../graph/nodes/Runtime.ts';
 import { stateFileOf } from '../project/folder.ts';
-import { writeWhole } from '../project/writeWhole.ts';
+import { unheld, writeWhole } from '../project/writeWhole.ts';
 import { NotFound, messageOf } from '../../../graph/errors.ts';
 import { nodeRuntime } from '../runtime/services.ts';
 import { Rounds, type RoundWork } from './rounds.ts';
@@ -219,7 +219,7 @@ export class Session {
     let unreadable = false;
     if (file) {
       try {
-        kept = JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')) as StateFile;
+        kept = JSON.parse((await unheld(() => readFile(file, 'utf8'))).replace(/^\uFEFF/, '')) as StateFile;
       } catch (error) {
         unreadable = (error as NodeJS.ErrnoException).code !== 'ENOENT';
       }
