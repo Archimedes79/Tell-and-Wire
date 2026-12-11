@@ -46,15 +46,16 @@ function Card({ notice }: { notice: Notice }) {
 
 /**
  * What the editor says, in a corner under the header, over the page and not in it: a notice never
- * moves what is under it. Only those of the document that is open (`Notice.document`).
+ * moves what is under it. *low*: at the foot of the page instead, where the header's corner is the running tool's own -- its
+ * state, its last run, Open as a tool. Only those of the document that is open (`Notice.document`).
  */
-export default function Notices() {
+export default function Notices({ low = false }: { low?: boolean }) {
   const notices = useNotices((s) => s.notices);
   const opened = useGraphStore((s) => s.opened);
   const here = notices.filter((notice) => notice.document === opened);
   if (!here.length) return null;
   return (
-    <div className="pointer-events-none fixed right-4 top-16 z-40 flex w-[min(26rem,calc(100vw-2rem))] flex-col gap-2" aria-live="polite">
+    <div className={`pointer-events-none fixed right-4 z-40 flex w-[min(26rem,calc(100vw-2rem))] flex-col gap-2 ${low ? 'bottom-4' : 'top-16'}`} aria-live="polite">
       {here.map((notice) => (
         <div key={notice.key} className="pointer-events-auto"><Card notice={notice} /></div>
       ))}

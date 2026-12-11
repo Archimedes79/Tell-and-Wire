@@ -479,7 +479,7 @@ export default function App() {
         {showHelp && <HelpDialog onClose={() => setShowHelp(false)} />}
         {showReport && <RunReportDialog onClose={() => setShowReport(false)} onShowNode={showNode} />}
         {dialogs.dialogs}
-        <Notices />
+        <Notices low={view === 'app'} />
       </div>
     </ReactFlowProvider>
   );
