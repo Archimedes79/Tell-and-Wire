@@ -212,6 +212,42 @@ describe('a whole graph the check finds problems in', () => {
     await generateGraph('Say it another way.', { ai, target }, parseGraph(written('category')));
     expect(ai.asked).toHaveLength(1);
   });
+
+  /** The graph as it stands, with its schedule, and an end point *extra* wired from "count" -- by the port "value", or by one it lacks. */
+  const withExtra = (to: string) => {
+    const base = written('categories');
+    return {
+      ...base,
+      nodes: [...base.nodes, { id: 'extra', node_type: 'end', label: 'Again', description: '', config: {}, inputs: [port('value', 'input')], outputs: [] }],
+      edges: [...base.edges, { id: 'e3', source_node_id: 'count', source_port_id: 'total', target_node_id: 'extra', target_port_id: to }],
+    };
+  };
+  const saved = () => parseGraph({ ...written('categories'), schedule: ['go count shown'] });
+
+  it('judges a change as it will stand: a node it adds is placed in the schedule the project had, as the editor does', async () => {
+    const ai = scripted([fenced(withExtra('value'))]);
+    const reply = await generateGraph('Show the total twice.', { ai, target }, saved());
+    expect(ai.asked).toHaveLength(1);
+    expect((reply.graph as ReturnType<typeof withExtra>).nodes.map((node) => node.id)).toContain('extra');
+  });
+
+  it('does not take a repair that drops a node the first answer had: fewer problems is not a better answer where the change is lost', async () => {
+    const ai = scripted([fenced(withExtra('valu')), fenced(written('categories'))]);
+    const reply = await generateGraph('Show the total twice.', { ai, target }, saved());
+    expect(ai.asked).toHaveLength(2);
+    expect((reply.graph as ReturnType<typeof withExtra>).nodes.map((node) => node.id)).toContain('extra');
+  });
+
+  it('is not sent back for what only a file says where the caller has the files written next: a design from nothing', async () => {
+    const bare = { ...written('categories'), nodes: written('categories').nodes.map((node) => (node.id === 'count' ? { ...node, config: { code: '', input_definition: 'module.exports = { "nope": 1 };' } } : node)) };
+    const stripped = scripted([fenced(bare)]);
+    await generateGraph('Count the categories of a text.', { ai: stripped, target, stripsFiles: true });
+    expect(stripped.asked).toHaveLength(1);
+    // A caller that keeps the files is told of it: the model is the only one who can write them.
+    const kept = scripted([fenced(bare), fenced(written('categories'))]);
+    await generateGraph('Count the categories of a text.', { ai: kept, target });
+    expect(kept.asked).toHaveLength(2);
+  });
 });
 
 describe('a whole graph, changed as said', () => {

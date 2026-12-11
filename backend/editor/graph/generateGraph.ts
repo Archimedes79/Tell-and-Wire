@@ -21,6 +21,7 @@ import { designs } from '../../../graph/authoring/nodes/registry.ts';
 import type { Problem } from '../../../graph/wiring.ts';
 import { problemsIn } from '../../../gui/authoring/check.ts';
 import { completeGui } from '../../../gui/editor/complete.ts';
+import { tableFor, tableLines } from '../../../graph/schedule.ts';
 
 /** A value as JSON with every object's keys in one order: two that say the same compare equal. */
 const canonical = (value: unknown): string => JSON.stringify(value, (_key, item: unknown) => (
@@ -136,14 +137,28 @@ export function untouched(current: Graph | undefined, designed: Graph): Set<stri
   return new Set(designed.nodes.filter((node) => before.get(node.id) === said(node)).map((node) => node.id));
 }
 
-/** The problems `check` finds in *document*, as a route hands it over: with its GUI completed. */
-const problemsOf = (document: unknown, current?: Graph): Problem[] => {
+/**
+ * The problems `check` finds in *document* as the caller will hand it on: its GUI completed, its schedule placing the nodes it has
+ * (one the answer adds comes in at the left, one it drops leaves) and, where the caller has the files written next (*strips*),
+ * with the files it leaves out -- a model cannot put right what the caller drops, nor write the code that ✨ writes.
+ */
+const problemsOf = (document: unknown, current: Graph | undefined, strips: boolean): Problem[] => {
   const graph = parseGraph(structuredClone(document));
   completeGui(graph, registry, untouched(current, graph));
-  return problemsIn(graph);
+  if (graph.schedule) graph.schedule = tableLines(tableFor(graph.nodes, graph.edges, registry, graph.schedule));
+  if (strips) withoutFilesToWrite(graph, current);
+  const found = problemsIn(graph);
+  return strips ? found.filter((one) => !one.problem.includes('code.js holds no code')) : found;
 };
 
 const keyOf = (one: Problem): string => `${one.where}|${one.problem}`;
+
+/** Whether *second* has every node *first* has. */
+function hasNodesOf(first: unknown, second: unknown): boolean {
+  const ids = (document: unknown) => ((document as { nodes?: { id?: unknown }[] }).nodes ?? []).map((node) => String(node.id));
+  const kept = new Set(ids(second));
+  return ids(first).every((id) => kept.has(id));
+}
 
 /**
  * Ask for a whole Graph DSL document: one designed from *description* -- or,
@@ -153,10 +168,12 @@ const keyOf = (one: Problem): string => `${one.where}|${one.problem}`;
  *
  * What the model wrote is checked (`check`, which speaks to a model and spells out each repair), and a graph with problems
  * is put to it once more with them, as the code of a node is repaired with the evidence. The second answer is taken only
- * where it has fewer problems; a change answers for the problems it brought, not for the ones the graph had.
+ * where it has fewer problems and every node the first had -- a repair puts a problem right, and does not drop what was asked
+ * for --; a change answers for the problems it brought, not for the ones the graph had. *stripsFiles*: the caller has the files
+ * written next (the editor), so a problem only a file has is not put to the model.
  */
 export async function generateGraph(
-  description: string, deps: { ai: AiService; target: Target; calls?: AICall[] }, current?: Graph,
+  description: string, deps: { ai: AiService; target: Target; calls?: AICall[]; stripsFiles?: boolean }, current?: Graph,
 ): Promise<{ graph: unknown; explanation: string; calls: AICall[] }> {
   const calls: AICall[] = deps.calls ?? [];
   const ai = recording(deps.ai, calls);
@@ -197,13 +214,16 @@ export async function generateGraph(
   };
 
   const first = await answered(prompt);
-  const had = new Set(current ? problemsOf(current, current).map(keyOf) : []);
-  const brought = (graph: unknown): Problem[] => problemsOf(graph, current).filter((one) => !had.has(keyOf(one)));
+  const strips = deps.stripsFiles === true;
+  const had = new Set(current ? problemsOf(current, current, strips).map(keyOf) : []);
+  const brought = (graph: unknown): Problem[] => problemsOf(graph, current, strips).filter((one) => !had.has(keyOf(one)));
   const found = brought(first.graph);
   if (found.length) {
     try {
       const second = await answered(graphRepairPrompt(prompt, first.written, found));
-      if (brought(second.graph).length < found.length) return { graph: second.graph, explanation: second.explanation, calls };
+      if (brought(second.graph).length < found.length && hasNodesOf(first.graph, second.graph)) {
+        return { graph: second.graph, explanation: second.explanation, calls };
+      }
     } catch (error) {
       // What the repair could not be read as, or the model could not answer, leaves the first answer as it was.
       if (!(error instanceof GenerationFailed)) throw error;
@@ -246,4 +266,13 @@ export function withoutWrittenFiles(graph: Graph): void {
     const config = node.config as Record<string, unknown>;
     for (const key of [spec.fields.body, 'input_definition', 'output_definition']) delete config[key];
   }
+}
+
+/**
+ * What a caller that has the files written one after the other (the editor) leaves out of a graph a model wrote: the files of
+ * a design from nothing, and the definitions that cannot be read -- said, as the notes that follow its explanation.
+ */
+export function withoutFilesToWrite(graph: Graph, current?: Graph): string[] {
+  if (!current?.nodes.length) withoutWrittenFiles(graph);
+  return withoutUnreadableDefinitions(graph, current);
 }
