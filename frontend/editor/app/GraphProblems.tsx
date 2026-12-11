@@ -44,8 +44,8 @@ export function ProblemText({ problem }: { problem: Problem }) {
 }
 
 /**
- * What `check` finds in a graph about to be taken in from outside -- one ✨ Describe
- * a graph designed or changed, one pasted as JSON -- said before the button
+ * What `check` finds in a graph about to be taken in from outside -- one the bar under
+ * the canvas designed or changed, one pasted as JSON -- said before the button
  * that takes it (*action*: Load, Apply). Loaded without a word, a graph whose
  * button fired a start point it lacked started nothing, and nothing said why.
  */

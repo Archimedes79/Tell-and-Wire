@@ -413,7 +413,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `frontend/editor/app/application.ts` | The application ▶ Run starts, as an IDE runs the program it builds |
 | `frontend/editor/app/browseStart.ts` | Where a file browser opens: the folder a path is in. |
 | `frontend/editor/app/diskChanges.ts` | What the server said changed in the project on disk, held until the open graph can take it. |
-| `frontend/editor/app/graphAsk.ts` | Asking the model to design a graph or change the open one: the one request the File menu and the bar under the canvas make. |
+| `frontend/editor/app/graphAsk.ts` | Asking the model to design a graph or change the open one: the one request the bar under the canvas makes (**Build**, **Change**). |
 | `frontend/editor/app/graphChange.ts` | What a change of the whole graph would change: the rule part of the bar under the canvas. |
 | `frontend/editor/app/help.ts` | The help: the getting-started page and the user guide, cut into chapters |
 | `frontend/editor/app/main.tsx` | The entry of the editor's page. |
@@ -1024,7 +1024,7 @@ match.
 2. `backend/deployment/runtime/nodes/csv/CsvNodeRunner.ts`: its `execute`; add it to
    `backend/deployment/runtime/nodes/registry.ts`.
 3. `graph/authoring/nodes/csv/CsvNodeDesign.ts`: extend `NodeDesign` (how an AI writes it, what `check`
-   says); add it to `graph/authoring/nodes/registry.ts`. If ✨ Describe a graph should offer it: a
+   says); add it to `graph/authoring/nodes/registry.ts`. If the bar under the canvas should offer it when it designs a graph: a
    `graphAuthorNote` (`backend/editor/graph/graphPrompt.test.ts`).
 4. `frontend/editor/graph/nodes/csv/CsvNodeGuiBuilder.ts` and its panel: add it to `NODE_BUILDERS`
    (`frontend/editor/elements/registry.ts`); the compiler then asks for its entry in
@@ -1197,10 +1197,10 @@ Besides the provider keys and addresses in the README:
 ## Checks
 
 `npm run typecheck` (`graph/`, `gui/`, `backend/` and `frontend/`), `npm run lint` (hooks in `frontend/`, a promise nobody
-waits for in `graph/`, `gui/` and `backend/`), `npm run build` (`frontend/dist`; the package test
-needs it), `npm test` (Vitest in `graph/`, `backend/` and `frontend/`), `npm run licenses` (every installed package
+waits for in `graph/`, `gui/` and `backend/`), `npm run build` and `npm run build:notebook` (`frontend/dist`, `frontend/notebook/dist`; the package tests
+need them), `npm test` (Vitest in `graph/`, `backend/` and `frontend/`), `npm run licenses` (every installed package
 against the licences it may have, `scripts/licenses.mjs`). CI (`.github/workflows/ci.yml`) runs
 these, then `node backend/cli/main.ts check` and `test --offline` over every folder in `examples/`,
 and `node --test scripts/launcher.test.mjs scripts/package.test.mjs` (the package test on Linux and
-Windows). A green push to `main` rebuilds the `latest` pre-release; a
+Windows) and `scripts/package-notebook.test.mjs`. A green push to `main` rebuilds the `latest` pre-release; a
 `vX.Y.Z` tag publishes a release with the Windows and Linux zips.

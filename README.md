@@ -59,7 +59,7 @@ quickest way to something that works. When you know what good output looks like,
 runs that show it, and replace the model's guess with code wherever code can do the job
 exactly. The contract between nodes stays, so the rest of the graph does not notice. And since
 every node is a contract and a body in plain text, an assistant can take part: see
-[Tell & Wire and MCP](#tell--wire-and-mcp).
+[Tools for an AI node, and Tell & Wire as a tool](#tools-for-an-ai-node-and-tell--wire-as-a-tool).
 
 ## What it is
 
@@ -69,7 +69,7 @@ It is meant for the small workflows you want to program on your own, with a smal
 for large systems. You say what a step does in plain words, and a model writes it -- or you write it yourself.
 
 **New here?** Open an example that needs no model: `counter` or `population_plotter` in the editor, `tip_calculator`
-in the notebook (**File → Open…**, see [Examples](#examples)).
+in the notebook (**File → Open…** in the editor, **Open…** in the notebook; see [Examples](#examples)).
 
 ### Two ways to build
 
@@ -83,7 +83,7 @@ Both write the same project files, and what one made the other opens.
 | Starts on | <http://127.0.0.1:8000> | <http://127.0.0.1:8100> |
 | Docs | [docs/user-guide.md](docs/user-guide.md) | [docs/notebook.md](docs/notebook.md) |
 
-**The editor** has two tabs, and each ends up as plain files:
+**The editor** has two tabs to build in, and each ends up as plain files:
 
 - **The graph** (Graph tab). Software as **nodes** wired together. A run begins at a **start
   point**, passes through **code nodes**, **AI nodes**, **data nodes** (a struct the tool

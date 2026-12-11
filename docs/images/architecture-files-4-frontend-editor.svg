@@ -73,8 +73,8 @@
 <text class="r" x="954" y="302">take it.</text>
 <line class="row" x1="946" x2="1358" y1="308.5" y2="308.5"/>
 <text class="f" x="946" y="324.5">graphAsk.ts</text>
-<text class="r" x="954" y="339">Asking the model to design a graph or change the open one: the one request the</text>
-<text class="r" x="954" y="353.5">File menu and the bar under the canvas make.</text>
+<text class="r" x="954" y="339">Asking the model to design a graph or change the open one: the one request the bar</text>
+<text class="r" x="954" y="353.5">under the canvas makes (Build, Change).</text>
 <line class="row" x1="946" x2="1358" y1="360" y2="360"/>
 <text class="f" x="946" y="376">graphChange.ts</text>
 <text class="r" x="954" y="390.5">What a change of the whole graph would change: the rule part of the bar under the</text>

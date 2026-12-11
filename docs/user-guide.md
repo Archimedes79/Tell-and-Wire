@@ -181,7 +181,7 @@ repairs the body where it failed. An AI node's **▶ Try** asks the model on the
 - **A run holds every node to its files**: what a node is handed to its `input_example.js`, what it hands on to its `output.js`. What
   does not fit is said on the node and in the run's **Report** -- as is an end point that was handed nothing.
 
-A start point, a folder, an end point and a subgraph have no files: they open on their
+A start point, an end point and a subgraph have no files: they open on their
 settings. **Edit the GUI** on a node a block uses goes to the GUI tab.
 
 Two things save the most time. Wire a node to what feeds it before **Pull input**, so the
@@ -433,7 +433,7 @@ gui of its own in `frontend/index.html`, which meets the tool at its connection 
 ## 11. The MCP server
 
 Tell & Wire **serves** an MCP server for graphs; the tools an AI node *uses* are in section 4
-(both are told in the README, [Tell & Wire and MCP](../README.md#tell--wire-and-mcp)). An
+(both are told in the README, [Tools for an AI node, and Tell & Wire as a tool](../README.md#tools-for-an-ai-node-and-tell--wire-as-a-tool)). An
 assistant such as Claude Code can design, check, save and run graphs in one folder:
 
 ```bash
