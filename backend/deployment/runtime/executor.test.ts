@@ -145,7 +145,8 @@ describe('a failure', () => {
     const plain = await run([failing({}), node('after', 'end'), node('elsewhere', 'data', { data_value: { value: 'x' } })], [edge('e', 'bad', 'value', 'after', 'value')]);
     expect(status(plain)).toEqual({ bad: 'error', after: 'skipped', elsewhere: 'success' });
     expect(plain.status).toBe('partial');
-    expect(plain.error).toMatch(/"bad" failed: the body blew up/);
+    // What could not run because of it is named too.
+    expect(plain.error).toBe('code node "bad" failed: the body blew up (so end node "after" could not run)');
     // The same words twice are one reason with both names.
     const twice = await run([failing({}), { ...failing({}), id: 'worse', label: 'worse' }], []);
     expect(twice.error).toBe('code node "bad", code node "worse" failed: the body blew up');

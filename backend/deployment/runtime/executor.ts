@@ -757,23 +757,25 @@ function unreadable(error: unknown): Error {
   return new Error(`Reading its input files: ${messageOf(error)}`);
 }
 
-/** The run's own sentence about what went wrong: which nodes, by name, and why -- and how many of *failed* could not run because of them. */
+/** The run's own sentence about what went wrong: which nodes, by name, and why -- and which of *failed* could not run because of them. */
 function failureSummary(results: NodeResult[], byId: Map<string, GraphNode>, failed: Set<string>): string {
   const broken = results.filter((result) => result.status === 'error');
-  const skipped = results.filter((result) => result.status === 'skipped' && failed.has(result.node_id)).length;
+  const named = (id: string): string => { const node = byId.get(id); return node ? nodeName(node) : `node "${id}"`; };
+  const skipped = results.filter((result) => result.status === 'skipped' && failed.has(result.node_id)).map((result) => named(result.node_id));
+  // By name while they are few; a long list of them says less than their number.
+  const unrun = skipped.length > 3 ? `${skipped.length} nodes` : skipped.join(', ');
   // Nodes that failed in the same words are named together: five AI nodes and no server are one reason, not five copies of it.
   const reasons = new Map<string, string[]>();
   for (const result of broken) {
-    const node = byId.get(result.node_id);
     const first = (result.error ?? '').split('\n')[0].trim().replace(/\.$/, '');
-    reasons.set(first, [...(reasons.get(first) ?? []), node ? nodeName(node) : `node "${result.node_id}"`]);
+    reasons.set(first, [...(reasons.get(first) ?? []), named(result.node_id)]);
   }
-  const named = [...reasons].map(([why, who]) => `${who.join(', ')} failed${why ? `: ${why}` : ''}`);
+  const said = [...reasons].map(([why, who]) => `${who.join(', ')} failed${why ? `: ${why}` : ''}`);
   // Nothing errored but something is in `failed`: a node that could not run
-  // because what feeds it did not. Naming the count keeps the run from
+  // because what feeds it did not. Naming it keeps the run from
   // claiming success with no reason given.
-  if (!named.length) return `${skipped} node${skipped === 1 ? '' : 's'} could not run.`;
-  return named.join('; ') + (skipped ? ` (${skipped} more could not run)` : '');
+  if (!said.length) return `${unrun} could not run.`;
+  return said.join('; ') + (skipped.length ? ` (so ${unrun} could not run)` : '');
 }
 
 /**
