@@ -103,6 +103,29 @@ describe('a graph a model wired by naming outputs', () => {
     // Not wired by what it names: a field is a key of what arrives, never a node, and check says so.
     expect(graph.edges).toEqual([]);
     expect(graph.nodes.find((one) => one.id === 'sum')!.inputs[0].field).toBe('read.amount');
-    expect(problemsIn(graph).filter((one) => one.where === 'node "sum"').map((one) => one.problem)).toContain('Its input "amounts" takes "read.amount" of what arrives, and nothing is wired to it.');
+    const unwired = problemsIn(graph).filter((one) => one.where === 'node "sum"' && /nothing is wired to it/.test(one.problem));
+    expect(unwired.map((one) => one.problem)).toEqual(['Its input "amounts" takes "read.amount" of what arrives, and nothing is wired to it.']);
+    expect(unwired[0].fix).toBe('Wire "amount" of "read" to it and leave "field" empty: a field is a key of what arrives, never a node.');
+  });
+});
+
+describe('an input whose field names a block of the GUI and has no wire', () => {
+  const built = (kind: Record<string, unknown>, field: string) => parseGraph({
+    nodes: [
+      { id: 'start_run', node_type: 'start', config: { started_by: 'gui' } },
+      { id: 'each', node_type: 'ai', inputs: [{ id: 'content', name: 'Content', kind: 'input', data_type: 'text', multi: false, required: false, field }], outputs: [] },
+    ],
+    gui: { blocks: [{ ...kind, sends_to: ['start_run'] }] },
+  });
+  const fixOf = (graph: ReturnType<typeof built>) => problemsIn(graph).find((one) => /nothing is wired to it/.test(one.problem))?.fix;
+
+  it('is told the wire to draw, and for a folder that the field is the block, typed file_path -- a folder has no parts', () => {
+    expect(fixOf(built({ id: 'folder', kind: 'input_picker', mode: 'directory' }, 'folder.content'))).toBe(
+      'Wire "data" of start point "start_run" to it, name only the block in "field" ("folder": what it sends is paths, which have no parts) and set the input\'s type to "file_path", so a run reads each file.');
+    expect(fixOf(built({ id: 'word', kind: 'text_io', mode: 'input' }, 'word'))).toBe('Wire "data" of start point "start_run" to it: "field" then takes "word" of what that start point is sent.');
+  });
+
+  it('is told what it was told before where no block of that name sends', () => {
+    expect(fixOf(built({ id: 'word', kind: 'text_io', mode: 'input' }, 'nobody.x'))).toMatch(/^Wire a node to it -- a memory's field, a start point's "data"/);
   });
 });

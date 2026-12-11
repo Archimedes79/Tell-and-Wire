@@ -12,7 +12,7 @@ import { isStruct, type Graph, type GraphEdge, type GraphNode } from '../../grap
 import { loopNodes, readingWires } from '../../graph/order.ts';
 import { placesOf } from '../../graph/schedule.ts';
 import { RUN_PORT } from '../../graph/triggers.ts';
-import { widgetElement } from '../gui.ts';
+import { guiWidgets, widgetElement } from '../gui.ts';
 import { fieldSender, guiProblems, showsMemory } from './gui.ts';
 import { ERROR_PORT, NESTING_LIMIT, fieldOf, names, wiringProblems, type Problem } from '../../graph/wiring.ts';
 import { registry } from '../../graph/nodes/registry.ts';
@@ -256,6 +256,26 @@ function within(problem: Problem, inside: string): Problem {
 }
 
 /**
+ * What to do about an input that takes *field* of what arrives and has no wire: the wire itself, named, where the field says whose it is --
+ * a block of the GUI sends to a start point, and a node's output is named by its node.
+ */
+function wireFor(graph: Graph, node: GraphNode, field: string): string {
+  const [first, ...inside] = field.split('.');
+  const block = guiWidgets(graph).find((one) => one.id === first && one.sends_to.length > 0 && widgetElement(one.kind)?.sends(one));
+  if (block) {
+    const wire = `Wire "data" of start point "${block.sends_to[0]}" to it`;
+    return widgetElement(block.kind)?.sends(block)?.type === 'file_path'
+      ? `${wire}, name only the block in "field" ("${first}": what it sends is paths, which have no parts) and set the input's type to "file_path", so a run reads each file.`
+      : `${wire}: "field" then takes "${field}" of what that start point is sent.`;
+  }
+  const source = graph.nodes.find((one) => one.id === first && one.id !== node.id);
+  if (source && inside.length === 1 && source.outputs.some((out) => out.id === inside[0])) {
+    return `Wire "${inside[0]}" of "${source.id}" to it and leave "field" empty: a field is a key of what arrives, never a node.`;
+  }
+  return `Wire a node to it -- a memory's field, a start point's "data" -- and name in "field" a key of what arrives there, never a node.`;
+}
+
+/**
  * The graph a node holds, checked as a graph -- by the function that checked
  * the one above it, with the node in front of what it found.
  *
@@ -270,7 +290,7 @@ function nestedProblems(graph: Graph, node: GraphNode, where: string, depth: num
   const unwired = node.inputs.filter((port) => port.field && !wired.has(port.id)).map((port): Problem => ({
     where,
     problem: `Its input "${port.id}" takes "${port.field}" of what arrives, and nothing is wired to it.`,
-    fix: `Wire a node to it -- a memory's field, a start point's "data" -- and name in "field" a key of what arrives there, never a node.`,
+    fix: wireFor(graph, node, port.field!),
     plain: `The input "${port.name || port.id}" waits for something, and nothing is connected to it. Drag a wire to its dot -- from the Data dot of the Start point, if it is to read what the GUI sends.`,
   }));
   const own = [...(designs.node(node.node_type)?.problems(node, registry, where, wired) ?? []), ...unwired];
