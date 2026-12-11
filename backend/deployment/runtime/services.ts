@@ -17,7 +17,7 @@ import { mcpToolService } from './ai/tools.ts';
 import { inProject, inside, reachable, wired } from './confine.ts';
 import { aiSetting, configuredMcpServers, configuredSettings, candidatePaths } from './ai/settings.ts';
 import { messageOf } from '../../../graph/errors.ts';
-import { ASIDE_NAME } from '../../../graph/nodes/code/CodeNodeDefinition.ts';
+import { isAsideName } from '../../../graph/nodes/code/CodeNodeDefinition.ts';
 
 /** Any character beyond ASCII, but the one that stands for what could not be read. */
 const BEYOND_ASCII = /[\u0080-\uFFFC\uFFFE\uFFFF]/;
@@ -151,8 +151,9 @@ const STDERR_KEPT = 64_000;
 
 /** How long a body may run, in ms: `TW_BODY_TIMEOUT_MS`, 0 for as long as it takes. */
 function bodyTimeoutMs(): number {
-  const given = Number(process.env.TW_BODY_TIMEOUT_MS);
-  return process.env.TW_BODY_TIMEOUT_MS && given >= 0 ? given : 600_000;
+  const text = process.env.TW_BODY_TIMEOUT_MS?.trim();
+  const given = Number(text);
+  return text && given >= 0 ? given : 600_000;
 }
 
 /**
@@ -215,7 +216,7 @@ export const nodeCode: CodeService = {
     try {
       // The files beside code.js, where `./name` finds them: the body is a file in this folder, as code.js is in its own.
       for (const [name, text] of Object.entries(context?.files ?? {})) {
-        if (!ASIDE_NAME.test(name)) throw new Error(`"${name}" is not a file a body may load: a name of letters, digits, _ . - ending in .js, .mjs, .cjs, .json, .csv or .txt.`);
+        if (!isAsideName(name)) throw new Error(`"${name}" is not a file a body may load: a name of letters, digits, _ . - ending in .js, .mjs, .cjs, .json, .csv or .txt, not a Windows device name such as con or aux.`);
         await writeFile(join(dir, name), text, 'utf8');
       }
       await writeFile(file, wrapper, 'utf8');

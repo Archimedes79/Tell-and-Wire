@@ -17,12 +17,28 @@ import { notebookPart } from './routes.ts';
 /** Where a free port is looked for first: not 8000, which the editor takes, so that both can be open. */
 const NOTEBOOK_PORT = 8100;
 
-runServer(parseArgs(process.argv.slice(2)), {
-  part: notebookPart(join(installFolder(), 'frontend', 'notebook', 'dist')),
-  name: 'notebook',
-  port: NOTEBOOK_PORT,
-  setup: () => setupLines(),
-})
+const USAGE = 'Usage: node backend/notebook/main.ts [--port 8100] [--host 127.0.0.1]';
+
+async function main(argv: string[]): Promise<number> {
+  const options = parseArgs(argv);
+  if (options.help) {
+    process.stdout.write(`${USAGE}\n`);
+    return 0;
+  }
+  // The rest of what `parseArgs` knows is the command line's, not the notebook's: said, never passed over -- a bare word would
+  // otherwise be a graph to serve, and `--serve` or `--mcp` ignored with the server started anyway.
+  if (JSON.stringify({ ...options, port: undefined, host: undefined }) !== JSON.stringify(parseArgs([]))) {
+    throw new Error(`The notebook takes only --port and --host. ${USAGE}`);
+  }
+  return runServer(options, {
+    part: notebookPart(join(installFolder(), 'frontend', 'notebook', 'dist')),
+    name: 'notebook',
+    port: NOTEBOOK_PORT,
+    setup: () => setupLines(),
+  });
+}
+
+main(process.argv.slice(2))
   .then((code) => { process.exitCode = code; })
   .catch((error: unknown) => {
     process.stderr.write(`${messageOf(error)}\n`);

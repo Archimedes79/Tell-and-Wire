@@ -8,6 +8,7 @@
 // never emits, because some ports are derived from a node's settings rather than taken
 // from the document. So the facts below are the ones a graph is *wrong* without.
 
+import { DATA_TYPES } from '../../../graph/graph.ts';
 import { registry } from '../../../graph/nodes/registry.ts';
 import { designs } from '../../../graph/authoring/nodes/registry.ts';
 import { guiAuthorNote } from '../../../gui/authoring/gui.ts';
@@ -40,7 +41,7 @@ The JSON document must have this exact shape:
 }
 "gui" is left out for a graph nobody uses through a gui.
 
-Valid node_type values: ${NODE_TYPES}. What each one keeps in its config is said below. There is no dedicated merge/split node type: fan-in (multiple edges into one multi input port) and fan-out (one output wired to many inputs) are pure edge wiring, and any merge/split-style aggregation (concat/sum/count/json_list a set of inputs, or splitting text into a list) should be written as a "code" node. Every node must declare its own inputs and outputs port arrays, even if empty, and every port id must be unique within its node. Edges must reference existing node ids and port ids declared on those nodes.`;
+Valid node_type values: ${NODE_TYPES}. A port's data_type is one of ${DATA_TYPES.join(', ')}. What each one keeps in its config is said below. There is no dedicated merge/split node type: fan-in (multiple edges into one multi input port) and fan-out (one output wired to many inputs) are pure edge wiring, and any merge/split-style aggregation (concat/sum/count/json_list a set of inputs, or splitting text into a list) should be written as a "code" node. Every node must declare its own inputs and outputs port arrays, even if empty, and every port id must be unique within its node. Edges must reference existing node ids and port ids declared on those nodes.`;
 
 /**
  * What a node is before anything else: a heading and a sentence. The rest of

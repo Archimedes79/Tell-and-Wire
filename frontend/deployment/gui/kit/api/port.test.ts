@@ -75,6 +75,18 @@ describe('the GUI port of the built-in GUI', () => {
     await startRound('x');
     expect(useSession.getState().round).toMatchObject({ done: true, error: 'No event called "x".' });
   });
+
+  it('keeps what was set on the GUI when starting over fails, and lets it go when it works', async () => {
+    const { plugged } = fake();
+    plugged.start.reset = vi.fn(async () => { throw new Error('down'); });
+    setPort(plugged);
+    useSession.setState({ edits: { pick: 'b' } });
+    await startOver();
+    expect(useSession.getState().edits).toEqual({ pick: 'b' });
+    plugged.start.reset = async () => view('s2');
+    await startOver();
+    expect(useSession.getState().edits).toEqual({});
+  });
 });
 
 // Nothing else reaches the wire for a round: the routes of the start and return halves are called in `port.ts` and nowhere else of the GUI.

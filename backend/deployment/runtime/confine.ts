@@ -1,6 +1,6 @@
 // Which files a graph may reach.
 //
-// Two rules, both held where the files are touched (`nodeFiles`):
+// Three rules, held where the files are touched (`nodeFiles`):
 //
 //  1. The settings file -- the keys -- is never read, written, listed or
 //     removed, whoever names it.

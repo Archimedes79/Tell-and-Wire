@@ -90,7 +90,7 @@ describe('settings', () => {
     expect((await providerStatus('/nowhere', (await own({ ai: { provider: 'google' } })).env)).problem).toMatch(/No Google Gemini key yet.*aistudio/);
     expect((await providerStatus('/nowhere', (await own({ ai: { provider: 'google' }, api_keys: { google: 'k' } })).env)).problem).toBe('');
     // Running, but without the model it is asked for.
-    vi.stubGlobal('fetch', async () => ({ json: async () => ({ models: [{ name: 'mistral:latest' }] }) }));
+    vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => ({ models: [{ name: 'mistral:latest' }] }) }));
     const asked = (await own({ ai: { provider: 'ollama', model: 'llama3' } })).env;
     expect((await providerStatus('/nowhere', asked)).problem).toMatch(/does not have "llama3".*ollama pull llama3.*mistral:latest/);
   });

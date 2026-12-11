@@ -16,7 +16,7 @@
 import type { Graph, GraphNode, RawConfig } from '../../graph/graph.ts';
 import { registry } from '../../graph/nodes/registry.ts';
 import { parseTable } from '../../graph/schedule.ts';
-import { DEFAULT_SCHEME, spoken, unspoken, type BlockKind, type OutKind, type PageBlock, type Step, type Trigger, type Window, type WindowIn, type WindowOut, type Windows } from './windows.ts';
+import { DEFAULT_SCHEME, cellsAcross, resultsOf, spoken, unspoken, type BlockKind, type OutKind, type PageBlock, type Step, type Trigger, type Window, type WindowIn, type WindowOut, type Windows } from './windows.ts';
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 const count = (value: unknown, otherwise: number): number => (typeof value === 'number' && Number.isFinite(value) ? value : otherwise);
@@ -65,7 +65,6 @@ function stepOf(node: GraphNode, how: Step['how']): Step {
 
 /** The shares of a line the notebook offers a width as (`SHARES` of the list). */
 const SHARES = [1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4, 1];
-const cellsOf = (span: number, width: number): number => Math.min(span, Math.max(1, Math.round(width * span)));
 
 /**
  * A width as the share of its line the cells say it is: the nearest one the notebook offers that makes the same cells, else the
@@ -74,7 +73,7 @@ const cellsOf = (span: number, width: number): number => Math.min(span, Math.max
 function shareOf(cells: number, span: number): number | undefined {
   if (cells >= span) return undefined;
   const near = SHARES.reduce((best, one) => (Math.abs(one - cells / span) < Math.abs(best - cells / span) ? one : best));
-  const share = cellsOf(span, near) === cells ? near : cells / span;
+  const share = cellsAcross(span, near) === cells ? near : cells / span;
   return share >= 1 ? undefined : share;
 }
 
@@ -136,7 +135,7 @@ function outputOf(end: GraphNode, block: RawConfig | undefined, span: number, gr
   const from = wire ? graph.nodes.find((node) => node.id === wire.source_node_id) : undefined;
   const kind: OutKind = OUT_KINDS[text(block?.kind)] ?? textOrList(block, from, end);
   const made = from && steps.has(from.id) ? from.outputs.find((one) => one.id === wire!.source_port_id)?.name : undefined;
-  const usual = last ? (last.results?.[0] ?? last.name) : undefined;
+  const usual = last ? resultsOf(last)[0] : undefined;
   const share = shareOf(count(block?.w, span), span);
   return {
     name: end.label, kind,
@@ -187,7 +186,7 @@ export function graphToWindows(graph: Graph): Windows {
 
   const windows = groups.map(({ start, first, below }): Window => {
     const mine = blocks.filter((block) => block.group === start.id);
-    const span = count(mine.find((block) => block.id === `${start.id}_title`)?.span, 12);
+    const span = count(mine.find((block) => block.id === `${start.id}_title`)?.span, 8);
     const steps = first.filter((node) => HOW[node.node_type]);
     const made = steps.map((node) => stepOf(node, HOW[node.node_type]!));
     const byId = new Map(steps.map((node, k) => [node.id, made[k]]));

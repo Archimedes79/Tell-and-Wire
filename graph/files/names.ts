@@ -5,7 +5,7 @@
 // without the one importing the other.
 
 /** Names Windows keeps for devices, with or without an extension: `con` and `con.txt` are no folders. */
-const DEVICE_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i;
+export const DEVICE_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i;
 
 /**
  * A folder name from an id: ids come from the file format and may hold anything.

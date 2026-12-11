@@ -1,6 +1,6 @@
 // What a window's inputs hold to begin with, and the ids the page and the graph share.
 
-import { inBlock, mentionOf, outEnd, type Window, type WindowIn, type WindowOut } from '../../../gui/notebook/windows.ts';
+import { inBlock, outEnd, type Window, type WindowIn, type WindowOut } from '../../../gui/notebook/windows.ts';
 
 export { inBlock, outEnd };
 
@@ -53,11 +53,8 @@ export function numbering(window: Window): Map<string, number> {
   return numbers;
 }
 
-/** The name a sentence points at *name* by: a mention has no spaces. */
-export const tag = (name: string): string => mentionOf(name);
-
 /** What a sentence says to the model it is done by: each `@Name` as the name in quotes -- the one made from the windows (`gui/notebook/windows.ts`), so what is shown here is what is sent. */
 export { spoken } from '../../../gui/notebook/windows.ts';
 
 /** A folder name from a tool's name: "Expense overview" is expense_overview. */
-export const folderName = (name: string): string => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+export const folderName = (name: string): string => name.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');

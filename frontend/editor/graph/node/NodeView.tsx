@@ -247,7 +247,7 @@ function Opened({ node, panel, onClose, onOpenGui }: {
   // A block that fires a start point and sends to it too is one block.
   const usedBy = [...new Set([...used.fire, ...used.send, ...used.show])].map((block) => block.label || block.id);
   const writes = writesFor(node, 'all').map((write) => fileOf(node, write).file);
-  const steps = (ids: string[]) => ids.map((id) => ({ label: labels[id] ?? id, onClick: () => useGraphStore.getState().setEditingNode(id) }));
+  const steps = (ids: string[]) => ids.map((id) => ({ id, label: labels[id] ?? id, onClick: () => useGraphStore.getState().setEditingNode(id) }));
   // Auto generate writes what is missing; once a file it would write holds something, it writes over it.
   const rewrites = writesFor(node, 'all').some((write) => isWritten(node, write));
 

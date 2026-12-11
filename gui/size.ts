@@ -30,11 +30,15 @@ export const GUI_GAP = 14;
 /** Cells a block occupies when it has none of its own yet. */
 export const DEFAULT_WIDGET_SPAN = { w: 8, h: 4 };
 
-/** A block's size as its cells: columns spanned, 1..GUI_GRID_COLUMNS, and rows, at least 1. */
+/**
+ * A block's size as its cells: columns spanned, 1..GUI_GRID_COLUMNS, and rows, at least 1. A size that is no number -- `"w": "wide"`
+ * in a file written by hand, which `parseWidget` reads as NaN -- is the default, so no NaN reaches the grid or a body's room.
+ */
 export function cellsOf(block: { w?: number; h?: number }): { w: number; h: number } {
+  const cells = (value: number | undefined, otherwise: number): number => Math.round(typeof value === 'number' && Number.isFinite(value) ? value : otherwise);
   return {
-    w: Math.min(GUI_GRID_COLUMNS, Math.max(1, Math.round(block.w ?? DEFAULT_WIDGET_SPAN.w))),
-    h: Math.max(1, Math.round(block.h ?? DEFAULT_WIDGET_SPAN.h)),
+    w: Math.min(GUI_GRID_COLUMNS, Math.max(1, cells(block.w, DEFAULT_WIDGET_SPAN.w))),
+    h: Math.max(1, cells(block.h, DEFAULT_WIDGET_SPAN.h)),
   };
 }
 

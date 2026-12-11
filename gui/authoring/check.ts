@@ -20,7 +20,7 @@ import { designs } from '../../graph/authoring/nodes/registry.ts';
 import { resultKeys } from '../../graph/nodes/NodeDefinition.ts';
 import { portMisfit } from '../../graph/schema.ts';
 import { definitionExample } from '../../graph/files/definition.ts';
-import { unsavableIds } from '../../graph/files/flow.ts';
+import { badPortTypes, unsavableIds } from '../../graph/files/flow.ts';
 
 /**
  * Everything that would make *graph* parse, open, and then not work.
@@ -33,7 +33,7 @@ import { unsavableIds } from '../../graph/files/flow.ts';
  */
 export function problemsIn(graph: Graph, inside = '', depth = 0): Problem[] {
   // First: with these wrong, a run refuses to start (see wiring.ts), or a save.
-  const problems: Problem[] = [...wiringProblems(graph, registry), ...unsavableIds(graph)].map((problem) => within(problem, inside));
+  const problems: Problem[] = [...wiringProblems(graph, registry), ...unsavableIds(graph), ...badPortTypes(graph)].map((problem) => within(problem, inside));
 
   for (const node of graph.nodes) {
     const where = `${inside}node "${node.id}"`;
@@ -234,11 +234,15 @@ function sharedResultLabels(graph: Graph): Problem[] {
  * keeps the last one's files only, and nothing says that anything was lost.
  */
 function sharedWrites(graph: Graph): Problem[] {
-  const bySlot = new Map<string, string[]>();
+  // Keyed on the lower-case name: `Report.md` and `report.md` are one file on Windows and on a Mac.
+  const bySlot = new Map<string, { slot: string; ids: string[] }>();
   for (const node of graph.nodes) {
-    for (const slot of registry.node(node.node_type)?.writes(node) ?? []) bySlot.set(slot, [...(bySlot.get(slot) ?? []), node.id]);
+    for (const slot of registry.node(node.node_type)?.writes(node) ?? []) {
+      const held = bySlot.get(slot.toLowerCase()) ?? { slot, ids: [] };
+      bySlot.set(slot.toLowerCase(), { ...held, ids: [...held.ids, node.id] });
+    }
   }
-  return [...bySlot].filter(([, ids]) => ids.length > 1).map(([slot, ids]) => ({
+  return [...bySlot.values()].filter(({ ids }) => ids.length > 1).map(({ slot, ids }) => ({
     where: `nodes ${names(ids)}`,
     problem: `These end points write to the same place, "${slot}": what one writes, the other writes over.`,
     fix: 'Give each its own file or folder (config.path); in a folder, a value of its own name is a place of its own too.',

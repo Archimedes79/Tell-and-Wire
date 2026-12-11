@@ -11,6 +11,8 @@ describe('how large a block is', () => {
     // None of its own: the span a new block gets. Too wide for the grid, or too low to be seen: kept on it.
     expect(cellsOf({})).toEqual({ w: 8, h: 4 });
     expect(cellsOf({ w: 40, h: 0 })).toEqual({ w: 16, h: 1 });
+    // A size that is no number (`"w": "wide"` in a file written by hand reads as NaN) is the default, not a NaN on the grid.
+    expect(cellsOf({ w: NaN, h: Infinity })).toEqual({ w: 8, h: 4 });
   });
 });
 

@@ -27,7 +27,7 @@
 // written while they are the standard ones of its kind (`defaultPorts`): a
 // node that lists none is read with them.
 
-import { isStruct, withoutDefaults, type DataType, type GraphNode, type Port, type PortKind } from '../graph.ts';
+import { DATA_TYPES, isStruct, withoutDefaults, type DataType, type GraphNode, type Port, type PortKind } from '../graph.ts';
 import { NotAGraph } from '../errors.ts';
 
 export const NODES_FILE = 'graph-nodes.json';
@@ -64,11 +64,14 @@ function onDisk(port: Port): PortOnDisk {
 function fromDisk(raw: unknown, kind: PortKind, where: string): Port {
   const p = (raw ?? {}) as Record<string, unknown>;
   if (typeof p.port !== 'string' || !p.port) throw new NotAGraph(`${where}: every ${kind} needs a "port" id.`);
+  // A type that is none would count as 'takes anything', and the file would keep it as it stands.
+  const type = p.type ?? 'any';
+  if (!DATA_TYPES.includes(type as DataType)) throw new NotAGraph(`${where}: ${kind} "${p.port}" has the type ${JSON.stringify(type)}. Use one of ${DATA_TYPES.join(', ')}.`);
   return {
     id: p.port,
     name: typeof p.name === 'string' && p.name ? p.name : p.port,
     kind,
-    data_type: (typeof p.type === 'string' ? p.type : 'any') as DataType,
+    data_type: type as DataType,
     multi: p.list === true,
     required: p.required === true,
     description: typeof p.description === 'string' ? p.description : '',

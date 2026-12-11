@@ -86,7 +86,7 @@ function stringEnd(text: string, start: number): number {
  * JavaScript reads it: one in a comment -- a JSDoc that mentions it -- or in a
  * string is none. -1 where there is none.
  */
-function exportsAt(text: string): number {
+export function exportsAt(text: string): number {
   let found = -1;
   for (let at = 0; at < text.length; at += 1) {
     const two = text.slice(at, at + 2);

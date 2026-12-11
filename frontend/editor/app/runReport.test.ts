@@ -68,18 +68,21 @@ describe('the report of a run', () => {
   });
 
   it('does not say a run went well when a node handed on something other than its output.js says', () => {
-    const off = runReport({
+    const ran = (message: string): ExecutionResult => ({
       status: 'success', outputs: {},
-      node_results: [{ node_id: 'ask', status: 'success', inputs: {}, outputs: {}, messages: ['Does not fit its output.js: output "supplier" is missing'] }],
-    }, nodes);
+      node_results: [{ node_id: 'ask', status: 'success', inputs: {}, outputs: {}, messages: [message] }],
+    });
+    const offRun = ran('Does not fit its output.js: output "supplier" is missing');
+    const off = runReport(offRun, nodes);
     expect(off.summary).toBe('It ran, but "Summarize" did not hand on what its output.js says: what comes after may be empty or wrong.');
     expect(off.nodes[0].plain).toContain('does not fit its output.js');
     expect(off.well).toBe(false);
-    const fed = runReport({
-      status: 'success', outputs: {},
-      node_results: [{ node_id: 'ask', status: 'success', inputs: {}, outputs: {}, messages: ['Does not fit its input_example.js: input "items" at [0].sender is missing'] }],
-    }, nodes);
+    // The notice after a run asks `wentWell`, which must agree with the report.
+    expect(wentWell(offRun, nodes)).toBe(false);
+    const fedRun = ran('Does not fit its input_example.js: input "items" at [0].sender is missing');
+    const fed = runReport(fedRun, nodes);
     expect(fed.summary).toBe('It ran, but "Summarize" was not handed what its input_example.js says: what comes after may be empty or wrong.');
+    expect(wentWell(fedRun, nodes)).toBe(false);
   });
 
   it('does not say a run went well when every node ran and an end point was handed nothing', () => {

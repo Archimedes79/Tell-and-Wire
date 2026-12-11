@@ -141,7 +141,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `.eslintrc.node.cjs` | The lint rules of `graph/`, `gui/` and `backend/` (`npm run lint`); the page has its own, `frontend/.eslintrc.cjs`. |
 | `scripts/dev.mjs` | Development: the backend on :8000 and Vite on :3000, in one terminal |
 | `scripts/editorProcess.mjs` | The editor as a process on a port: which one it is, and how to stop it |
-| `scripts/launch.mjs` | What every product's start file does once: stop the one running on the port, install on first use, build a stale page, start the server, open the browser. |
+| `scripts/launch.mjs` | What every product's start file does once: stop the one running on the port, install when the lockfile is newer than what is installed, build a stale page, start the server, open the browser. |
 | `scripts/licenses.mjs` | Every package this workspace installs, held to the licences it may come under |
 | `scripts/package-notebook.mjs` | Build the downloadable package of the notebook alone: `npm run package:notebook`, after `npm run build:notebook` |
 | `scripts/package.mjs` | Build the downloadable package: Tell & Wire, ready to run, nothing to install |
@@ -150,7 +150,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `scripts/stop-notebook.mjs` | Stop the notebook: `node scripts/stop-notebook.mjs [--port 8100]`, which stop-notebook.cmd, .ps1 and .sh call |
 | `scripts/stop.mjs` | Stop the editor: `node scripts/stop.mjs [--port 8000]`, which stop.cmd, stop.ps1 and stop.sh call |
 | `start-notebook.cmd`, `start-notebook.ps1`, `start-notebook.sh` | Start the notebook (:8100), the same way (`scripts/start-notebook.mjs`). |
-| `start.cmd`, `start.ps1`, `start.sh` | Start the editor (:8000): install on first use, build what is stale, restart one that runs, open the page. All three call `scripts/start.mjs`. |
+| `start.cmd`, `start.ps1`, `start.sh` | Start the editor (:8000): install when the lockfile is newer, build what is stale, restart one that runs, open the page. All three call `scripts/start.mjs`. |
 | `stop-notebook.cmd`, `stop-notebook.ps1`, `stop-notebook.sh` | Stop the notebook (`scripts/stop-notebook.mjs`). |
 | `stop.cmd`, `stop.ps1`, `stop.sh` | Stop the editor, and only the editor: a running tool or notebook on its port is left (`scripts/stop.mjs`). |
 
@@ -1139,8 +1139,8 @@ what a maintainer can reason about. The other ways were looked at and are not ta
   the server's own host (the scheme is not compared: a TLS proxy in front shows https) and send
   `application/json` (`foreignRequest`, `backend/deployment/host/http.ts`). Every page it serves
   forbids being framed (`servePage`).
-- A graph is a file somebody may hand you, so it reaches files in two ways only
-  (`backend/deployment/runtime/confine.ts`, `confine.test.ts`). A path written in the graph file -- a
+- A graph is a file somebody may hand you, so what files it reaches is held to
+  three rules (`backend/deployment/runtime/confine.ts`, `confine.test.ts`). A path written in the graph file -- a
   start or end point's `path` -- is relative and stays below the working directory (links followed);
   `check` says so, and a run refuses. A path that comes at run time from the person -- a file chosen
   on the GUI, a call's values, the command line -- is theirs. A path that arrives on a wire -- at an

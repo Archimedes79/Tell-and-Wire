@@ -40,6 +40,14 @@ describe('{Context}', () => {
     expect(said).toContain('- count.output -> shown.value');
   });
 
+  it('lists the nodes in the order of the schedule, where a wire out of a memory reads it', () => {
+    const { nodes, edges, metadata, gui } = graph();
+    const order = (columns?: Map<string, number>) => graphContext('count', { nodes: [nodes[2], nodes[0]], edges: [edges[0]], metadata, gui, columns }).match(/^- \w+ \(/gm);
+
+    expect(order()).toEqual(['- read (', '- count (']);
+    expect(order(new Map([['count', 0], ['read', 1]]))).toEqual(['- count (', '- read (']);
+  });
+
   it('is cut to its budget, so a large graph leaves a small model room to answer', () => {
     const many = graph();
     many.nodes = [...many.nodes, ...Array.from({ length: 200 }, (_, n) => ({ ...NODE_KINDS.code.create(`n${n}`), description: 'x'.repeat(40) }))];

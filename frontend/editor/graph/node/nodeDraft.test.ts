@@ -45,6 +45,14 @@ describe('the definitions follow the ports they are keyed by', () => {
     expect(String(draft.config.input_definition)).toContain('@property {string} csv What arrives on input');
   });
 
+  it('keeps the JSDoc whole where it mentions module.exports', () => {
+    let draft = opened(['input'], { input: 'a,b' });
+    draft.config.input_definition = '/**\n * The value is set by module.exports = {...} below.\n * @property {string} input What arrives\n */\nmodule.exports = { "input": "a,b" };\n';
+    draft = withPorts(draft, { inputs: rename(draft.inputs, 0, 'csv'), outputs: draft.outputs });
+    expect(inputs(draft)).toEqual({ csv: 'a,b' });
+    expect(String(draft.config.input_definition)).toContain(' * The value is set by module.exports = {...} below.\n * @property {string} csv What arrives\n */');
+  });
+
   it('takes the key and its property away with a removed port, and leaves the port that slid into its row alone', () => {
     let draft = opened(['prompt', 'context'], { prompt: 'p', context: 'c' });
     draft = withPorts(draft, { inputs: remove(draft.inputs, 0), outputs: draft.outputs });

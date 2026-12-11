@@ -37,9 +37,9 @@ describe('the cells of a key-figure table', () => {
   });
 
   it('set a row that says Total apart, in either language', () => {
-    expect(ROWS.map((row) => isTotal(row, NAMES))).toEqual([false, false, true]);
-    expect(isTotal({ Region: 'Summe' }, ['Region'])).toBe(true);
-    expect(isTotal({ Region: 'Totally' }, ['Region'])).toBe(false);
+    expect(ROWS.map((row) => isTotal(row.Region))).toEqual([false, false, true]);
+    expect(isTotal('Summe')).toBe(true);
+    expect(isTotal('Totally')).toBe(false);
   });
 });
 
@@ -58,6 +58,8 @@ describe('the order of a sorted column', () => {
     expect(rowOrder([10, 9, 100, 1], true)).toEqual([2, 0, 1, 3]);
     expect(rowOrder(['+10.2 %', '-1.8 %', '+6.4 %'], false)).toEqual([1, 2, 0]);
     expect(rowOrder(['a10', 'a2', 'B1'], false)).toEqual([1, 0, 2]);
+    // A unit with an e in it (EUR) leaves no stray exponent: 1,200 EUR is 1200.
+    expect(rowOrder(['1,200 EUR', '999 EUR'], false)).toEqual([1, 0]);
     // Empty cells are last whichever way it goes; a row apart stays at the end.
     expect(rowOrder([3, null, 1, '', 2], false)).toEqual([2, 4, 0, 1, 3]);
     expect(rowOrder([3, null, 1, '', 2], true)).toEqual([0, 4, 2, 1, 3]);

@@ -69,7 +69,8 @@ function pointOf(item: unknown, at: number): Point | null {
 export function figureOf(given: unknown): Figure | null {
   const data = soleValue(given);
   const raw = data && typeof data === 'object' && !Array.isArray(data) ? data as Record<string, unknown> : null;
-  const list = raw ? raw.points : data;
+  // The list under `points`, `values` or `data`, as the delivered chart takes it.
+  const list = raw ? raw.points ?? raw.values ?? raw.data : data;
   if (!Array.isArray(list)) return null;
   const points: Point[] = [];
   for (let at = 0; at < list.length; at += 1) {

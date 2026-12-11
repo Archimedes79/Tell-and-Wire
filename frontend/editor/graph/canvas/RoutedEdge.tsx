@@ -171,7 +171,6 @@ function usePull(edge: string, after: number): (event: React.PointerEvent) => vo
     window.addEventListener('pointercancel', cancel);
     window.addEventListener('blur', cancel);
     window.addEventListener('keydown', key);
-    if (after === 0) move(event);
   };
 }
 

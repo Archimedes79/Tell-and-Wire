@@ -46,10 +46,10 @@ export class EndNodeDefinition extends NodeDefinition<EndConfig> {
     return String(node.label ?? '').trim() || node.id;
   }
 
-  /** Its file, or the folder with each value's port: `out/value`, `out/total`. */
+  /** Its file, or the folder with each value's port: `out/value`, `out/total`. However the slashes are written, `./out//a` and `out\a` are `out/a`. */
   override writes(node: GraphNode): string[] {
     const { mode, path } = this.config(node);
-    const where = path.trim().replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '');
+    const where = path.split(/[\\/]+/).map((part) => part.trim()).filter((part) => part && part !== '.').join('/');
     if (mode === 'none' || !where) return [];
     return mode === 'file' ? [where] : this.valuePorts(node).map((port) => `${where}/${port.id}`);
   }

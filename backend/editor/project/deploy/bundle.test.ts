@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { link, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { link, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -96,6 +96,11 @@ describe('a bundle', () => {
       await writeBundle(parseGraph({ ...graph, gui: { blocks: picks } }), both, { dataFrom: source });
       expect(await readFile(join(both, 'data', 'a.csv'), 'utf8')).toBe('x\n1\n');
       expect(await readFile(join(both, 'data', 'a-2.csv'), 'utf8')).toBe('theirs\n');
+
+      // A link is not carried, so a tool that starts on one is stopped, not handed on listing a file that is not there.
+      await symlink(join(source, 'data'), join(source, 'linked'), process.platform === 'win32' ? 'junction' : 'dir');
+      const onLink = parseGraph({ ...graph, gui: { blocks: [{ id: 'pick', kind: 'input_picker', mode: 'directory', value: 'linked' }] } });
+      await expect(writeBundle(onLink, join(dir, 'onlink'), { dataFrom: source })).rejects.toThrow(/"linked" is a link/);
 
       // Nor under another name: the machine's settings file may be named anything, and a link to it is still it.
       await writeFile(join(source, 'data', 'machine.json'), '{"api_keys":{"openai":"sk-live-NOT-IN-A-BUNDLE"}}');

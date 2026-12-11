@@ -19,6 +19,7 @@ describe('the name a project folder starts with', () => {
     const { folderName } = await import('./values');
     expect(folderName('Expense overview')).toBe('expense_overview');
     expect(folderName('  Café: Zahlen & Zeiten! ')).toBe('cafe_zahlen_zeiten');
+    expect(folderName('Übersicht Größe')).toBe('uebersicht_groesse');
     expect(folderName('???')).toBe('');
   });
 });

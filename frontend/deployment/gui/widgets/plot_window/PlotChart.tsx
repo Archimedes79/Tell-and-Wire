@@ -178,11 +178,10 @@ function axisLabel(value: number): string {
   const abs = Math.abs(value);
   // Billions and trillions as English says them: "1.4G" read as gigabytes beside a population.
   const units: [number, string][] = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'k']];
+  const short = (scaled: number) => (Math.abs(scaled) < 10 ? Number(scaled.toFixed(1)) : Math.round(scaled));
   for (const [size, suffix] of units) {
-    if (abs >= size) {
-      const scaled = value / size;
-      return `${Math.abs(scaled) < 10 ? scaled.toFixed(1) : Math.round(scaled)}${suffix}`;
-    }
+    // What rounds up to 1000 of the unit below is one of this one: 999600 is 1M, not 1000k.
+    if (Math.round((abs / size) * 1000) >= 1000) return `${short(value / size)}${suffix}`;
   }
   if (abs === 0) return '0';
   if (abs < 1) return String(Number(value.toFixed(2)));
@@ -561,13 +560,16 @@ function Donut({ figure, ...common }: Common & { figure: Figure }) {
 
   let angle = -Math.PI / 2;
   const at = (r: number, a: number) => `${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`;
+  // An arc that ends where it began is not drawn: the one slice that is the whole ring is two circles, the inner one a hole.
+  const circle = (r: number) => `M ${at(r, Math.PI)} A ${r} ${r} 0 1 1 ${at(r, 0)} A ${r} ${r} 0 1 1 ${at(r, Math.PI)} Z`;
   const slices = points.map((p, i) => {
     const sweep = (p.value / total) * Math.PI * 2;
     const from = angle;
     const to = angle + sweep;
     angle = to;
     const large = sweep > Math.PI ? 1 : 0;
-    const path = `M ${at(radius, from)} A ${radius} ${radius} 0 ${large} 1 ${at(radius, to)}`
+    const path = points.length === 1 ? `${circle(radius)} ${circle(inner)}`
+      : `M ${at(radius, from)} A ${radius} ${radius} 0 ${large} 1 ${at(radius, to)}`
       + ` L ${at(inner, to)} A ${inner} ${inner} 0 ${large} 0 ${at(inner, from)} Z`;
     return { path, point: p, index: i };
   });
@@ -576,7 +578,7 @@ function Donut({ figure, ...common }: Common & { figure: Figure }) {
   return (
     <g>
       {slices.map(({ path, point, index }) => (
-        <path key={index} d={path} style={{ fill: colour(index) }} stroke={RAISE} strokeWidth={1}>
+        <path key={index} d={path} fillRule="evenodd" style={{ fill: colour(index) }} stroke={RAISE} strokeWidth={1}>
           <title>{`${point.label}: ${point.value}`}</title>
         </path>
       ))}

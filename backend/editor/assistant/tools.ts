@@ -177,7 +177,11 @@ export function createGraphTools(options: GraphToolsOptions): GraphTools {
       text = await readFile(full, 'utf8');
     } catch (error) {
       if (error instanceof Refused) throw error;
-      throw new Refused(`There is no graph at "${given}". list_graphs shows what is saved.`);
+      // Only a file that is not there is "no graph": what else stopped the read (a lock, a permission) is said by its code, not by
+      // the system's message, which names the machine's own path.
+      const code = (error as { code?: unknown }).code;
+      if (code === 'ENOENT' || code === 'ENOTDIR') throw new Refused(`There is no graph at "${given}". list_graphs shows what is saved.`);
+      throw new Refused(`"${given}" could not be read: ${typeof code === 'string' ? code : 'an unknown error'}.`);
     }
     let raw: unknown;
     try {
@@ -297,8 +301,10 @@ export function createGraphTools(options: GraphToolsOptions): GraphTools {
         throw new Refused('Give exactly one of "graph" (the document itself) or "path" (a saved one).');
       }
       let graph: Graph;
+      let full = '';
       try {
-        graph = args.path !== undefined ? (await loadGraph(args.path)).graph : graphFrom(args.graph, 'graph');
+        if (args.path !== undefined) ({ graph, full } = await loadGraph(args.path));
+        else graph = graphFrom(args.graph, 'graph');
       } catch (error) {
         // A path that may not be opened is a refusal. A document that is not a
         // graph is an answer to the question that was asked -- told apart by
@@ -308,10 +314,8 @@ export function createGraphTools(options: GraphToolsOptions): GraphTools {
       }
       const problems = problemsIn(graph);
       // A project also has its folder to be wrong about: files nothing reads, folders no node owns.
-      if (args.path !== undefined) {
-        const folder = projectFolderOf(await confine(args.path, 'path'));
-        if (folder) problems.push(...await folderProblems(folder));
-      }
+      const folder = full ? projectFolderOf(full) : null;
+      if (folder) problems.push(...await folderProblems(folder));
       return json({ valid: problems.length === 0, problems });
     },
 

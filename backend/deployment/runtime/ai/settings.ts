@@ -131,8 +131,8 @@ function fromFile(
   if (Object.keys(parsed).length === 0) return {};
   return {
     apiKeys: parsed.api_keys ?? {},
-    // A blank address is no address: the provider's own default stands.
-    endpoints: Object.fromEntries(Object.entries(parsed.endpoints ?? {}).filter(([, url]) => String(url ?? '').trim())),
+    // A blank address, or one that is no text, is no address: the provider's own default stands.
+    endpoints: Object.fromEntries(Object.entries(parsed.endpoints ?? {}).filter(([, url]) => typeof url === 'string' && url.trim())),
   };
 }
 
@@ -211,9 +211,10 @@ export async function probeLocal(
   try {
     const reply = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
     const payload = await reply.json() as { models?: { name?: string }[]; data?: { id?: string }[] };
-    models = provider === 'ollama'
-      ? (payload.models ?? []).map((m) => m.name ?? '').filter(Boolean)
-      : (payload.data ?? []).map((m) => m.id ?? '').filter(Boolean);
+    const listed = provider === 'ollama' ? payload.models?.map((m) => m.name ?? '') : payload.data?.map((m) => m.id ?? '');
+    // An error status, or a JSON answer with no list of models, is a server of something else.
+    if (!reply.ok || !listed) throw new Error('no list of models');
+    models = listed.filter(Boolean);
   } catch {
     // Not reachable is a normal answer here, not an error.
   }

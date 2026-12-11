@@ -17,7 +17,7 @@
 // graph is put together here from the two. No file system: `folder.ts` reads
 // the files, and so can a test or a browser that already has their contents.
 
-import { defaultMetadata, isStruct, parseGraph, type Graph, type GraphEdge, type GraphMetadata } from '../graph.ts';
+import { DATA_TYPES, defaultMetadata, isStruct, parseGraph, type Graph, type GraphEdge, type GraphMetadata } from '../graph.ts';
 import { NotAGraph } from '../errors.ts';
 import type { Problem } from '../wiring.ts';
 import { nodesFrom, sorted, type DefaultPorts } from './nodesFile.ts';
@@ -73,7 +73,8 @@ function unwritable(name: string): string {
   if (!name.trim()) return 'is empty';
   if (name !== name.trim()) return 'starts or ends with a space';
   if (name.includes('->')) return 'has "->" in it, which is what a wire is written with';
-  if (/\svia\s/.test(name)) return 'has " via " in it, which is what the route of a wire is written with';
+  // Deliberately conservative: the word "via" with a space beside it is refused, though a "." next to it (a node id "x via") would still read back.
+  if (/(^|\s)via\s|\svia(\s|$)/.test(name)) return 'has the word "via" in it, which is what the route of a wire is written with';
   return '';
 }
 
@@ -112,9 +113,24 @@ export function unsavableIds(graph: Graph): Problem[] {
   return problems;
 }
 
+/**
+ * Ports whose type is none of the types: `graph-nodes.json` could not be read back. Said by `check` and refused by a save, but a
+ * model's answer is put back to it once for this (`generateGraph`), not refused -- so it is not among `unsavableIds`. A type left
+ * out is `any`, as the file reads it.
+ */
+export function badPortTypes(graph: Graph): Problem[] {
+  return graph.nodes.flatMap((node) => [...node.inputs, ...node.outputs]
+    .filter((port) => !DATA_TYPES.includes(port.data_type ?? 'any'))
+    .map((port) => ({
+      where: `node "${node.id}", ${port.kind} "${port.id}"`,
+      problem: `Its type "${port.data_type}" is not a type of port.`,
+      fix: `Use one of ${DATA_TYPES.join(', ')}.`,
+    })));
+}
+
 /** What `graph-flow.json` says for *graph*. */
 export function flowOf(graph: Graph): Record<string, unknown> {
-  const [unsavable] = unsavableIds(graph);
+  const [unsavable] = [...unsavableIds(graph), ...badPortTypes(graph)];
   if (unsavable) throw new NotAGraph(`${unsavable.where}: ${unsavable.problem} ${unsavable.fix}`);
   return {
     ...particular(graph.metadata),

@@ -245,6 +245,26 @@ function RunError({ error }: { error: string }) {
 }
 
 /**
+ * What using a block does, for every surface that draws blocks: what it holds now is kept first -- the value and the event that
+ * follows it arrive in the same tick -- and only a block that fires a start point starts a round, and not while one is going.
+ * A plain function, not a hook: `GuiSurface` calls it after an early return.
+ */
+export function blockUsed(
+  gui: GuiModel,
+  onValue: (block: GuiWidget, value: unknown) => void,
+  onEvent: (block: GuiWidget) => void,
+) {
+  const keep = (block: GuiWidget, value: unknown) => {
+    if (value !== undefined && gui.takes(block)) onValue(block, value);
+  };
+  const fire = (block: GuiWidget, value?: unknown) => {
+    keep(block, value);
+    if (gui.fires(block) && !gui.busy) onEvent(block);
+  };
+  return { keep, fire };
+}
+
+/**
  * The GUI in use: what a deployed tool serves, and what the editor's running
  * application shows -- or, with no blocks, the tool without a GUI. One
  * component, so what is tried in the editor cannot flatter.
@@ -260,16 +280,7 @@ export function GuiSurface({ gui, onValue, onEvent }: {
   onEvent: (block: GuiWidget) => void;
 }) {
   if (gui.blocks.length === 0) return <><WithoutGui gui={gui} /><RunError error={gui.error} /></>;
-  const keep = (block: GuiWidget, value: unknown) => {
-    if (value !== undefined && gui.takes(block)) onValue(block, value);
-  };
-  // A block used: what it holds now is kept first -- the value and the event
-  // that follows it arrive in the same tick -- and only a block that fires a
-  // start point starts a round, and not while one is going.
-  const fire = (block: GuiWidget, value?: unknown) => {
-    keep(block, value);
-    if (gui.fires(block) && !gui.busy) onEvent(block);
-  };
+  const { keep, fire } = blockUsed(gui, onValue, onEvent);
   return (
     <>
       <div className="flex-1 overflow-auto px-8 py-6">

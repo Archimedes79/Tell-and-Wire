@@ -173,6 +173,11 @@ describe('validate_graph', () => {
     const notGraph = await answer(toolsWith(), 'validate_graph', { graph: { name: 'not-a-graph' } });
     expect(notGraph.isError).toBeUndefined();
     expect(notGraph.json.valid).toBe(false);
+
+    // A graph that is not there is told apart from one that could not be read: by the system's code, not its message, which names a machine path.
+    await mkdir(join(root, 'folder.json'));
+    expect((await answer(toolsWith(), 'validate_graph', { path: 'ghost.json' })).text).toMatch(/There is no graph at/);
+    expect((await answer(toolsWith(), 'validate_graph', { path: 'folder.json' })).text).toMatch(/"folder.json" could not be read: EISDIR/);
   });
 });
 

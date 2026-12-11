@@ -55,10 +55,6 @@ import type { GenerateRequest, GenerateResponse, ProbeReport } from '../host/api
 import { messageOf } from '../../../graph/errors.ts';
 import { FENCED, GenerationFailed, GenerationRefused, firstBlock, recording, type AICall, type Target } from '../../authoring/ask.ts';
 
-// What every writing of a file shares with the other places a model writes for the person -- the notebook's windows too -- is in
-// `backend/authoring/ask.ts`; the names stay importable from here.
-export { GenerationFailed, GenerationRefused, firstBlock, recording };
-
 /** Thrown by the preview "model" at the first request: everything up to it was real. */
 class PreviewReached extends Error {}
 
@@ -97,12 +93,17 @@ function codeIn(reply: string, isBody: (text: string) => boolean): string {
   throw new Error(`The model's answer holds no code that could be used -- it asked something back, or was cut off -- so nothing was changed.${said ? ` It said: ${said.length > 300 ? `${said.slice(0, 300)} …` : said}` : ''}`);
 }
 
-/** The text a changed body's answer restated, and the answer without it. */
+/**
+ * The text a changed body's answer restated, and the answer without it. Looked for outside the fenced blocks, so a tag the code or the
+ * instructions hold is not taken for it; read from the answer itself, where the text may hold a block of its own.
+ */
 function descriptionIn(raw: string): { description?: string; rest: string } {
-  const match = /<description>([\s\S]*?)<\/description>/.exec(raw);
+  const outside = raw.replace(new RegExp(FENCED, 'g'), (block) => ' '.repeat(block.length));
+  const match = /<description>[\s\S]*?<\/description>/.exec(outside);
   if (!match) return { rest: raw };
-  const description = match[1].trim();
-  return { ...(description ? { description } : {}), rest: `${raw.slice(0, match.index)}${raw.slice(match.index + match[0].length)}`.trim() };
+  const end = match.index + match[0].length;
+  const description = raw.slice(match.index + '<description>'.length, end - '</description>'.length).trim();
+  return { ...(description ? { description } : {}), rest: `${raw.slice(0, match.index)}${raw.slice(end)}`.trim() };
 }
 
 // ---------------------------------------------------------------------------

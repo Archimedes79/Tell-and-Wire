@@ -67,6 +67,19 @@ describe('bars with names and values', () => {
   it('say a value to two decimals up to the thousands, and short beyond', () => {
     expect([274.4, 61.254, 950, 0, -3.5, 9999.99].map(valueLabel)).toEqual(['274.4', '61.25', '950', '0', '-3.5', '9999.99']);
     expect(valueLabel(1430000000)).toBe('1.4B');
+    // Rounded before the unit is chosen: never 1000k.
+    expect([999600, 999400, -999999999].map(valueLabel)).toEqual(['1M', '999k', '-1B']);
+  });
+});
+
+describe('a donut', () => {
+  it('is a whole ring, with its total, when one point holds everything', () => {
+    const points = [{ label: 'a', value: 9960 }, { label: 'b', value: 0 }];
+    const html = renderToStaticMarkup(createElement(PlotChart, { data: { kind: 'donut', title: '', points }, width: 360, height: 180 }));
+    // An arc from a point to itself draws nothing: the ring is two circles.
+    expect(html).toContain('fill-rule="evenodd"');
+    expect(html.match(/<path d="M [^"]*Z M [^"]*Z"/g)).toHaveLength(1);
+    expect(html).toContain('>10k<');
   });
 });
 

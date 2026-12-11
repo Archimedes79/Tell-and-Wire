@@ -19,6 +19,7 @@ import { filePorts } from '../../../../graph/fileInputs.ts';
 import { readingWires } from '../../../../graph/order.ts';
 import { graphEdge } from '../../document/model/wires';
 import { RUN_PORT } from '../../../../graph/triggers.ts';
+import { messageOf } from '../../../../graph/errors.ts';
 import { ERROR_PORT, fieldOf } from '../../../../graph/wiring.ts';
 import { registry } from '../../../../graph/nodes/registry.ts';
 import { designs } from '../../../../graph/authoring/nodes/registry.ts';
@@ -60,8 +61,8 @@ export function modelsBefore(node: GraphNode, nodes: GraphNode[], edges: Wire[],
 export interface Arrived {
   inputs: Record<string, unknown>;
   texts: Record<string, string>;
-  /** The inputs whose file could not be read. */
-  unread: string[];
+  /** The inputs whose file could not be read, and why. */
+  unread: Record<string, string>;
   error: string | null;
   /** What else is to be known of where the examples came from: said with the pull. */
   doubts?: string[];
@@ -75,16 +76,16 @@ export interface Arrived {
  */
 export async function arrivedAt(node: GraphNode, graph: Graph): Promise<Arrived> {
   const got = await call('nodeInputs', { ...graph, node_id: node.id });
-  if (got.error) return { inputs: {}, texts: {}, unread: [], error: got.error };
+  if (got.error) return { inputs: {}, texts: {}, unread: {}, error: got.error };
   const texts: Record<string, string> = {};
-  const unread: string[] = [];
+  const unread: Record<string, string> = {};
   for (const port of filePorts(node, registry)) {
     const path = firstPath(got.inputs[port]);
     if (!path) continue;
     try {
       texts[port] = await textAsRun(path);
-    } catch {
-      unread.push(port);
+    } catch (error) {
+      unread[port] = messageOf(error);
     }
   }
   return { inputs: got.inputs, texts, unread, error: null, doubts: got.doubts };
@@ -183,7 +184,7 @@ export function onlyStated(node: GraphNode, ports: PulledPort[], nodes: GraphNod
 }
 
 /** Nothing was run: what a pull has where only what the nodes before say they hand on is read. */
-const NOT_RUN: Arrived = { inputs: {}, texts: {}, unread: [], error: null };
+const NOT_RUN: Arrived = { inputs: {}, texts: {}, unread: {}, error: null };
 
 /**
  * The inputs of *node* read off what the nodes before it say they hand on (the example in their output.js), with nothing run --
@@ -235,8 +236,10 @@ export function pullGap(node: GraphNode, ports: PulledPort[], edges: Wire[], arr
       : `there is no example from a run: ${arrived.error}`;
   }
   const wired = new Set(edges.filter((edge) => edge.target === node.id).map((edge) => edge.targetHandle));
-  const bare = ports.filter((port) => port.example === undefined && wired.has(port.id)).map((port) => `"${port.id}"`);
+  const bare = ports.filter((port) => port.example === undefined && wired.has(port.id)).map((port) => port.id);
   if (!bare.length) return '';
-  const why = arrived.unread.length ? 'the file it reads could not be read' : 'nothing has come through what feeds it yet';
-  return `there is no example for ${bare.join(', ')} yet: ${why}. Choose a file or type something on the GUI, or give the start point an example, then press Pull again.`;
+  // Only the files of the inputs that are bare: another input's file that could not be read is not why these have no example.
+  const unread = bare.map((id) => arrived.unread[id]).filter((why) => typeof why === 'string');
+  const why = unread.length ? `the file it reads could not be read: ${unread.join('; ')}` : 'nothing has come through what feeds it yet';
+  return `there is no example for ${bare.map((id) => `"${id}"`).join(', ')} yet: ${why}. Choose a file or type something on the GUI, or give the start point an example, then press Pull again.`;
 }

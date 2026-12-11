@@ -623,7 +623,7 @@ function openAiStyle(
 
   return {
     async ask(mode) {
-      const body = await post(provider, `${base.replace(/\/$/, '')}/chat/completions`, {
+      const body = await post(provider, `${base}/chat/completions`, {
         model: request.model,
         messages: history,
         ...sampling(request),
@@ -854,27 +854,26 @@ export function aiService(settings: Partial<ProviderSettings> = {}): AiService {
     ...DEFAULT_SETTINGS,
     ...settings,
     apiKeys: { ...DEFAULT_SETTINGS.apiKeys, ...settings.apiKeys },
-    endpoints: { ...DEFAULT_SETTINGS.endpoints, ...settings.endpoints },
+    // Without a trailing slash, as every dialect adds its own path: `http://localhost:11434/` would otherwise call `//api/chat`.
+    endpoints: Object.fromEntries(Object.entries({ ...DEFAULT_SETTINGS.endpoints, ...settings.endpoints })
+      .map(([name, url]) => [name, url.replace(/\/+$/, '')])),
   };
 
   const attempt = async <T>(call: () => Promise<T>, signal?: AbortSignal): Promise<T> => {
-    let lastError: unknown;
-    for (let tries = 1; tries <= config.attempts; tries += 1) {
+    for (let tries = 1; ; tries += 1) {
       try {
         return await call();
       } catch (error) {
-        lastError = error;
-        if (tries === config.attempts || !isRetryable(error)) throw error;
+        if (tries >= config.attempts || !isRetryable(error)) throw error;
         const delay = config.retryDelay * 2 ** (tries - 1) * 1000;
         // A Stop is not made to wait out the pause before the next try.
         await new Promise<void>((wake) => {
           const timer = setTimeout(wake, delay);
           signal?.addEventListener('abort', () => { clearTimeout(timer); wake(); }, { once: true });
         });
-        if (signal?.aborted) throw lastError;
+        if (signal?.aborted) throw new StoppedError();
       }
     }
-    throw lastError;
   };
 
   return {
@@ -947,7 +946,7 @@ export function settingsFromEnv(env: Record<string, string | undefined>): Partia
   const delay = Number(env.TW_AI_RETRY_DELAY);
 
   return {
-    ...(Number.isFinite(timeout) && timeout >= 0 && env.TW_TIMEOUT_MS ? { timeoutMs: timeout } : {}),
+    ...(Number.isFinite(timeout) && timeout >= 0 && env.TW_TIMEOUT_MS?.trim() ? { timeoutMs: timeout } : {}),
     ...(Number.isFinite(budget) && budget > 0 ? { maxTokens: budget } : {}),
     ...(env.TW_AI_ATTEMPTS?.trim() && Number.isInteger(attempts) && attempts >= 1 ? { attempts: Math.min(attempts, 10) } : {}),
     ...(env.TW_AI_RETRY_DELAY?.trim() && Number.isFinite(delay) && delay >= 0 ? { retryDelay: Math.min(delay, 60) } : {}),

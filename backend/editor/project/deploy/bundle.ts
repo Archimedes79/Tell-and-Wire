@@ -168,6 +168,8 @@ async function dataFiles(graph: Graph, from: string): Promise<Carried[]> {
     const source = resolve(from, tidy);
     if (!existsSync(source)) { missing.push(`"${named}" is not there`); continue; }
     if (isSettingsFile(source)) { missing.push(`"${named}" is a settings file, which holds keys and is never handed on`); continue; }
+    // A link is left out of every copy (`notCarried`): listed as carried, the recipient would find no file of its name.
+    if (lstatSync(source).isSymbolicLink()) { missing.push(`"${named}" is a link, which is not carried`); continue; }
     const size = await sizeOf(source);
     if (size > DATA_LIMIT_BYTES) {
       missing.push(`"${named}" is ${Math.round(size / 1024 / 1024)} MB, more than a bundle carries (${DATA_LIMIT_BYTES / 1024 / 1024} MB)`);
@@ -214,7 +216,7 @@ function moved(graph: Graph, carried: Carried[]): Graph {
 }
 
 /** Every file under *dir*, relative to it, with `/`. */
-export async function filesIn(dir: string, under = ''): Promise<string[]> {
+async function filesIn(dir: string, under = ''): Promise<string[]> {
   const found: string[] = [];
   for (const entry of await readdir(join(dir, under), { withFileTypes: true })) {
     const path = under ? `${under}/${entry.name}` : entry.name;
@@ -272,8 +274,7 @@ async function guiFiles(guiDir: string): Promise<string[]> {
 /**
  * Write a runnable copy of *graph* into *target*.
  *
- * Returns the paths written, so a caller can zip exactly this and a test can
- * check that nothing was left out.
+ * Returns the files of the bundle, so a caller can zip exactly this and a test can check that nothing was left out.
  */
 export async function writeBundle(
   graph: Graph,
@@ -295,26 +296,22 @@ export async function writeBundle(
   // Asked first: what cannot be carried stops the bundle before a file is written.
   const data = await dataFiles(graph, options.dataFrom ?? process.cwd());
   const name = graph.metadata.name || 'graph';
-  const written: string[] = [];
 
   const put = async (relativePath: string, content: string): Promise<void> => {
     const path = resolve(target, relativePath);
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, content, 'utf8');
-    written.push(relativePath);
   };
   const copy = async (from: string, relativePath: string): Promise<void> => {
     const path = resolve(target, relativePath);
     await mkdir(dirname(path), { recursive: true });
     await copyFile(from, path);
-    written.push(relativePath);
   };
 
   // The project folder, first, into the empty bundle -- what runs, not how each
   // node was written (`withoutWriting`), and the files it starts on where
   // they now are.
   await writeProject(target, withoutWriting(moved(graph, data)));
-  written.push(...await filesIn(target));
 
   for (const file of (await Promise.all(CARRIED.map((folder) => sourceFiles(join(ROOT, folder))))).flat()) {
     await copy(file, relative(ROOT, file).replace(/\\/g, '/'));
@@ -341,13 +338,11 @@ export async function writeBundle(
     await mkdir(dirname(resolve(target, file.place)), { recursive: true });
     // A folder may hold the settings file: everything but that.
     await cp(file.source, resolve(target, file.place), { recursive: true, filter: (path) => !notCarried(path) });
-    written.push(file.place);
   }
 
   // A GUI the project brings of its own: all of it, as it is.
   if (options.frontend) {
     await cp(options.frontend, resolve(target, FRONTEND_DIR), { recursive: true, filter: (path) => !notCarried(path) });
-    written.push(...(await filesIn(options.frontend)).map((file) => `${FRONTEND_DIR}/${file}`));
     servesGui = true;
   }
 
@@ -377,7 +372,7 @@ export async function writeBundle(
   const files = (await filesIn(target)).filter((path) => path !== MANIFEST).sort();
   await put(MANIFEST, `${JSON.stringify({ package: 'tell-and-wire', version, tool: name, files }, null, 2)}\n`);
 
-  return written;
+  return filesIn(target);
 }
 
 /**

@@ -34,6 +34,8 @@ export default function Dock({ doc }: { doc: Windows }) {
     drag.current = { y: event.clientY, h: height };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
+  // A pointer the browser takes away (touch scroll, a system gesture) ends the drag as well; no pointerup comes after it.
+  const release = (): void => { drag.current = null; };
   const pull = (event: React.PointerEvent): void => {
     if (!drag.current) return;
     setHeight(Math.max(160, Math.min(window.innerHeight - 140, drag.current.h + (drag.current.y - event.clientY))));
@@ -51,7 +53,7 @@ export default function Dock({ doc }: { doc: Windows }) {
         </div>
         <span className="nb-note">{open && tab === 'cells' && shown && <>Window: <b>{shown.title}</b>{doc.windows.length > 1 && !source && ' · click another window to switch'}</>}</span>
         {open
-          ? <div className="nb-dock-grip" onPointerDown={press} onPointerMove={pull} onPointerUp={() => { drag.current = null; }} aria-hidden />
+          ? <div className="nb-dock-grip" onPointerDown={press} onPointerMove={pull} onPointerUp={release} onPointerCancel={release} aria-hidden />
           : <span className="nb-sp" />}
         {open && <button className="nb-btn quiet small" aria-label="Close" onClick={() => show({ dockOpen: false })}>✕</button>}
         {open && <button className="nb-btn small nb-dock-back" onClick={() => show({ dockOpen: false })}>← Back to the page</button>}

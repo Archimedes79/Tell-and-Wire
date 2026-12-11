@@ -54,7 +54,7 @@ describe('pulling an input', () => {
     expect(pulledPorts(each, nodes, edges, { inputs: { text: ['first', 'second'] }, texts: {} })[0]).toMatchObject({ type: 'string', example: 'first' });
 
     // A message is sent once: where a run for the pull brings nothing, what the last run handed the node is the example.
-    const sent = { inputs: { text: '' }, texts: {}, unread: [], error: null };
+    const sent = { inputs: { text: '' }, texts: {}, unread: {}, error: null };
     expect(withLastRun(counter, sent, { text: 'What was typed.' })).toMatchObject({ inputs: { text: 'What was typed.' }, fromLast: ['text'] });
     expect(withLastRun(counter, { ...sent, inputs: { text: 'New.' } }, { text: 'Old.' })).toMatchObject({ inputs: { text: 'New.' }, fromLast: [] });
     // With neither, the example is empty, and the pull says so.
@@ -99,7 +99,10 @@ describe('pulling an input', () => {
 
     // What a pull could not find is said, and stops what would be written after it.
     const bare = pulledPorts(counter, nodes, edges, { inputs: {}, texts: {} }).map((one) => ({ ...one, example: undefined }));
-    expect(pullGap(counter, bare, edges, { inputs: {}, texts: {}, unread: [], error: null })).toMatch(/no example for "text"/);
-    expect(pullGap(counter, bare, edges, { inputs: {}, texts: {}, unread: [], error: 'boom' })).toBe('there is no example from a run: boom');
+    expect(pullGap(counter, bare, edges, { inputs: {}, texts: {}, unread: {}, error: null })).toMatch(/no example for "text" yet: nothing has come through/);
+    // The file that could not be read is said with the reason, and only for the input that has no example because of it.
+    expect(pullGap(counter, bare, edges, { inputs: {}, texts: {}, unread: { text: 'no such file' }, error: null })).toMatch(/could not be read: no such file\./);
+    expect(pullGap(counter, bare, edges, { inputs: {}, texts: {}, unread: { other: 'no such file' }, error: null })).toMatch(/nothing has come through/);
+    expect(pullGap(counter, bare, edges, { inputs: {}, texts: {}, unread: {}, error: 'boom' })).toBe('there is no example from a run: boom');
   });
 });

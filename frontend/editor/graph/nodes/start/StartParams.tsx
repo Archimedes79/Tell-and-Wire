@@ -1,6 +1,6 @@
 import type { GraphNode } from '../../../document/graph';
 import Button from '../../../../deployment/gui/kit/ui/Button';
-import { DANGER_TEXT, DIM, FIELD, MUTED, TEXT } from '../../../../deployment/gui/kit/ui/theme';
+import { DANGER_TEXT, DIM, FIELD, LINE, MUTED, TEXT } from '../../../../deployment/gui/kit/ui/theme';
 import { PARAM_TYPES, paramProblems, paramsOf, type Param } from '../../../../../graph/nodes/start/params.ts';
 import type { NodePanelProps } from '../NodeGuiBuilder';
 
@@ -39,7 +39,7 @@ export default function StartParams({ node, setConfig }: Pick<NodePanelProps, 's
       </p>
       <ul className="flex flex-col gap-2">
         {rows.map((param, at) => (
-          <li key={at} className="flex flex-wrap items-center gap-2 rounded-lg p-2" style={{ border: `1px solid ${DIM}33` }}>
+          <li key={at} className="flex flex-wrap items-center gap-2 rounded-lg p-2" style={{ border: `1px solid ${LINE}` }}>
             <span className="text-sm" style={{ color: MUTED }}>--</span>
             <input
               className={`${input} w-32 font-mono`} style={FIELD} value={param.name} placeholder="name"

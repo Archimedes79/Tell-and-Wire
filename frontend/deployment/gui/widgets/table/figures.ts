@@ -62,7 +62,7 @@ export function columnsFrom(names: string[], columns: unknown[][], locale = 'en-
 const sortKey = (value: unknown): number | null => {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;
   if (typeof value !== 'string' || !FIGURE.test(value.trim())) return null;
-  const number = Number(value.replace(/−/g, '-').replace(/[^0-9.\-+eE]/g, ''));
+  const number = Number(value.replace(/−/g, '-').replace(/[^0-9.\-+]/g, ''));
   return Number.isFinite(number) ? number : null;
 };
 
@@ -85,7 +85,4 @@ export function rowOrder(cells: unknown[], descending: boolean, apart: boolean[]
 }
 
 /** Whether a row is the sum of the others, by what its first cell says. */
-export function isTotal(row: Record<string, unknown>, names: string[]): boolean {
-  const first = row[names[0]];
-  return typeof first === 'string' && TOTAL.test(first.trim());
-}
+export const isTotal = (first: unknown): boolean => typeof first === 'string' && TOTAL.test(first.trim());

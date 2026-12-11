@@ -1,6 +1,7 @@
 import { lazy } from 'react';
 import type { GraphNode } from '../../../document/graph';
 import { INK } from '../../../../deployment/gui/kit/ui/theme';
+import { WRITE_PATH_PORT } from '../../../../../graph/nodes/end/EndNodeDefinition.ts';
 import { NodeGuiBuilder } from '../NodeGuiBuilder';
 import { Flag } from 'lucide-react';
 
@@ -51,7 +52,7 @@ export class EndNodeGuiBuilder extends NodeGuiBuilder {
    * particular. The path port wants what its name says.
    */
   override wantsOn(node: GraphNode, port: string): string | undefined {
-    if (port === 'path') return super.wantsOn(node, port) ?? 'the path to write to, as text';
+    if (port === WRITE_PATH_PORT) return super.wantsOn(node, port) ?? 'the path to write to, as text';
     return [super.wantsOn(node, port), node.description?.trim(), destination(node)].filter(Boolean).join('; ');
   }
 

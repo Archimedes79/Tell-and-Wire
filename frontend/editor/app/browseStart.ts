@@ -1,9 +1,11 @@
 import { nameToSave } from '../../deployment/gui/kit/dialogs/PathField';
 
-/** The folder *path* is in: all of it before its last part -- '' for a bare name. */
+/** The folder *path* is in: all of it before its last part -- '' for a bare name, the root itself for a file in one ('/', 'D:\'). */
 export function folderOf(path: string): string {
   const whole = path.replace(/[\\/]+$/, '');
-  return whole.slice(0, Math.max(0, whole.lastIndexOf('/'), whole.lastIndexOf('\\')));
+  const at = Math.max(whole.lastIndexOf('/'), whole.lastIndexOf('\\'));
+  // A root needs its separator: '' is where the server was started, and 'D:' is the current folder of drive D.
+  return at <= 0 || /^[A-Za-z]:$/.test(whole.slice(0, at)) ? whole.slice(0, at + 1) : whole.slice(0, at);
 }
 
 /**

@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Windows } from '../../gui/notebook/windows.ts';
+import { GenerationRefused } from '../authoring/ask.ts';
 import { Refusal } from '../deployment/host/http.ts';
 import { windowsRoutes } from './routes.ts';
 
@@ -173,6 +174,7 @@ describe('windows from a sentence', () => {
     expect(hopeless.asked).toHaveLength(2);
 
     await expect(routes().describeWindows({ description: '  ' })).rejects.toThrow(/Say what/);
+    // Windows sent that are none are refused (a 400 of the real `watched`), not a failure of the generation.
+    await expect(routes().describeWindows({ description: 'x', windows: 'no' })).rejects.toBeInstanceOf(GenerationRefused);
   });
 });
-

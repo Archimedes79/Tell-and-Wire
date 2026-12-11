@@ -1,6 +1,16 @@
 /** A box on screen, in pixels: where it starts and how big it is. */
 interface Box { x: number; y: number; width: number; height: number }
 
+/** Where *card* is on screen, with the canvas moved and zoomed as *viewport* says. */
+export function onScreen(
+  card: { position: { x: number; y: number }; positionAbsolute?: { x: number; y: number }; width?: number | null; height?: number | null },
+  viewport: { x: number; y: number; zoom: number },
+): Box {
+  const at = card.positionAbsolute ?? card.position;
+  const { x, y, zoom } = viewport;
+  return { x: at.x * zoom + x, y: at.y * zoom + y, width: (card.width ?? 0) * zoom, height: (card.height ?? 0) * zoom };
+}
+
 /**
  * What the view still owes the canvas: a fit of the whole graph, and a node
  * to bring into sight -- each done once the canvas is on screen and what it

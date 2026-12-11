@@ -8,6 +8,7 @@ import { mkdir, readFile, readdir } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { STATE_FILE } from '../project/folder.ts';
 import { writeWhole } from '../project/writeWhole.ts';
+import { NotFound } from '../../../graph/errors.ts';
 import type { StateDocument } from './session.ts';
 
 /** What a name may be: letters, digits, spaces, `_`, `.` and `-`, as long as a file name can take, and not hidden or ending in a dot or space. */
@@ -74,8 +75,10 @@ export async function loadState(folder: string, name: string): Promise<StateDocu
   let text: string;
   try {
     text = (await readFile(file, 'utf8')).replace(/^\uFEFF/, '');
-  } catch {
-    throw new BadStateName(`No state called "${checkedName(name)}" is saved here.`);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT') throw new NotFound(`No state called "${checkedName(name)}" is saved here.`);
+    throw new BadStateName(`The state "${checkedName(name)}" cannot be read (${code ?? 'unknown error'}).`);
   }
   let state: Partial<StateDocument>;
   try {

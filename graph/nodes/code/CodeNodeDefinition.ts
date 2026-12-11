@@ -2,6 +2,7 @@ import { NodeDefinition, type TextFile } from '../NodeDefinition.ts';
 import { Logic, logicFrom, type LogicFields } from '../../files/logic.ts';
 import type { GraphNode } from '../../graph.ts';
 import { DEFINITION_TEXTS, definitionsIn, type Definitions } from '../../files/definition.ts';
+import { DEVICE_NAME } from '../../files/names.ts';
 
 /** The file a code node's body is kept in, and run from by hand. */
 export const CODE_FILE = 'code.js';
@@ -13,15 +14,16 @@ export const CODE_FILE = 'code.js';
  * data it reads.
  */
 export const ASIDE_PREFIX = 'file:';
-export const ASIDE_NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]*\.(?:js|mjs|cjs|json|csv|txt)$/;
+const ASIDE_NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]*\.(?:js|mjs|cjs|json|csv|txt)$/;
 
 /**
  * Whether *name* may stand beside code.js: a flat name of the kinds above, and not one of the files the node keeps
  * its own writing in -- whatever its capitals: on Windows `Code.js` is code.js, and taken for a file beside it, its
- * old text was written over every edit. The name is what a folder writes to, so a key `file:../x.js` is none.
+ * old text was written over every edit. The name is what a folder writes to, so a key `file:../x.js` is none; nor is
+ * `con.js` or `Aux.txt`, which Windows keeps for a device, so that the write makes no file.
  */
 export function isAsideName(name: string): boolean {
-  return ASIDE_NAME.test(name) && !CODE_TEXTS.some((text) => text.file.toLowerCase() === name.toLowerCase());
+  return ASIDE_NAME.test(name) && !DEVICE_NAME.test(name) && !CODE_TEXTS.some((text) => text.file.toLowerCase() === name.toLowerCase());
 }
 
 /** The files beside code.js that *config* holds, by name; a key whose name is no `isAsideName` is not one. */

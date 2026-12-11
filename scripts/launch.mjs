@@ -1,5 +1,5 @@
-// What every product's start file does, once: stop the one already running on the port, install on first use, build the page when a
-// source it is built from is newer than it, and start the server.
+// What every product's start file does, once: stop the one already running on the port, install when the lockfile is newer than
+// what is installed, build the page when a source it is built from is newer than it, and start the server.
 //
 // A product -- the editor, the notebook -- has a start file of its own (`start.mjs`, `start-notebook.mjs`) that says only what is
 // its own: which page, from which folders, built how, started how. Nothing here names a product, and a new one is a new start file.
@@ -39,7 +39,8 @@ export async function launch(product, args) {
       throw new Error(`Node.js 24 or newer is required. Found ${process.version}.`);
     }
     await stopEditor(readPort(args, product.port), product.name);
-    if (!await exists(join(root, 'node_modules'))) npm(['ci'], 'Installing dependencies...');
+    const installed = join(root, 'node_modules', '.package-lock.json');
+    if (!await exists(installed) || await modifiedAfter(join(root, 'package-lock.json'), (await stat(installed)).mtimeMs)) npm(['ci'], 'Installing dependencies...');
     const page = join(root, product.page);
     if (!await exists(page) || await sourcesNewerThan(product, (await stat(page)).mtimeMs)) await build(product);
   } catch (error) {

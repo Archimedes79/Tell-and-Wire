@@ -6,7 +6,7 @@
 // body with the value where it now looks, and `check` does not find a key that
 // is no port. A port removed takes its key and its @property line with it.
 
-import { definitionExample } from '../../../../graph/files/definition.ts';
+import { definitionExample, exportsAt } from '../../../../graph/files/definition.ts';
 
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -28,7 +28,8 @@ export function definitionFollowingPorts(text: string, names: Record<string, str
     const now = key in names ? names[key] : key;
     if (now) example[now] = value;
   }
-  let doc = text.slice(0, text.search(/\bmodule\.exports\s*=/));
+  // What stands before the `module.exports` the example is read from: a JSDoc that mentions one is no end of it.
+  let doc = text.slice(0, text.lastIndexOf('module.exports', exportsAt(text)));
   for (const [from, to] of Object.entries(names)) {
     const named = `${PROPERTY}${escaped(from)}(?![\\w$])`;
     doc = to ? doc.replace(new RegExp(named, 'g'), `$1${to}`) : doc.replace(new RegExp(`^.*${named}.*\\n?`, 'gm'), '');

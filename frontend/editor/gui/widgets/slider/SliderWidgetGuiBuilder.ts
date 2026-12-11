@@ -20,11 +20,6 @@ export class SliderWidgetGuiBuilder extends WidgetGuiBuilder {
     return { w: 8, h: 1 };
   }
 
-  /** The control draws its own frame; a card around it would be a box in a box. */
-  protected override defaultTone() {
-    return 'plain' as const;
-  }
-
   protected override initialSettings() {
     return { min: 0, max: 100, step: 1 };
   }

@@ -398,7 +398,8 @@ describe('the document the editor hands over', () => {
 });
 
 describe('the application a session runs', () => {
-  it('starts a start point set to start, and keeps the clock of one with an interval until it is stopped', async () => {
+  /** A counter a start point with an interval adds one to, and what it has counted so far. */
+  const counting = async () => {
     const graph = graphOf(
       [
         node('tick', 'start', { started_by: 'itself', on_start: true, every: '0.05' }, { out: ['data'] }),
@@ -408,7 +409,11 @@ describe('the application a session runs', () => {
       [edge('n', 'count', 'total', 'add', 'n'), edge('next', 'add', 'next', 'count', 'total'), edge('go', 'tick', 'data', 'add', RUN_PORT)],
     );
     const session = await open(graph);
-    const counted = () => ((session.kept().nodes.count?.total as number | undefined) ?? 0);
+    return { session, counted: () => ((session.kept().nodes.count?.total as number | undefined) ?? 0) };
+  };
+
+  it('starts a start point set to start, and keeps the clock of one with an interval until it is stopped', async () => {
+    const { session, counted } = await counting();
     expect(await session.startApplication()).toEqual({ ticks: true });
     expect(counted()).toBeGreaterThanOrEqual(1);
     expect(session.view().clock).toMatchObject({ running: true, ticks: true });
@@ -418,6 +423,15 @@ describe('the application a session runs', () => {
     const after = counted();
     expect(after).toBeGreaterThanOrEqual(3);
     await wait(150);
+    expect(counted()).toBe(after);
+  });
+
+  it('keeps one clock when it is started twice at once, so one stop ends it', async () => {
+    const { session, counted } = await counting();
+    await Promise.all([session.startApplication(), session.startApplication()]);
+    await session.stopApplication();
+    const after = counted();
+    await wait(200);
     expect(counted()).toBe(after);
   });
 });

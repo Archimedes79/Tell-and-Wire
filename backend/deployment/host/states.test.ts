@@ -38,7 +38,9 @@ describe('states saved under a name', () => {
     await writeFile(join(where, 'broken.json'), 'not json');
     await writeFile(join(where, 'odd.json'), JSON.stringify({ saved_at: 'x', nodes: [], gui: {} }));
     await writeFile(join(where, 'readme.txt'), 'hello');
+    await mkdir(join(where, 'folder.json'));
     await expect(loadState(where, 'gone')).rejects.toThrow('No state called "gone" is saved here.');
+    await expect(loadState(where, 'folder')).rejects.toThrow(/cannot be read \(EISDIR\)/);
     await expect(loadState(where, 'broken')).rejects.toThrow(/not JSON/);
     await expect(loadState(where, 'odd')).rejects.toThrow(/nodes and gui as objects/);
     expect(await listStates(where)).toMatchObject([{ name: 'odd' }]);

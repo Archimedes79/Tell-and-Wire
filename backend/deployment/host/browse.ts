@@ -112,12 +112,12 @@ export async function browse(path: string, extensions: string[] = [], home = pro
   files.sort(byName);
 
   const parent = dirname(root);
-  const [own, ...drives] = await filesystemRoots();
+  const [own, ...others] = await filesystemRoots();
   return {
     path: root,
     parent: parent === root ? null : parent,
     entries: [...directories, ...files],
-    roots: [own, ...(examples && await exists(examples) ? [resolve(examples)] : []), ...drives],
+    roots: [own, ...(examples && await exists(examples) ? [resolve(examples)] : []), ...others],
     // The folder shown can be a project itself: a picker opened inside one can open it.
     ...(await isProject(root) ? { project: true } : {}),
     // Inside the program's own folder (its examples, say): a tool saved there is lost with the next update.

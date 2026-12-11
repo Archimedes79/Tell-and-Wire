@@ -4,6 +4,7 @@ import type { ExecutionResult, GraphNode, GuiWidget, Wire } from '../../document
 import { NODE_BUILDERS, WIDGET_BUILDERS } from '../../elements/registry';
 import { registry } from '../../../../graph/nodes/registry.ts';
 import { fieldOf } from '../../../../graph/wiring.ts';
+import { WRITE_PATH_PORT } from '../../../../graph/nodes/end/EndNodeDefinition.ts';
 import { blockCan, blockReceives, blocksAt } from '../../document/model/gui';
 import { blockSize } from '../../../deployment/gui/kit/layout';
 import { cut } from '../../../deployment/gui/kit/ui/cut';
@@ -171,7 +172,7 @@ export function outputTargets(
     // point, by the block that shows it (a chart: a figure).
     const wants = withWants && edge.targetHandle ? NODE_BUILDERS[target.node_type]?.wantsOn(target, edge.targetHandle) : undefined;
     if (wants) said += `, which wants ${wants}`;
-    const shown = registry.node(target.node_type)?.isResult && edge.targetHandle !== 'path' ? shownWords(target, gui) : [];
+    const shown = registry.node(target.node_type)?.isResult && edge.targetHandle !== WRITE_PATH_PORT ? shownWords(target, gui) : [];
     if (shown.length) said += `; ${shown.join('; ')}`;
     (byPort[edge.sourceHandle ?? 'output'] ??= []).push(said);
   }

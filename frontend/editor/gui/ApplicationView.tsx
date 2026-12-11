@@ -75,7 +75,7 @@ export default function ApplicationView({ onShowNode }: { onShowNode: (nodeId: s
   const explained = roundExplained(current, nameOf);
   // A round that went as it should, kept as a test of the tool: run again by `test`, asking no model.
   const project = useGraphStore((s) => (s.isProject ? s.currentFilePath : null));
-  const [keeping, setKeeping] = useState<{ round: string; said: string } | null>(null);
+  const [keeping, setKeeping] = useState<{ round: string; said: string; failed?: boolean } | null>(null);
   const keepable = !!project && current?.done && current.result?.status === 'success';
   const keep = async () => {
     const id = current!.round_id;
@@ -84,7 +84,7 @@ export default function ApplicationView({ onShowNode }: { onShowNode: (nodeId: s
       const { file } = await call('keepRound', { id, path: project! });
       setKeeping({ round: id, said: `Kept as ${file} -- the test command runs it again, asking no model.` });
     } catch (error) {
-      setKeeping({ round: id, said: errorText(error, 'It could not be kept.') });
+      setKeeping({ round: id, said: errorText(error, 'It could not be kept.'), failed: true });
     }
   };
   const [opening, setOpening] = useState('');
@@ -171,7 +171,7 @@ export default function ApplicationView({ onShowNode }: { onShowNode: (nodeId: s
             {explained.line}
           </span>
         )}
-        {keepable && keeping?.round !== current!.round_id && (
+        {keepable && (keeping?.round !== current!.round_id || keeping.failed) && (
           <Button size="sm" className="shrink-0" onClick={() => { void keep(); }}
             title="Keep this run as a test of the tool: what it was sent, what its models answered and what came back, in tests/ -- run again by test, asking no model">
             Keep as a test

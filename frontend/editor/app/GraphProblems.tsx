@@ -20,7 +20,7 @@ export function problemsOf(graph: Graph): Problem[] {
  * Only the node of the graph at the top -- the first, at the start -- is named so: one inside a node
  * (`node "part", node "code"`) has an id of that graph's own, which another card up here may share.
  */
-export function placeOf(where: string, graph: Pick<Graph, 'nodes'>): string {
+export function problemPlace(where: string, graph: Pick<Graph, 'nodes'>): string {
   return where.replace(/^node "([^"]+)"/, (whole, id: string) => {
     const label = graph.nodes.find((node) => node.id === id)?.label;
     return label ? `“${label}”` : whole;
@@ -59,7 +59,7 @@ export default function GraphProblems({ graph, action = 'Load' }: { graph: Graph
       </p>
       <ul className="space-y-1">
         {problems.map((problem, index) => (
-          <li key={index}><ProblemText problem={{ ...problem, where: placeOf(problem.where, graph) }} /></li>
+          <li key={index}><ProblemText problem={{ ...problem, where: problemPlace(problem.where, graph) }} /></li>
         ))}
       </ul>
     </div>

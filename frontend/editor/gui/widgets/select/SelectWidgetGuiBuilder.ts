@@ -17,11 +17,6 @@ export class SelectWidgetGuiBuilder extends WidgetGuiBuilder {
     return { w: 6, h: 1 };
   }
 
-  /** The control draws its own frame; a card around it would be a box in a box. */
-  protected override defaultTone() {
-    return 'plain' as const;
-  }
-
   /** Two options to start from, so the dropdown is never empty on the GUI. */
   protected override initialSettings() {
     return { options: 'Option A\nOption B' };

@@ -203,7 +203,7 @@ export default function App() {
 
       {browsing && (
         <Browse
-          mode={browsing} title={browsing === 'open' ? 'Open a notebook project' : 'Save the notebook as'} start={browsing === 'open' ? folderOf(path) : path ? folderOf(path) : ''}
+          mode={browsing} title={browsing === 'open' ? 'Open a notebook project' : 'Save the notebook as'} start={folderOf(path)}
           suggested={folderName(doc?.name ?? '') || 'my_tool'}
           onPick={async (picked) => {
             if (browsing === 'open') {

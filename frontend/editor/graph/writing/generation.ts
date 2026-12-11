@@ -190,6 +190,8 @@ interface Around {
   gui: GuiWidget[];
   /** The blocks that show what the node hands on, with their size: what its code is tried with (`node.windows`). */
   windows?: BlockWindow[];
+  /** Where the nodes stand in the schedule: the order {Context} lists them in is the run's (`columnsOf`). */
+  columns?: ReadonlyMap<string, number>;
 }
 
 /**

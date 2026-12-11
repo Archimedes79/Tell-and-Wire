@@ -113,12 +113,7 @@ export function scheduleActions(
     },
 
     clearAim: () => {
-      const s = get();
-      if (!s.aim) return;
-      set((state) => {
-        state.aim = null;
-        moveCards(state, placed(s.table, nodesOf(s)));
-      });
+      if (get().aim) get().springBack();
     },
 
     springBack: () => {
@@ -132,14 +127,11 @@ export function scheduleActions(
     dropCard: (id) => {
       const s = get();
       const at = s.aim?.id === id ? s.aim.target : null;
-      const nodes = nodesOf(s);
       if (!at) {
-        set((state) => {
-          state.aim = null;
-          moveCards(state, placed(s.table, nodes));
-        });
+        get().springBack();
         return;
       }
+      const nodes = nodesOf(s);
       const moved = put(s.table, id, at);
       // A drag that ends where it began is no change: no undo step, and no Redo thrown away.
       if (JSON.stringify(moved.table) !== JSON.stringify(s.table)) get().commit();

@@ -67,7 +67,10 @@ export default function OnTheGraph({ widget, onChange }: {
   // What a block shows: what the graph hands back, or what a memory node holds.
   const ends = [...endPoints(nodes), ...memoryPoints(nodes)];
   const sendsTo = widget.sends_to ?? [];
-  const firesAt = widget.fires || null;
+  // Only a start point the GUI starts is offered; one that stopped being so is not shown as chosen.
+  const firesAt = starts.find((start) => start.id === widget.fires)?.id ?? null;
+  // Still in the file, though the GUI fires nothing for it: said, with a way to drop it.
+  const stale = widget.fires && !firesAt ? widget.fires : null;
 
   return (
     <section
@@ -129,6 +132,13 @@ export default function OnTheGraph({ widget, onChange }: {
                 }}
               />
               Starts a run
+            </div>
+          )}
+          {stale && (
+            <div className="mt-1.5">
+              <Chip tone="event" removeLabel={`Stop starting a run at ${stale}`} onRemove={() => onChange({ fires: null })}>
+                {stale}, no longer started by the GUI
+              </Chip>
             </div>
           )}
         </div>

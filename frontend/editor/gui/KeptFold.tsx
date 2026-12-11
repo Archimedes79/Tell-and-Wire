@@ -40,7 +40,7 @@ export default function KeptFold({ kept, nameOf, busy, onStartOver }: {
       </summary>
       <div className="py-2 space-y-1">
         {lines.length
-          ? lines.map((line) => <p key={line} className="font-mono" style={{ color: DIMMER }}>{line}</p>)
+          ? lines.map((line, at) => <p key={at} className="font-mono" style={{ color: DIMMER }}>{line}</p>)
           : <p style={{ color: DIMMER }}>Nothing differs from the design: every run starts from what it says.</p>}
         <Button size="sm" className="mt-1" onClick={onStartOver} disabled={!lines.length || busy}
           title="Forget what using it left behind: what its start points were sent, what its memory holds, what the GUI holds">

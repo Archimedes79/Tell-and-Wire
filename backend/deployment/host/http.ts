@@ -166,23 +166,24 @@ export async function readJson(request: IncomingMessage): Promise<Record<string,
 
 const LOOPBACK_NAMES = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
-/** The host and port of an `http:` or `https:` address (a TLS proxy in front shows https), or null when it is neither. */
-function hostOf(address: string): string | null {
+/** *address* as a URL, or null when it is none. */
+const parse = (address: string): URL | null => {
   try {
-    const url = new URL(address);
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.host : null;
+    return new URL(address);
   } catch {
     return null;
   }
+};
+
+/** The host and port of an `http:` or `https:` address (a TLS proxy in front shows https), or null when it is neither. */
+function hostOf(address: string): string | null {
+  const url = parse(address);
+  return url && (url.protocol === 'http:' || url.protocol === 'https:') ? url.host : null;
 }
 
 /** *name* as a URL says it -- lower case, an IPv6 address in brackets -- or null when it names nothing. */
 export function hostnameOf(name: string): string | null {
-  try {
-    return new URL(`http://${name.includes(':') && !name.startsWith('[') ? `[${name}]` : name}`).hostname;
-  } catch {
-    return null;
-  }
+  return parse(`http://${name.includes(':') && !name.startsWith('[') ? `[${name}]` : name}`)?.hostname ?? null;
 }
 
 /**
@@ -216,8 +217,7 @@ export function foreignRequest(
   api: boolean,
 ): string | null {
   const host = request.headers.host ?? '';
-  const asked = hostOf(`http://${host}`);
-  const url = asked ? new URL(`http://${host}`) : null;
+  const url = parse(`http://${host}`);
   if (server.loopback) {
     if (!url || !LOOPBACK_NAMES.has(url.hostname) || Number(url.port || 80) !== server.port) {
       return `This server answers only as localhost:${server.port}, not as "${host}".`;
@@ -227,7 +227,7 @@ export function foreignRequest(
   }
   if (!api) return null;
   const origin = request.headers.origin;
-  if (origin !== undefined && (!asked || hostOf(origin) !== asked)) {
+  if (origin !== undefined && hostOf(origin) !== url.host) {
     return `A page from ${origin} may not call this server.`;
   }
   if (request.headers['sec-fetch-site'] === 'cross-site') return 'A page from another site may not call this server.';

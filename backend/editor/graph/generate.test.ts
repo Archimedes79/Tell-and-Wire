@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import type { AiRequest, AiService, CodeService } from '../../../graph/nodes/Runtime.ts';
 import { registry } from '../../../graph/nodes/registry.ts';
 import { parseGraph, type GraphNode } from '../../../graph/graph.ts';
-import { GenerationFailed, GenerationRefused, firstBlock, generate } from './generate.ts';
+import { GenerationFailed, GenerationRefused, firstBlock } from '../../authoring/ask.ts';
+import { generate } from './generate.ts';
 import { generateGraph, withoutUnreadableDefinitions, withoutWrittenFiles } from './generateGraph.ts';
 import { nodeCode } from '../../deployment/runtime/services.ts';
 import type { GenerateRequest } from '../host/api.ts';
@@ -93,6 +94,13 @@ describe('✨ writes a node\'s files', () => {
     expect(ai.asked[0].prompt).toContain('Add one.');
     expect(reply.description).toBe('Count the lines, plus one.');
     expect(reply.result).not.toContain('<description>');
+
+    // A tag the code holds is the code's: kept where no change was asked, and not taken for the restated text where one was.
+    const tagged = 'function run(i) { return { lines: "<description>" + i.text + "</description>" }; }';
+    const kept = await generate({ node: node('code') }, deps(scripted([js(tagged)])));
+    expect(kept.result).toBe(tagged);
+    const restated = await generate({ node: node('code'), refine: { change: 'Wrap it.' } }, deps(scripted([`${js(tagged)}\n<description>Wrap the text in a tag.</description>`])));
+    expect([restated.result, restated.description]).toEqual([tagged, 'Wrap the text in a tag.']);
 
     // A model that asks back, or is cut off inside its block, wrote no code: said, so that the code there is not written over.
     const there = { node: node('code', { code: 'function run(i) { return { lines: 2 }; }' }), refine: { change: 'Add one.' } };
@@ -196,6 +204,15 @@ describe('a whole graph the check finds problems in', () => {
     expect(ai.asked[1].prompt).toContain('Your answer was:');
     expect(ai.asked[1].prompt).toContain('port "category" is not an input of node "count"');
     expect(wiredTo(reply)).toBe('categories');
+    expect(reply.calls).toHaveLength(2);
+  });
+
+  it('is put back for a port type that is none ("string"), not refused as a graph that could not be saved', async () => {
+    const good = written('categories');
+    const wrong = { ...good, nodes: good.nodes.map((node) => (node.id === 'count' ? { ...node, inputs: [{ ...node.inputs[0], data_type: 'string' as never }] } : node)) };
+    const ai = scripted([fenced(wrong), fenced(good)]);
+    const reply = await generateGraph('Count the categories of a text.', { ai, target });
+    expect(ai.asked[1].prompt).toContain('Its type "string" is not a type of port');
     expect(reply.calls).toHaveLength(2);
   });
 

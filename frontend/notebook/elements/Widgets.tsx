@@ -154,7 +154,7 @@ function Table({ value }: { value: unknown }) {
   const objects = rows.map((row) => (row && typeof row === 'object' ? row : {})) as Record<string, unknown>[];
   const set = columnsOf(objects, columns);
   const shown = sorted && columns.includes(sorted.name)
-    ? rowOrder(objects.map((row) => row[sorted.name]), sorted.descending, objects.map((row) => isTotal(row, columns)))
+    ? rowOrder(objects.map((row) => row[sorted.name]), sorted.descending, objects.map((row) => isTotal(row[columns[0]])))
     : objects.map((_, at) => at);
   const press = (name: string): void => sortBy(sorted?.name !== name ? { name, descending: false } : sorted.descending ? null : { name, descending: true });
   return (
@@ -170,7 +170,7 @@ function Table({ value }: { value: unknown }) {
       </thead>
       <tbody>
         {shown.map((r) => objects[r]).map((row, at) => (
-          <tr key={shown[at]} className={isTotal(row, columns) ? 'total' : undefined}>
+          <tr key={shown[at]} className={isTotal(row[columns[0]]) ? 'total' : undefined}>
             {set.map((one) => <td key={one.name} className={[one.numeric ? 'num' : '', one.tone(row[one.name]) ?? ''].filter(Boolean).join(' ') || undefined}>{one.show(row[one.name])}</td>)}
           </tr>
         ))}
@@ -194,7 +194,7 @@ function Pictures({ value }: { value: unknown }) {
  */
 export function ChatBox({ value, rows, busy, held = false, error, onSend }: {
   value: unknown; rows: number; busy: boolean;
-  /** Something else is running: the message can be written, and is sent once that is done. */
+  /** Something else is running: the message can be written, but Send is off until nothing runs (the draft stays in the box). */
   held?: boolean;
   error?: string; onSend: (text: string) => void;
 }) {

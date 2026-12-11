@@ -18,8 +18,8 @@ export type PortKind = 'input' | 'output';
  * file on a `file_path` input ("Read the file at this path"). One list, used
  * by the editor too.
  */
-export type DataType =
-  | 'text' | 'number' | 'boolean' | 'json' | 'list' | 'file_path' | 'image' | 'binary' | 'any';
+export const DATA_TYPES = ['text', 'number', 'boolean', 'json', 'list', 'file_path', 'image', 'binary', 'any'] as const;
+export type DataType = (typeof DATA_TYPES)[number];
 
 export interface Port {
   id: string;

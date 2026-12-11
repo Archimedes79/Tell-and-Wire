@@ -58,6 +58,18 @@ describe('sweeping a graph', () => {
     expect(seen).toEqual(['a']);
   });
 
+  it('says a stop only where a node was left unwritten, not after the last one', async () => {
+    const seen: string[] = [];
+    const nodes = [node('a'), node('b')];
+    const stoppedAfter = (count: number) => collect(sweep(nodes, [edge('a', 'b')], {
+      unitFor: (n) => ok(seen, n.id), stopped: () => seen.length >= count,
+    }));
+
+    expect((await stoppedAfter(1)).map((s) => s.status)).toEqual(['generated', 'stopped']);
+    seen.length = 0;
+    expect((await stoppedAfter(2)).map((s) => s.status)).toEqual(['generated', 'generated']);
+  });
+
   it('writes what a node is missing, in order -- input_example.js where it takes something in, output.js, its body -- and never what somebody wrote', () => {
     const fresh = node('c');
     expect(missingOf(fresh)).toEqual(['input', 'output', 'body']);

@@ -25,6 +25,23 @@ export function endCoalescing(): void {
   coalescing = null;
 }
 
+/**
+ * Put *graph*, built for the canvas, in place of what the store shows -- in the recipe of a `set`, for the one that opens a document
+ * and the one that restores a step of it.
+ */
+export function showBuilt(state: GraphStore, graph: Graph, built: ReturnType<typeof buildReactFlowGraph>): void {
+  state.metadata = graph.metadata;
+  state.rfNodes = built.rfNodes as never;
+  state.rfEdges = built.rfEdges;
+  state.table = built.table;
+  state.aim = null;
+  state.pulling = null;
+  state.gui = (graph.gui?.blocks ?? []) as never;
+  // What names a node of the graph that was here: left standing, it points at something that may not exist any more --
+  // a result against ids that now mean other nodes.
+  state.executionResult = null;
+}
+
 /** The store's actions that record, step back through and restore its history. */
 export function historyActions(
   set: (recipe: (state: GraphStore) => void) => void,
@@ -74,23 +91,13 @@ export function historyActions(
      */
     applyGraphSnapshot: (json, keepEditing = false) => {
       const graph = normalizeGraph(JSON.parse(json) as Graph);
-      const { rfNodes, rfEdges, table } = buildReactFlowGraph(graph);
+      const built = buildReactFlowGraph(graph);
       // Whatever came next is not a continuation of what was typed before.
       endCoalescing();
       set((state) => {
-        state.metadata = graph.metadata;
-        state.rfNodes = rfNodes as never;
-        state.rfEdges = rfEdges;
-        state.table = table;
-        state.aim = null;
-        state.pulling = null;
-        state.gui = (graph.gui?.blocks ?? []) as never;
-        // Everything that names a node of the graph that was here. Left
-        // standing, each points at something that may not exist any more: a
-        // result against ids that now mean other nodes, a panel on one of
-        // them. The node's panel stays for Undo, on a node that is still there:
-        // the same graph, a step back.
-        state.executionResult = null;
+        showBuilt(state, graph, built);
+        // A panel on a node of the graph that was here points at something that may not exist any more. It stays for Undo,
+        // on a node that is still there: the same graph, a step back.
         const stays = keepEditing && graph.nodes.some((node) => node.id === state.editingNodeId);
         if (!stays) state.editingNodeId = null;
       });

@@ -61,7 +61,9 @@ async function toolServers() {
   for (const folder of folders) {
     const base = `mcp/${folder.name}`;
     if (!folder.isDirectory() || !existsSync(join(ROOT, base, 'config.json'))) continue;
-    for (const path of await walk(base, (file) => !file.endsWith('.test.ts') && !file.startsWith(`${base}/scripts/`) && file !== `${base}/tsconfig.json`)) {
+    // Tests and their helpers (src/testFiles.ts, src/testServer.ts) stay out.
+    const kept = (file) => !file.endsWith('.test.ts') && !/\/src\/test[A-Z][^/]*\.ts$/.test(file) && !file.startsWith(`${base}/scripts/`) && file !== `${base}/tsconfig.json`;
+    for (const path of await walk(base, kept)) {
       entries.push({ path, content: await readFile(join(ROOT, path)) });
     }
 
@@ -131,7 +133,8 @@ async function bundledNode(folder) {
   throw new Error(`No node.exe or bin/node, with its LICENSE, in ${folder}`);
 }
 
-const node = nodeFolder ? await bundledNode(nodeFolder) : undefined;
+// Asked for by the flag, not by its value: a forgotten variable must fail here, not publish a zip that needs Node installed.
+const node = nodeAt >= 0 ? await bundledNode(nodeFolder) : undefined;
 
 const NEEDS = node
   ? `Nothing. Node.js, which runs it, is in node/ -- with its licence, node/LICENSE --

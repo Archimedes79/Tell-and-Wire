@@ -108,7 +108,7 @@ export async function switchTo(
 }
 
 /** The routes of `PRODUCT_API` for the product *self*: it answers who it is, and switches to the other one. */
-export function productRoutes(self: Product, deps: Parameters<typeof switchTo>[2] & { install?: string } = {}): HandlersOf<typeof PRODUCT_API> {
+export function productRoutes(self: Product, deps: Parameters<typeof switchTo>[2] = {}): HandlersOf<typeof PRODUCT_API> {
   const other: Product = self === 'editor' ? 'notebook' : 'editor';
   return {
     product: () => ({ product: self, can_switch: (deps.holds ?? installHolds)(other) }),

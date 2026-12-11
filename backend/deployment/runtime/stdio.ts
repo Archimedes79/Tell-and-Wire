@@ -10,6 +10,7 @@
 import { spawn, type ChildProcessByStdio } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import type { Readable, Writable } from 'node:stream';
+import { launchPlan, stopProcess } from './ai/tools.ts';
 import type { Held } from './latch.ts';
 import { localCore, type LocalCoreOptions } from './localCore.ts';
 import { OPERATIONS, PROTOCOL, type CoreAnswer, type CoreEvent, type CoreHello, type CoreRequest, type GraphCore } from './protocol.ts';
@@ -96,6 +97,8 @@ class CoreGone extends Error {}
 /** One running core program: its process, the requests it owes an answer, and its `hello`. */
 interface Running {
   child: ChildProcessByStdio<Writable, Readable, null>;
+  /** Started behind a shell (a `.cmd` file on Windows): ending it takes more than `kill`. */
+  shell: boolean;
   waiting: Map<number, Waiting>;
   gone: CoreGone | null;
   ready: Promise<CoreHello>;
@@ -136,7 +139,7 @@ export function processCore(
       const clock = timeout ? setTimeout(() => {
         run.waiting.delete(id);
         reject(new CoreGone(`The graph core "${program}" did not answer "${request.op}" within ${timeout / 1000} s.`));
-        run.child.kill();
+        stopProcess(run.child, run.shell);
       }, timeout) : undefined;
       run.waiting.set(id, {
         resolve: (reply) => { clearTimeout(clock); resolve(reply as T); },
@@ -152,10 +155,14 @@ export function processCore(
   );
 
   const start = (): Running => {
-    // A .cmd or .bat file is run by the shell on Windows, never as a program of its own.
-    const shell = process.platform === 'win32' && /\.(cmd|bat)$/i.test(program);
-    const child = spawn(program, args, { stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true, cwd: options.cwd, env: options.env ?? process.env, shell });
-    const run: Running = { child, waiting: new Map(), gone: null, ready: Promise.resolve({ protocol: PROTOCOL, language: '', core: '' }) };
+    const env = options.env ?? process.env;
+    // A .cmd or .bat file is run by the shell on Windows, never as a program of its own -- and quoted for it.
+    // Any other program is started itself, so one that is not there is an ENOENT the core says it could not be started for.
+    const plan = process.platform === 'win32' && /\.(cmd|bat)$/i.test(program)
+      ? launchPlan(program, args, env)
+      : { command: program, args, shell: false };
+    const child = spawn(plan.command, plan.args, { stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true, cwd: options.cwd, env, shell: plan.shell });
+    const run: Running = { child, shell: plan.shell, waiting: new Map(), gone: null, ready: Promise.resolve({ protocol: PROTOCOL, language: '', core: '' }) };
     const end = (why: string): void => {
       if (run.gone) return;
       run.gone = new CoreGone(why);
@@ -238,7 +245,7 @@ export function processCore(
       const ended = new Promise<void>((done) => { run.child.once('close', () => done()); });
       run.child.stdin.end();
       // A core that does not end once nothing more is asked of it is ended.
-      const late = setTimeout(() => run.child.kill(), CLOSE_MS);
+      const late = setTimeout(() => stopProcess(run.child, run.shell), CLOSE_MS);
       await ended;
       clearTimeout(late);
     },

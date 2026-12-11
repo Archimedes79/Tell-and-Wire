@@ -8,6 +8,7 @@
 // not a reason to write it again.
 
 import type { Graph, GraphNode } from '../graph/graph.ts';
+import { WRITE_PATH_PORT } from '../graph/nodes/end/EndNodeDefinition.ts';
 import type { Kinds } from '../graph/nodes/NodeDefinition.ts';
 import type { BlockWindow } from '../graph/nodes/Runtime.ts';
 import { guiWidgets, widgetElement } from './gui.ts';
@@ -19,7 +20,7 @@ export function windowsOf(graph: Graph, node: GraphNode, kinds: Kinds): BlockWin
   if (!blocks.length) return [];
   const found = new Map<string, BlockWindow>();
   for (const edge of graph.edges) {
-    if (edge.source_node_id !== node.id || edge.target_port_id === 'path') continue;
+    if (edge.source_node_id !== node.id || edge.target_port_id === WRITE_PATH_PORT) continue;
     const end = graph.nodes.find((one) => one.id === edge.target_node_id);
     if (!end || !kinds.node(end.node_type)?.isResult) continue;
     for (const block of blocks) {

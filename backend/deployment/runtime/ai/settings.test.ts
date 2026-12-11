@@ -1,8 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { aiSetting, configuredMcpServers, configuredSettings } from './settings.ts';
+import { aiSetting, configuredMcpServers, configuredSettings, probeLocal } from './settings.ts';
 
 /**
  * A key belongs in a file, not in a terminal on every run — and not in the
@@ -64,5 +64,21 @@ describe('ai-settings.json', () => {
         expect(servers).not.toHaveProperty('half');
       },
     );
+  });
+
+  it('takes a local provider as running only when it answers with a list of models', async () => {
+    await withSettings('{}', async (dir) => {
+      const probe = async (ok: boolean, body: unknown) => {
+        vi.stubGlobal('fetch', vi.fn(async () => ({ ok, json: async () => body }) as Response));
+        return probeLocal('lmstudio', { refresh: true, cwd: dir, env: {} });
+      };
+      try {
+        expect(await probe(false, { data: [{ id: 'm' }] })).toBeNull();
+        expect(await probe(true, { error: 'not found' })).toBeNull();
+        expect(await probe(true, { data: [{ id: 'm' }] })).toEqual(['m']);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
   });
 });

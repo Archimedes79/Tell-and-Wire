@@ -35,5 +35,8 @@ describe('what a chart takes', () => {
     expect(figureOf([{ word: 'the' }])).toBeNull();
     expect(figureOf([{ label: 'a', value: 'lots' }])).toBeNull();
     expect(figureOf([{ label: 'a', value: 3 }])?.points).toEqual([{ label: 'a', value: 3 }]);
+    // The list may be under `data` or `values`, with a title beside it, as the delivered chart takes it.
+    expect(figureOf({ data: [{ label: 'a', value: 3 }] })?.points).toEqual([{ label: 'a', value: 3 }]);
+    expect(figureOf({ title: 'x', values: [1, 2] })).toMatchObject({ title: 'x', points: [{ label: '0', value: 1 }, { label: '1', value: 2 }] });
   });
 });

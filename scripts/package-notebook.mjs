@@ -57,7 +57,8 @@ async function bundledNode(folder) {
   throw new Error(`No node.exe or bin/node, with its LICENSE, in ${folder}`);
 }
 
-const node = nodeFolder ? await bundledNode(nodeFolder) : undefined;
+// Asked for by the flag, not by its value: a forgotten variable must fail here, not publish a zip that needs Node installed.
+const node = nodeAt >= 0 ? await bundledNode(nodeFolder) : undefined;
 
 const README = `# Tell & Wire Notebook
 

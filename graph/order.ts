@@ -12,7 +12,7 @@ import type { GraphEdge, GraphNode } from './graph.ts';
 import type { Kinds } from './nodes/NodeDefinition.ts';
 
 /** *from* and every node reached along *edges* -- downstream when *forward*, else upstream. */
-export function walk(from: Iterable<string>, edges: GraphEdge[], forward: boolean): Set<string> {
+export function walk(from: Iterable<string>, edges: readonly Pick<GraphEdge, 'source_node_id' | 'target_node_id'>[], forward: boolean): Set<string> {
   const seen = new Set(from);
   const queue = [...seen];
   while (queue.length) {
@@ -87,21 +87,6 @@ export function runsBefore(nodes: GraphNode[], edges: GraphEdge[], registry: Kin
     .map((edge): [string, string] => (reads.has(edge.id) ? [edge.target_node_id, edge.source_node_id] : [edge.source_node_id, edge.target_node_id]));
 }
 
-/** *from* and every node that has to come after it, along *pairs*. */
-function after(from: Iterable<string>, pairs: Pairs): Set<string> {
-  const seen = new Set(from);
-  const queue = [...seen];
-  while (queue.length) {
-    const id = queue.shift()!;
-    for (const [one, other] of pairs) {
-      if (one !== id || seen.has(other)) continue;
-      seen.add(other);
-      queue.push(other);
-    }
-  }
-  return seen;
-}
-
 /**
  * Kahn's algorithm over *pairs*: the nodes in levels, each level waiting only
  * for earlier ones, and the nodes it could not place, which sit in a loop or
@@ -139,7 +124,8 @@ function levelsOf(nodes: GraphNode[], pairs: Pairs): { levels: string[][]; stuck
 
 /** Of the *stuck* nodes, those the wires go round through, not the ones that merely hang below a loop. */
 function inLoop(nodes: GraphNode[], pairs: Pairs, stuck: Set<string>): GraphNode[] {
-  return nodes.filter((n) => stuck.has(n.id) && pairs.some(([first, then]) => first === n.id && after([then], pairs).has(n.id)));
+  const wires = pairs.map(([source_node_id, target_node_id]) => ({ source_node_id, target_node_id }));
+  return nodes.filter((n) => stuck.has(n.id) && pairs.some(([first, then]) => first === n.id && walk([then], wires, true).has(n.id)));
 }
 
 /** The nodes in a loop that no data node closes: none in a graph that can be ordered. */

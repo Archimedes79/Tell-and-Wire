@@ -14,7 +14,7 @@ export function freshName(base: string, taken: readonly string[]): string {
 
 /** Every name a sentence can point at in *window*: inputs and results. */
 export function namesIn(window: Window): string[] {
-  return [...window.inputs.map((one) => one.name), ...window.steps.flatMap((step) => (step.results?.length ? step.results : [step.name]))];
+  return [...window.inputs.map((one) => one.name), ...window.steps.flatMap(resultsOf)];
 }
 
 const NEW_INPUT: Record<InKind, (window: Window) => WindowIn> = {
@@ -98,7 +98,7 @@ export const setHow = (doc: Windows, id: string, at: number, how: Step['how']): 
 export const addOutput = (doc: Windows, id: string, kind: OutKind): Windows => inWindow(doc, id, (window) => {
   const last = window.steps[window.steps.length - 1];
   const name = freshName(NEW_OUTPUT_NAME[kind], window.outputs.map((one) => one.name));
-  return { ...window, outputs: [...window.outputs, { name, kind, rows: SIZES[kind].M, ...(last ? { of: (last.results?.[0] ?? last.name) } : {}) }] };
+  return { ...window, outputs: [...window.outputs, { name, kind, rows: SIZES[kind].M, ...(last ? { of: resultsOf(last)[0] } : {}) }] };
 });
 
 /** One cell of a window, by where it stands: which list and which place in it. */

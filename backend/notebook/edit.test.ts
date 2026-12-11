@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   addInput, addOutput, addStep, addWindow, blankPage, freshName, kindOfOutput, moveCell, patchOutput, patchStep, removeCell, removeWindow, renameInput, renameStep, renameTool, repoint,
 } from '../../gui/notebook/edit.ts';
-import { idOf, mentionOf, windowProblems, windowsToGraph, type Windows } from '../../gui/notebook/windows.ts';
+import { idOf, mentionOf, mentions, spoken, windowProblems, windowsToGraph, type Windows } from '../../gui/notebook/windows.ts';
 import { owns } from '../../gui/windows/owns.ts';
 import { problemsIn } from '../../gui/authoring/check.ts';
 
@@ -58,6 +58,9 @@ describe('editing windows', () => {
 
   it('renames an input and the sentences that point at it, and not a longer name that starts alike', () => {
     expect(repoint('Summarize @Text and @Text2 in @Text.path', 'Text', 'The text')).toBe('Summarize @The_text and @Text2 in @The_text.path');
+    // A part ends the word it is in: `@File.contents` is `@File` and the words `.contents`, and is said so to the model.
+    expect(mentions('Read @File.contents, @File.path.')).toEqual([{ name: 'File' }, { name: 'File', part: 'path' }]);
+    expect(spoken('@File.contents')).toBe('"File".contents');
     const doc = renameInput(page(), 'summarize', 0, 'Story text');
     expect(doc.windows[0].steps[0].sentence).toBe('Say it more simply: @Story_text');
     expect(windowProblems(doc)).toEqual([]);
@@ -106,6 +109,11 @@ describe('editing windows', () => {
     expect(owns('a_2', 'a_2_result', ['a', 'a_2'])).toBe(true);
     expect(owns('a', 'a_result', ['a', 'a_2'])).toBe(true);
     expect(owns('a', 'a', ['a', 'a_2'])).toBe(true);
+    // Ids so are no problem in themselves, only where a node of the shorter window would be taken for the longer's: a cell "B X" of `a` is `a_b_x`.
+    const ab = addWindow(addWindow({ name: 'T', description: '', windows: [] }, 'A'), 'A B');
+    expect(ab.windows.map((window) => window.id)).toEqual(['a', 'a_b']);
+    expect(windowProblems(ab)).toEqual([]);
+    expect(windowProblems(renameStep(ab, 'a', 0, 'B X')).map((one) => one.where)).toEqual(['window "a"']);
     expect(freshName('Result', ['result'])).toBe('Result 2');
   });
 });

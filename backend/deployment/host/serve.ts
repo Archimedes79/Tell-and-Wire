@@ -82,11 +82,6 @@ export async function serve(options: ServeOptions): Promise<Served> {
   const lifecycle = new Lifecycle();
   const host = options.host ?? '127.0.0.1';
   const loopback = isLoopbackHost(host);
-  // A tool open to the network reads and writes below its own folder only, whoever names a path (a remote caller's values too).
-  if (!loopback && !options.editor) {
-    confineEverything();
-    lifecycle.own('the file confinement', () => confineEverything(false));
-  }
   const exchange: Exchange = { loopback };
   /** Who this server is, for telling its own page from another's: its port is known once it listens. */
   const self = { loopback, port: 0, names: namesFor(host) };
@@ -193,6 +188,12 @@ export async function serve(options: ServeOptions): Promise<Served> {
     server.closeIdleConnections();
     setTimeout(() => server.closeAllConnections(), 1000).unref();
   }));
+  // A tool open to the network reads and writes below its own folder only, whoever names a path (a remote caller's values too).
+  // Last: the confinement holds until the rounds have ended and the socket is closed.
+  if (!loopback && !options.editor) {
+    confineEverything();
+    lifecycle.own('the file confinement', () => confineEverything(false));
+  }
   // A port that cannot be listened on is this call failing, not the process
   // dying: without the `error` handler the event is unhandled and Node prints
   // a stack trace over whatever the caller was about to say. What was already
@@ -277,7 +278,7 @@ function toolRoutes(
     try {
       return await work();
     } catch (error) {
-      if (error instanceof BadStateName) throw new Refusal(error.message.startsWith('No state') ? 404 : 400, error.message);
+      if (error instanceof BadStateName) throw new Refusal(400, error.message);
       throw error;
     }
   };

@@ -49,9 +49,12 @@ export function graphOf(target: Target): Graph {
 function around(target: Target) {
   const graph = graphOf(target);
   const { nodes, metadata, gui } = graph;
-  const { rfEdges, executionResult } = useGraphStore.getState();
+  const { rfEdges, executionResult, table } = useGraphStore.getState();
   const current = target.node();
-  return { nodes, edges: rfEdges, metadata, gui: gui?.blocks ?? [], executionResult, windows: current ? windowsOf(graph, current, registry) : [] };
+  return {
+    nodes, edges: rfEdges, metadata, gui: gui?.blocks ?? [], executionResult, windows: current ? windowsOf(graph, current, registry) : [],
+    columns: columnsOf(table),
+  };
 }
 
 /** What a chat would send for *write*, or what ✨ sends. */
@@ -150,9 +153,9 @@ export function pullOutput(nodeId: string, target: Target): Promise<boolean> {
 export async function writeFile(nodeId: string, target: Target, write: Write, say: Say = {}, noModels = false): Promise<boolean> {
   const current = target.node();
   if (!current) return false;
-  const { nodes, edges } = around(target);
+  const { nodes, edges, columns } = around(target);
   if (write === 'input' && pullable(current, edges)) {
-    if (!(noModels && modelsBefore(current, nodes, edges, columnsOf(useGraphStore.getState().table)).length)) return pullInput(nodeId, target);
+    if (!(noModels && modelsBefore(current, nodes, edges, columns).length)) return pullInput(nodeId, target);
     // A model is before it and is not asked again: what the nodes before it say they hand on is what it is written against.
     const stated = statedPorts(current, nodes, edges);
     if (stated) {

@@ -92,6 +92,7 @@ export async function sweepGraph({ say, stopped }: { say: (message: string) => v
 
   const written: string[] = [];
   const held: string[] = [];
+  let halted = false;
   try {
     for await (const step of sweep(nodesOf(), dslEdges(), { unitFor, stopped: () => stopped() || !stillOpen(), columns: columnsOf(live().table) })) {
       if (step.status === 'failed') {
@@ -103,6 +104,7 @@ export async function sweepGraph({ say, stopped }: { say: (message: string) => v
         say(`Generating… ${step.label} written`);
       }
       if (step.status === 'blocked') held.push(`${step.label} (${step.message})`);
+      if (step.status === 'stopped') halted = true;
     }
     if (!stillOpen()) {
       say(`⚠️ Stopped: ${ANOTHER_GRAPH}`);
@@ -111,6 +113,10 @@ export async function sweepGraph({ say, stopped }: { say: (message: string) => v
     const rest = held.length ? ` ${held.length} left alone: ${held.join(', ')}` : '';
     // Which nodes, by their names: "1 written" says neither what nor where to look.
     const shown = written.length > 4 ? `${written.slice(0, 4).join(', ')} and ${written.length - 4} more` : written.join(', ');
+    if (halted) {
+      say(`⏹ Stopped${written.length ? ` after ${shown}` : ''}: the rest is not written.${rest}`);
+      return;
+    }
     say(written.length ? `✅ Wrote the files of ${written.length} node${written.length === 1 ? '' : 's'}: ${shown}.${rest}` : `Nothing to generate.${rest}`);
   } catch (error) {
     say(`⚠️ ${messageOf(error)}`);

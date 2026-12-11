@@ -468,6 +468,9 @@ export class Session {
       // A round that could not start says so in its own record; the next may be fine.
       await this.run(event, { by: 'itself' }, stop.signal).catch(() => {});
     });
+    // Two calls at once both got past the stop above: the one that gets here second replaces the first's clock, which nothing else could reach.
+    this.application?.stop.abort();
+    void this.application?.clock.stop();
     this.application = { clock, stop };
     this.tell({ type: 'session', session: this.view() });
     await clock.started;

@@ -12,9 +12,10 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
+import { createConnection } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { productOn, isListening } from './editorProcess.mjs';
+import { productOn, isListening, stopEditor } from './editorProcess.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** Out of the way of the editor a person has open on 8000, and of the examples' ports. */
@@ -25,6 +26,8 @@ const STOP = join(root, 'scripts', 'stop.mjs');
 const NOTEBOOK_PORT = 8732;
 const START_NOTEBOOK = join(root, 'scripts', 'start-notebook.mjs');
 const STOP_NOTEBOOK = join(root, 'scripts', 'stop-notebook.mjs');
+/** For the test that needs no build: a fake editor and, at another address of the same port, a program that is not one. */
+const BYSTANDER_PORT = 8733;
 
 /** Every child this file started, so a failure halfway leaves nothing behind. */
 const started = [];
@@ -79,6 +82,26 @@ test('starts, stops, and will not end a program on that port that is not the edi
     await new Promise((closed) => stranger.close(closed));
   }
 }, { timeout: 620_000 });
+
+test('stopping the editor leaves alone a program on the same port number at another address', async (context) => {
+  // A process of its own each, because what a stop ends is a process, and the test must outlive the mistake it looks for.
+  const answeringAs = (host) => {
+    started.push(spawn(process.execPath, ['-e', `require('node:http').createServer((_request, response) => response.end(JSON.stringify({ product: 'editor' }))).listen(${BYSTANDER_PORT}, '${host}')`], { stdio: 'ignore' }));
+  };
+  const listeningOn = (host) => new Promise((resolve) => {
+    const socket = createConnection({ host, port: BYSTANDER_PORT });
+    socket.once('connect', () => { socket.destroy(); resolve(true); });
+    socket.once('error', () => resolve(false));
+  });
+  answeringAs('127.0.0.1');
+  answeringAs('127.0.0.2');
+  assert.ok(await until(() => isListening(BYSTANDER_PORT), 20), 'the fake editor listens');
+  if (!await until(() => listeningOn('127.0.0.2'), 5)) return context.skip('this machine has no 127.0.0.2');
+
+  assert.equal(await stopEditor(BYSTANDER_PORT), true);
+  assert.equal(await isListening(BYSTANDER_PORT), false, 'the one that answered is stopped');
+  assert.ok(await listeningOn('127.0.0.2'), 'the other program is still there');
+}, { timeout: 60_000 });
 
 test('the notebook starts and stops by files of its own, beside the editor, and the editor does not serve it', async () => {
   launch();

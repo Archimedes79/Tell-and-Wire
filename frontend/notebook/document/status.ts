@@ -1,7 +1,6 @@
 // Where a window stands, in a word, for the chip on it and the status of its cells.
 
-import { currentWindows, type Window } from '../../../gui/notebook/windows.ts';
-import { stepNode } from '../../../gui/notebook/windows.ts';
+import { currentWindows, stepNode, type Window } from '../../../gui/notebook/windows.ts';
 import type { NotebookState } from './store';
 
 export type WindowState = 'ready' | 'running' | 'waiting' | 'done' | 'stale' | 'empty' | 'failed' | 'stopped';
@@ -37,7 +36,7 @@ export function stepStatus(s: Pick<NotebookState, 'results'>, window: Window, at
 
 /**
  * Whether the page is kept, for the bar on top: a page that was never saved, one changed after it was, or one that is as saved.
- * *at* is a time, as `Date.now()` gives it.
+ * *savedAt* is a time, as `Date.now()` gives it.
  */
 export function saveNote(s: { path: string; dirty: boolean; savedAt: number }): { kind: 'new' | 'changed' | 'saved'; words: string } {
   const time = s.savedAt ? new Date(s.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';

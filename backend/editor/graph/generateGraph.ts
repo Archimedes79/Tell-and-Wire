@@ -12,7 +12,7 @@ import { WRITING_KEYS } from '../../../graph/authoring/handedOn.ts';
 import { exchangeEntry, withExchange } from '../../../graph/authoring/history.ts';
 import { GRAPH_SYSTEM } from './graphPrompt.ts';
 import { changePrompt, graphRepairPrompt } from './generatePrompts.ts';
-import { GenerationFailed, firstBlock, recording } from './generate.ts';
+import { GenerationFailed, firstBlock, recording } from '../../authoring/ask.ts';
 import type { AICall, Target } from '../host/api.ts';
 import { messageOf } from '../../../graph/errors.ts';
 import { definitionExample } from '../../../graph/files/definition.ts';

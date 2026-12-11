@@ -1,7 +1,7 @@
 import { memo, useCallback, useRef } from 'react';
 import type { GuiWidget } from '../gui/kit/guiWidget';
 import { heldValue, roundGoing, setEdit, useSession } from '../gui/kit/api/session';
-import { guiInUse, roundError, type GuiDesign } from '../gui/surface/guiInUse';
+import { guiInUse, type GuiDesign } from '../gui/surface/guiInUse';
 import type { useRound } from '../gui/surface/useRound';
 import { WindowsSurface, type Decoration, type WindowState } from './WindowsSurface';
 import { runWindows, useWindowRuns } from './windowRuns';
@@ -25,7 +25,6 @@ const LiveWindows = memo(function LiveWindows({ design, onEvent, cell, decorate,
   const view = useSession((s) => s.view);
   const edits = useSession((s) => s.edits);
   const busy = useSession(roundGoing);
-  const error = useSession((s) => roundError(s.round));
   const runs = useWindowRuns((s) => s.runs);
   const going = useWindowRuns((s) => s.going);
   const problems = useWindowRuns((s) => s.problems);
@@ -42,9 +41,10 @@ const LiveWindows = memo(function LiveWindows({ design, onEvent, cell, decorate,
           : isCurrent(windows, runs, held, window.id) ? 'current' : 'stale'),
   ]));
 
+  // A window's failure is said in the window (`problems`, `partly`), not as the page's round error.
   return (
     <WindowsSurface
-      gui={guiInUse(design, { view, edits, busy: busy || going.length > 0, error })}
+      gui={guiInUse(design, { view, edits, busy: busy || going.length > 0, error: '' })}
       onValue={(block, value) => setEdit(block.id, value)}
       onEvent={onEvent}
       states={states}

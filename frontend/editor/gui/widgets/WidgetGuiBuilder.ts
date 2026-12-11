@@ -87,7 +87,7 @@ export abstract class WidgetGuiBuilder extends ElementGuiBuilder<WidgetPanelProp
     return `${BOX_TEXT.fontSize} px text`;
   }
 
-  /** Said under "Using it fires", for a block whose use can fire a start point: what using it is. */
+  /** The tooltip of "Starts a run" in a block's settings, for a block whose use can fire a start point: what using it is. */
   readonly firesHint: string =
     'Choosing a value starts a run at that start point: what it is wired to runs, and what follows from it — not the whole graph.';
 

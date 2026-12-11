@@ -153,18 +153,18 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
   /** The address of the server provider *id* is asked at: this computer's by default, or any other the editor can reach. */
   const addressRow = (id: string) => {
     if (!saved || !(id in saved.endpoints)) return null;
+    // The row is its own label, with no id: it is on the page twice, under the chosen AI and in the list of all.
     return (
-      <div key={id} className="flex items-center gap-2">
-        <label htmlFor={`address-${id}`} className="w-36 shrink-0 text-xs font-medium" style={{ color: TEXT }}>{label(id)} address</label>
+      <label key={id} className="flex items-center gap-2">
+        <span className="w-36 shrink-0 text-xs font-medium" style={{ color: TEXT }}>{label(id)} address</span>
         <input
-          id={`address-${id}`}
           className="flex-1 min-w-0 rounded-lg px-2 py-1.5 text-sm font-mono"
           style={FIELD}
           value={endpoints[id] ?? ''}
           onChange={(e) => setEndpoints((now) => ({ ...now, [id]: e.target.value }))}
           placeholder={DEFAULT_ENDPOINTS[id] || 'https://my-endpoint.example.com/v1'}
         />
-      </div>
+      </label>
     );
   };
 

@@ -154,7 +154,7 @@ cd Tell-and-Wire
 start.cmd         # Windows cmd, or double-click it
 ```
 
-The launcher installs on first use, builds the page when its sources changed, restarts an
+The launcher installs when the lockfile is newer than what is installed, builds the page when its sources changed, restarts an
 editor already on the port and opens the browser; `stop.*` stops it. By hand it is
 `npm ci`, `npm run build`, then `npm start` (`node backend/cli/main.ts --editor frontend/dist`).
 `npm run dev` serves the page with live reload on <http://127.0.0.1:3000>. Keep a checkout

@@ -1,6 +1,6 @@
 import React from 'react';
 import type { GuiWidget } from '../gui/kit/guiWidget';
-import { GuiBlock, blockValue, type GuiModel } from '../gui/surface/GuiSurface';
+import { GuiBlock, blockUsed, blockValue, type GuiModel } from '../gui/surface/GuiSurface';
 import { useContainerCell } from '../gui/surface/useContainerCell';
 import { GUI_GAP, GUI_GRID_COLUMNS, gridStyle, resolveWidgetLayout } from '../gui/kit/layout';
 import { WINDOW_BORDER, WINDOW_PADDING } from '../../../gui/windows/grid.ts';
@@ -75,22 +75,16 @@ export function WindowsSurface({ gui, onValue, onEvent, states, problems, partly
   const cell = fixedCell ?? measured.cell;
   const narrow = fixedCell === undefined && measured.narrow;
   const windows = pageWindows(gui.blocks).filter((window) => only === undefined || window.id === only);
-  // A page of one window is as many cells wide as the window is, so it is as large as the cell lets it be.
   // The words of the page and the windows, in the order the page was written; a tool whose page has no words is its windows.
   const notes = only === undefined ? pageNotes(gui.blocks) : [];
   const items = [
     ...windows.map((window, order) => ({ at: window.at ?? order, window })),
     ...notes.map((note) => ({ at: note.at, note })),
   ].sort((a, b) => a.at - b.at);
+  // A page of one window is as many cells wide as the window is, so it is as large as the cell lets it be.
   const columns = only !== undefined && windows[0] ? windows[0].span : GUI_GRID_COLUMNS;
 
-  const keep = (block: GuiWidget, value: unknown) => {
-    if (value !== undefined && gui.takes(block)) onValue(block, value);
-  };
-  const fire = (block: GuiWidget, value?: unknown) => {
-    keep(block, value);
-    if (gui.fires(block) && !gui.busy) onEvent(block);
-  };
+  const { keep, fire } = blockUsed(gui, onValue, onEvent);
 
   const page: React.CSSProperties = fixedCell === undefined
     ? gridStyle(cell, narrow)

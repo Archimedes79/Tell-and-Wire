@@ -83,7 +83,7 @@ export default function TableWidgetView({ widget, value, incoming }: WidgetViewP
   }
 
   const shown = sorted && sorted.column < table.header.length
-    ? rowOrder(table.raw.map((row) => row[sorted.column]), sorted.descending, table.raw.map((row) => isTotal({ first: row[0] }, ['first'])))
+    ? rowOrder(table.raw.map((row) => row[sorted.column]), sorted.descending, table.raw.map((row) => isTotal(row[0])))
     : table.rows.map((_, r) => r);
   const press = (column: number): void => sortBy(sorted?.column !== column ? { column, descending: false } : sorted.descending ? null : { column, descending: true });
 
@@ -119,9 +119,9 @@ export default function TableWidgetView({ widget, value, incoming }: WidgetViewP
             </tr>
           </thead>
           <tbody>
-            {shown.map((r) => [table.rows[r], r] as const).map(([row, r]) => (
-              <tr key={r} style={isTotal({ first: table.raw[r][0] }, ['first']) ? { fontWeight: 600 } : undefined}>
-                {row.map((cell, c) => {
+            {shown.map((r) => (
+              <tr key={r} style={isTotal(table.raw[r][0]) ? { fontWeight: 600 } : undefined}>
+                {table.rows[r].map((cell, c) => {
                   const column = columns[c];
                   const value = table.raw[r][c];
                   const tone = column?.tone(value);

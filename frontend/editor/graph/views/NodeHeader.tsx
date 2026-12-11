@@ -3,8 +3,8 @@ import { ArrowLeft, ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-re
 import Button from '../../../deployment/gui/kit/ui/Button';
 import { DIM, LINE, PANEL, TEXT } from '../../../deployment/gui/kit/ui/theme';
 
-/** A node to step to from this one, and what it is called. */
-interface Step { label: string; onClick: () => void }
+/** A node to step to from this one -- by its id, which is unique where the heading is not -- and what it is called. */
+interface Step { id: string; label: string; onClick: () => void }
 
 /** The way back to the graph: the same button wherever the node view is drawn. */
 export function BackButton({ onBack }: { onBack: () => void }) {
@@ -53,7 +53,7 @@ function Arrow({ steps, word, icon: Icon }: { steps: Step[]; word: 'Before' | 'A
         <div role="menu" aria-label={word} className="absolute right-0 top-full z-50 mt-1 min-w-40 rounded-lg py-1 shadow-2xl" style={PANEL}>
           {steps.map((step) => (
             <button
-              key={step.label}
+              key={step.id}
               type="button"
               role="menuitem"
               onClick={() => { setOpen(false); step.onClick(); }}

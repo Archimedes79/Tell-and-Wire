@@ -4,8 +4,8 @@
 # alias for Start-Process, which answers with a prompt for `FilePath:` and
 # never touches this project.
 #
-# The shared launcher installs on first use, rebuilds stale sources, restarts an
-# existing editor on the same port, then opens http://127.0.0.1:8000.
+# The shared launcher installs when the lockfile is newer than what is
+# installed, rebuilds stale sources, restarts an existing editor on the same port, then opens http://127.0.0.1:8000.
 
 $ErrorActionPreference = 'Stop'
 Set-Location -Path $PSScriptRoot

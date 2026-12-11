@@ -44,7 +44,13 @@ export async function productOn(port) {
   }
 }
 
-/** The processes listening on *port*. */
+/**
+ * Whether a listening socket at *address* is one `productOn` can have reached: bound to the loopback or to every address. The same
+ * port number on another address, or on the other IP version, is another program that did not answer.
+ */
+const reachable = (address, port) => ['127.0.0.1', '0.0.0.0', '*', '[::]'].some((host) => address === `${host}:${port}`);
+
+/** The processes listening on *port* where `productOn` asks. */
 function listenerPids(port) {
   if (process.platform === 'win32') {
     let output = '';
@@ -52,20 +58,27 @@ function listenerPids(port) {
     const pids = new Set();
     for (const line of output.split(/\r?\n/)) {
       // A listening socket is the one whose remote address ends in port 0.
-      const match = /^\s*TCP\s+\S+:(\d+)\s+\S+:0\s+\S+\s+(\d+)\s*$/i.exec(line);
-      if (match && Number(match[1]) === port && Number(match[2]) > 0) pids.add(Number(match[2]));
+      const match = /^\s*TCP\s+(\S+:\d+)\s+\S+:0\s+\S+\s+(\d+)\s*$/i.exec(line);
+      if (match && reachable(match[1], port) && Number(match[2]) > 0) pids.add(Number(match[2]));
     }
     return [...pids];
   }
   try {
-    return execFileSync('lsof', [`-tiTCP:${port}`, '-sTCP:LISTEN'], { encoding: 'utf8' })
-      .split(/\s+/).filter(Boolean).map(Number);
+    // `-F pn`: a line `p1234` for each process, then a line `n127.0.0.1:8000` for each of its sockets; -n and -P keep them numbers.
+    const pids = new Set();
+    let pid = 0;
+    for (const line of execFileSync('lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-Fpn'], { encoding: 'utf8' }).split('\n')) {
+      if (line.startsWith('p')) pid = Number(line.slice(1));
+      else if (line.startsWith('n') && reachable(line.slice(1), port)) pids.add(pid);
+    }
+    return [...pids];
   } catch {
     // No lsof: a slim container, and some distributions do not install it.
-    // `ss` prints `users:(("node",pid=1234,fd=20))` for the same sockets.
+    // `ss` prints `users:(("node",pid=1234,fd=20))` for the same sockets, and their local address as the fourth column.
     try {
       const output = execFileSync('ss', ['-ltnpH', `sport = :${port}`], { encoding: 'utf8' });
-      return [...new Set([...output.matchAll(/pid=(\d+)/g)].map((match) => Number(match[1])))];
+      return [...new Set(output.split('\n').filter((line) => reachable(line.trim().split(/\s+/)[3], port))
+        .flatMap((line) => [...line.matchAll(/pid=(\d+)/g)].map((match) => Number(match[1]))))];
     } catch {
       return [];
     }

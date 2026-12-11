@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="936" viewBox="0 0 936 1302" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="936" viewBox="0 0 936 1316.5" role="img">
 <title>The tool servers and the root: mcp/, scripts/, start and stop files</title>
 <desc>mcp/ are the tool servers that come with it, each a program of its own; the root holds how everything is started, built and packaged. 41 rows: each file with what it does.</desc>
 <style>svg{font-family:Segoe UI,Helvetica,Arial,sans-serif}.bg{fill:#ffffff}.h{font-size:19px;font-weight:600;fill:#1f1e1d}.n{font-size:12.5px;fill:#5f5e5a}.d{font-size:13px;font-weight:600;fill:#633806}.f{font-family:Consolas,Menlo,monospace;font-size:11.5px;font-weight:600;fill:#1f1e1d}.r{font-size:11px;fill:#5f5e5a}.box{fill:#FAEEDA;stroke:#854F0B;stroke-width:.6}.row{stroke:#854F0B;stroke-opacity:.25}@media (prefers-color-scheme:dark){.bg{fill:#1c1c1a}.h,.f{fill:#e8e6dc}.n,.r{fill:#b4b2a9}.d{fill:#FAC775}.box{fill:#262624;stroke:#EF9F27}.row{stroke:#EF9F27}}</style>
-<rect class="bg" width="936" height="1302"/>
+<rect class="bg" width="936" height="1316.5"/>
 <text class="h" x="20" y="34">The tool servers and the root: mcp/, scripts/, start and stop files</text>
 <text class="n" x="20" y="54">mcp/ are the tool servers that come with it, each a program of its own; the root holds how everything is started, built and packaged. (41 rows)</text>
 <g>
@@ -16,8 +16,8 @@
 <text class="r" x="42" y="191">Start the notebook (:8100), the same way (scripts/start-notebook.mjs).</text>
 <line class="row" x1="34" x2="446" y1="197.5" y2="197.5"/>
 <text class="f" x="34" y="213.5">start.cmd, start.ps1, start.sh</text>
-<text class="r" x="42" y="228">Start the editor (:8000): install on first use, build what is stale, restart one</text>
-<text class="r" x="42" y="242.5">that runs, open the page. All three call scripts/start.mjs.</text>
+<text class="r" x="42" y="228">Start the editor (:8000): install when the lockfile is newer, build what is stale,</text>
+<text class="r" x="42" y="242.5">restart one that runs, open the page. All three call scripts/start.mjs.</text>
 <line class="row" x1="34" x2="446" y1="249" y2="249"/>
 <text class="f" x="34" y="265">stop-notebook.cmd, stop-notebook.ps1, stop-notebook.sh</text>
 <text class="r" x="42" y="279.5">Stop the notebook (scripts/stop-notebook.mjs).</text>
@@ -130,7 +130,7 @@
 <text class="r" x="42" y="1023.5">private-address rule is switched off, and only by the test that says so</text>
 </g>
 <g>
-<rect class="box" x="476" y="785" width="440" height="497" rx="9"/>
+<rect class="box" x="476" y="785" width="440" height="511.5" rx="9"/>
 <text class="d" x="490" y="807">scripts/</text>
 <text class="f" x="490" y="832">dev.mjs</text>
 <text class="r" x="498" y="846.5">Development: the backend on :8000 and Vite on :3000, in one terminal</text>
@@ -140,32 +140,33 @@
 <line class="row" x1="490" x2="902" y1="890" y2="890"/>
 <text class="f" x="490" y="906">launch.mjs</text>
 <text class="r" x="498" y="920.5">What every product's start file does once: stop the one running on the port,</text>
-<text class="r" x="498" y="935">install on first use, build a stale page, start the server, open the browser.</text>
-<line class="row" x1="490" x2="902" y1="941.5" y2="941.5"/>
-<text class="f" x="490" y="957.5">licenses.mjs</text>
-<text class="r" x="498" y="972">Every package this workspace installs, held to the licences it may come under</text>
-<line class="row" x1="490" x2="902" y1="978.5" y2="978.5"/>
-<text class="f" x="490" y="994.5">package-notebook.mjs</text>
-<text class="r" x="498" y="1009">Build the downloadable package of the notebook alone: npm run package:notebook,</text>
-<text class="r" x="498" y="1023.5">after npm run build:notebook</text>
-<line class="row" x1="490" x2="902" y1="1030" y2="1030"/>
-<text class="f" x="490" y="1046">package.mjs</text>
-<text class="r" x="498" y="1060.5">Build the downloadable package: Tell &amp; Wire, ready to run, nothing to install</text>
-<line class="row" x1="490" x2="902" y1="1067" y2="1067"/>
-<text class="f" x="490" y="1083">start-notebook.mjs</text>
-<text class="r" x="498" y="1097.5">Start the notebook: node scripts/start-notebook.mjs [--port 8100], which</text>
-<text class="r" x="498" y="1112">start-notebook.cmd, .ps1 and .sh call</text>
-<line class="row" x1="490" x2="902" y1="1118.5" y2="1118.5"/>
-<text class="f" x="490" y="1134.5">start.mjs</text>
-<text class="r" x="498" y="1149">Start the editor: node scripts/start.mjs [--port 8000], which start.cmd, start.ps1</text>
-<text class="r" x="498" y="1163.5">and start.sh call</text>
-<line class="row" x1="490" x2="902" y1="1170" y2="1170"/>
-<text class="f" x="490" y="1186">stop-notebook.mjs</text>
-<text class="r" x="498" y="1200.5">Stop the notebook: node scripts/stop-notebook.mjs [--port 8100], which</text>
-<text class="r" x="498" y="1215">stop-notebook.cmd, .ps1 and .sh call</text>
-<line class="row" x1="490" x2="902" y1="1221.5" y2="1221.5"/>
-<text class="f" x="490" y="1237.5">stop.mjs</text>
-<text class="r" x="498" y="1252">Stop the editor: node scripts/stop.mjs [--port 8000], which stop.cmd, stop.ps1 and</text>
-<text class="r" x="498" y="1266.5">stop.sh call</text>
+<text class="r" x="498" y="935">install when the lockfile is newer than what is installed, build a stale page,</text>
+<text class="r" x="498" y="949.5">start the server, open the browser.</text>
+<line class="row" x1="490" x2="902" y1="956" y2="956"/>
+<text class="f" x="490" y="972">licenses.mjs</text>
+<text class="r" x="498" y="986.5">Every package this workspace installs, held to the licences it may come under</text>
+<line class="row" x1="490" x2="902" y1="993" y2="993"/>
+<text class="f" x="490" y="1009">package-notebook.mjs</text>
+<text class="r" x="498" y="1023.5">Build the downloadable package of the notebook alone: npm run package:notebook,</text>
+<text class="r" x="498" y="1038">after npm run build:notebook</text>
+<line class="row" x1="490" x2="902" y1="1044.5" y2="1044.5"/>
+<text class="f" x="490" y="1060.5">package.mjs</text>
+<text class="r" x="498" y="1075">Build the downloadable package: Tell &amp; Wire, ready to run, nothing to install</text>
+<line class="row" x1="490" x2="902" y1="1081.5" y2="1081.5"/>
+<text class="f" x="490" y="1097.5">start-notebook.mjs</text>
+<text class="r" x="498" y="1112">Start the notebook: node scripts/start-notebook.mjs [--port 8100], which</text>
+<text class="r" x="498" y="1126.5">start-notebook.cmd, .ps1 and .sh call</text>
+<line class="row" x1="490" x2="902" y1="1133" y2="1133"/>
+<text class="f" x="490" y="1149">start.mjs</text>
+<text class="r" x="498" y="1163.5">Start the editor: node scripts/start.mjs [--port 8000], which start.cmd, start.ps1</text>
+<text class="r" x="498" y="1178">and start.sh call</text>
+<line class="row" x1="490" x2="902" y1="1184.5" y2="1184.5"/>
+<text class="f" x="490" y="1200.5">stop-notebook.mjs</text>
+<text class="r" x="498" y="1215">Stop the notebook: node scripts/stop-notebook.mjs [--port 8100], which</text>
+<text class="r" x="498" y="1229.5">stop-notebook.cmd, .ps1 and .sh call</text>
+<line class="row" x1="490" x2="902" y1="1236" y2="1236"/>
+<text class="f" x="490" y="1252">stop.mjs</text>
+<text class="r" x="498" y="1266.5">Stop the editor: node scripts/stop.mjs [--port 8000], which stop.cmd, stop.ps1 and</text>
+<text class="r" x="498" y="1281">stop.sh call</text>
 </g>
 </svg>

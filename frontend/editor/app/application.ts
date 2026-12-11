@@ -23,8 +23,10 @@
 // would otherwise tick on with nobody there.
 
 import { create } from 'zustand';
+import { shallow } from 'zustand/shallow';
 import type { Graph } from '../document/graph';
-import { goingRound, useGraphStore } from '../document/store/graphStore';
+import { goingRound, useGraphStore, type GraphStore } from '../document/store/graphStore';
+import { edgesOf, nodesOf } from '../document/store/scheduleActions';
 import { call } from '../api/client';
 import { say } from '../document/store/noticeBoard';
 import { errorText } from '../../deployment/gui/kit/api/errorText';
@@ -75,9 +77,15 @@ function followEdits(): () => void {
       },
     );
   };
-  const stop = useGraphStore.subscribe((state, before) => {
-    if (state.rfNodes === before.rfNodes && state.rfEdges === before.rfEdges && state.metadata === before.metadata
-      && state.gui === before.gui) return;
+  // What a hand-over is made of: the nodes and the wires as they are written, and the rest of the document. Not how the canvas shows them --
+  // a click selects a card, and a card measured has a size: each makes a new array of nodes or wires, and neither is an edit.
+  const handedOver = (state: GraphStore): unknown[] =>
+    [JSON.stringify(edgesOf(state)), state.table, state.metadata, state.gui, ...nodesOf(state)];
+  let handed = handedOver(useGraphStore.getState());
+  const stop = useGraphStore.subscribe((state) => {
+    const now = handedOver(state);
+    if (shallow(now, handed)) return;
+    handed = now;
     clearTimeout(timer);
     timer = setTimeout(hold, HOLD_AFTER_EDIT_MS);
   });

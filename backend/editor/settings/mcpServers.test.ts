@@ -58,6 +58,8 @@ describe('setting a server up', () => {
     // What is needed, what the server does not read -- a request cannot put anything else into its environment -- and what is no server here.
     await expect(save('echo', {}, root, env)).rejects.toMatchObject({ status: 422, message: 'TW_ECHO_FOLDERS is needed: Folders.' });
     await expect(save('echo', { TW_ECHO_FOLDERS: dir, NODE_OPTIONS: '--require x.js' }, root, env)).rejects.toMatchObject({ status: 422, message: expect.stringContaining('"NODE_OPTIONS" is not one of its settings') });
+    // A setting is text: an object would be saved as '[object Object]'.
+    await expect(save('echo', { TW_ECHO_FOLDERS: {} as never }, root, env)).rejects.toMatchObject({ status: 422, message: '"TW_ECHO_FOLDERS" must be text.' });
     await expect(save('broken', {}, root, env)).rejects.toMatchObject({ status: 422 });
     await expect(save('../etc', {}, root, env)).rejects.toMatchObject({ status: 404 });
     expect(readSettingsFile(file).mcp_servers).toEqual({ mine: { command: 'x' } });

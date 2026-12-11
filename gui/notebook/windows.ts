@@ -183,9 +183,10 @@ export const SIZES: Record<OutKind, Record<'S' | 'M' | 'L', number>> = {
 /** An element of a window, as it is laid out: how many cells across, how many rows down at least. */
 interface Piece { cells: number; rows: number }
 
-const cellsOf = (span: number, width: number | undefined): number => Math.min(span, Math.max(1, Math.round((width ?? 1) * span)));
-const inPiece = (window: Window, one: WindowIn): Piece => ({ cells: cellsOf(window.span, one.width), rows: one.rows ?? IN_ROWS[one.kind] });
-const outPiece = (window: Window, one: WindowOut): Piece => ({ cells: cellsOf(window.span, one.width), rows: Math.max(1, one.rows) });
+/** How many cells of a line of *span* a share of it (*width*, the whole line where it says none) takes: one at least. */
+export const cellsAcross = (span: number, width: number | undefined): number => Math.min(span, Math.max(1, Math.round((width ?? 1) * span)));
+const inPiece = (window: Window, one: WindowIn): Piece => ({ cells: cellsAcross(window.span, one.width), rows: one.rows ?? IN_ROWS[one.kind] });
+const outPiece = (window: Window, one: WindowOut): Piece => ({ cells: cellsAcross(window.span, one.width), rows: Math.max(1, one.rows) });
 
 /** *pieces* in lines of at most *span* cells, each piece with the height of its line. */
 function inLines(pieces: Piece[], span: number): { piece: Piece; rows: number }[][] {
@@ -219,9 +220,12 @@ export interface Mention { name: string; part?: string }
  */
 export const mentionOf = (name: string): string => name.trim().replace(/[^\p{L}\p{N}_-]+/gu, '_').replace(/^_+|_+$/g, '') || 'x';
 
+/** A mention in a sentence: `@Name`, and `.part` where the part ends the word -- `@File.contents` is `@File` and the words `.contents`. */
+const MENTION = /@([\p{L}\p{N}_-]+)(?:\.(path|content|message|history)(?![\p{L}\p{N}_-]))?/gu;
+
 /** The mentions of a sentence, in the order they stand. */
 export function mentions(sentence: string): Mention[] {
-  return [...sentence.matchAll(/@([\p{L}\p{N}_-]+)(?:\.(path|content|message|history))?/gu)].map((found) => ({ name: found[1], ...(found[2] ? { part: found[2] } : {}) }));
+  return [...sentence.matchAll(MENTION)].map((found) => ({ name: found[1], ...(found[2] ? { part: found[2] } : {}) }));
 }
 
 /** What a step hands on: its results, by name. */
@@ -245,11 +249,11 @@ function producer(window: Window, result: string): { step: Step; node: string; p
   return step ? { step, node: stepNode(window, step), port: resultPort(step, result) } : undefined;
 }
 
-/** The result a window's output *one* shows. */
-function shownResult(window: Window, one: WindowOut): string | undefined {
-  return one.of ?? resultsOf(window.steps[window.steps.length - 1] ?? { name: '', sentence: '', how: 'ai' })[0];
+/** The result a window's output *one* shows: the one it says, else the last cell's first; '' where the window has no cell. */
+export function shownResult(window: Window, one: WindowOut): string {
+  const last = window.steps[window.steps.length - 1];
+  return one.of ?? (last ? resultsOf(last)[0] : '');
 }
-
 
 const OUT_TYPE: Record<OutKind, DataType> = { text: 'text', list: 'text', table: 'json', chart: 'json', image: 'image', chat: 'text' };
 const IN_TYPE: Record<InKind, DataType> = { file: 'text', folder: 'file_path', text: 'text', number: 'number', choice: 'text', from: 'text' };
@@ -359,6 +363,8 @@ export function windowProblems(doc: Windows): Problem[] {
     }
   }
   // A node is named after its window and what it is, so two names can make one: a cell "Out Result" beside an output "Result".
+  // And where one window's id begins another's (`owns`), a node of the shorter that begins with the longer id and "_" would be read as the longer's.
+  const windowIds = doc.windows.map((window) => window.id);
   const nodes = new Map<string, string>();
   for (const window of doc.windows) {
     // (Outputs of one window that are alike are said above.)
@@ -366,6 +372,7 @@ export function windowProblems(doc: Windows): Problem[] {
     for (const [node, what] of [[window.id, `window "${window.title}"`], ...window.steps.map((step) => [stepNode(window, step), `cell "${step.name}"`]), ...outputs]) {
       const other = nodes.get(node);
       if (other) problems.push({ where: `window "${window.id}"`, problem: `The ${what} and the ${other} would be one node, "${node}".`, fix: 'Rename one of them.' });
+      else if (!owns(window.id, node, windowIds)) problems.push({ where: `window "${window.id}"`, problem: `The ${what} is "${node}", which another window's id begins: it would be taken for that window's.`, fix: 'Rename the cell or the output, or the other window.' });
       nodes.set(node, what);
     }
   }
@@ -396,7 +403,7 @@ export const afterRun = (doc: Windows, done: Done, id: string): Done => orderAft
 // ---- windows to a graph and a gui ------------------------------------------
 
 /** The sentence as the model reads it: a mention is the name of what it points at. */
-export const spoken = (sentence: string): string => sentence.replace(/@([\p{L}\p{N}_-]+)(?:\.(path|content|message|history))?/gu, (_, name: string, part?: string) => `"${name}${part && part !== 'content' ? ` ${part}` : ''}"`);
+export const spoken = (sentence: string): string => sentence.replace(MENTION, (_, name: string, part?: string) => `"${name}${part && part !== 'content' ? ` ${part}` : ''}"`);
 
 /**
  * `spoken` read backwards, as far as the ports a cell takes allow: a quoted name that is one of them is the mention it came from.

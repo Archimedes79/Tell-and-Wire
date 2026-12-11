@@ -153,6 +153,12 @@ describe('a page that uses everything, read back from what it made', () => {
     expect(signatureOf(windowsToGraph(back, graph))).toBe(signatureOf(graph));
   });
 
+  it('gives a window whose heading block is gone the span a new window gets', () => {
+    const graph = windowsToGraph(EVERYTHING);
+    graph.gui!.blocks = graph.gui!.blocks.filter((block) => block.id !== 'report_title');
+    expect(graphToWindows(graph).windows[1].span).toBe(8);
+  });
+
   it('does not take a change the windows cannot say: made again, the graph differs', () => {
     const graph = windowsToGraph(EVERYTHING);
     graph.nodes.push({ ...graph.nodes.find((node) => node.id === 'report_table')!, id: 'extra', label: 'Extra' });

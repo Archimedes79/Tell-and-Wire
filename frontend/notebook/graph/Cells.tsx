@@ -10,13 +10,13 @@ import {
   type CellRef,
 } from '../../../gui/notebook/edit.ts';
 import {
-  SIZES, idOf, mentions, resultsOf, taken, windowProblems,
+  SIZES, idOf, mentionOf, mentions, resultsOf, shownResult, taken, windowProblems,
   type InKind, type OutKind, type Window, type WindowIn, type WindowOut, type Windows,
 } from '../../../gui/notebook/windows.ts';
 import { chipClass, STATE_WORDS, stepStatus, windowState } from '../document/status';
 import { runWindow } from '../document/runs';
 import { useNotebook } from '../document/store';
-import { inBlock, outEnd, spoken, tag } from '../document/values';
+import { inBlock, outEnd, spoken } from '../document/values';
 import { Output } from '../elements/Widgets';
 import Browse from '../elements/Browse';
 
@@ -30,7 +30,7 @@ type Change = (change: (doc: Windows) => Windows, name?: string) => void;
 const Play = () => <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5 L19 12 L7 19.5 Z" fill="currentColor" /></svg>;
 
 /** A sentence, as tall as it is. */
-function Sentence({ value, label, readOnly, onChange }: { value: string; label: string; readOnly?: boolean; onChange?: (value: string) => void }) {
+function Sentence({ value, label, onChange }: { value: string; label: string; onChange: (value: string) => void }) {
   const box = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
     const node = box.current;
@@ -38,7 +38,7 @@ function Sentence({ value, label, readOnly, onChange }: { value: string; label: 
     node.style.height = 'auto';
     node.style.height = `${node.scrollHeight}px`;
   }, [value]);
-  return <textarea ref={box} rows={1} className="nb-sentence" aria-label={label} value={value} readOnly={readOnly} onChange={(event) => onChange?.(event.target.value)} />;
+  return <textarea ref={box} rows={1} className="nb-sentence" aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} />;
 }
 
 /**
@@ -335,7 +335,7 @@ function StepCell({ window, at, status, takes, bad, available, hasFolder, first,
   const area = useRef<HTMLDivElement>(null);
   const insert = (name: string): void => {
     const box = area.current?.querySelector('textarea');
-    const text = `@${tag(name)}`;
+    const text = `@${mentionOf(name)}`;
     if (!box) { onSentence(`${step.sentence} ${text}`.trim()); return; }
     const from = box.selectionStart ?? step.sentence.length;
     const to = box.selectionEnd ?? from;
@@ -355,8 +355,8 @@ function StepCell({ window, at, status, takes, bad, available, hasFolder, first,
         <Pill>takes: {takes.length ? takes.map((name, i) => <b key={name + i}>{i ? ', ' : ''}{name}</b>) : <b>nothing</b>}</Pill>
         {bad.map((name) => {
           // A name of two words is pointed at with an underscore (`@Expenses_file`); a space ends the mention. Say so where that is the slip.
-          const meant = available.find((one) => tag(one).toLowerCase().startsWith(`${name.toLowerCase()}_`));
-          return <Pill key={name} bad>@{name}: nothing of that name before this{meant ? <> -- did you mean <b>@{tag(meant)}</b>?</> : null}</Pill>;
+          const meant = available.find((one) => mentionOf(one).toLowerCase().startsWith(`${name.toLowerCase()}_`));
+          return <Pill key={name} bad>@{name}: nothing of that name before this{meant ? <> -- did you mean <b>@{mentionOf(meant)}</b>?</> : null}</Pill>;
         })}
         <Pill>gives: <NameBox label="Name of the result" value={step.name} onName={onName} /></Pill>
         <span className="nb-sp" />
@@ -394,7 +394,7 @@ function ShowCell({ cellKey, window, out, shown, results, lit, first, last, poin
   onPatch: (patch: Partial<WindowOut>, name?: string) => void; onKind: (kind: OutKind) => void;
 }) {
   const sizes = SIZES[out.kind];
-  const of = out.of ?? resultsOf(window.steps[window.steps.length - 1] ?? { name: '', sentence: '', how: 'ai' })[0] ?? '';
+  const of = shownResult(window, out);
   const has = shown !== undefined && shown !== null && shown !== '';
   return (
     <article className={`nb-cell${lit ? ' lit' : ''}`} id={`cell-${cellKey}`} aria-label={`Show: ${out.name}`} onMouseEnter={() => point(cellKey)} onMouseLeave={() => point(null)}>

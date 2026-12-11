@@ -21,10 +21,10 @@ import { generationOrder } from './graphSweep';
 /** How much of the graph ✨ is told, in characters. */
 export const CONTEXT_LIMIT = 3000;
 
-/** The nodes in the order they run -- or as they stand, where the graph has no order (a circle a run refuses). */
-function runOrder(nodes: GraphNode[], edges: Wire[]): GraphNode[] {
+/** The nodes in the order they run (*columns*: where they stand in the schedule, which says which wires read a memory) -- or as they stand, where the graph has no order (a circle a run refuses). */
+function runOrder(nodes: GraphNode[], edges: Wire[], columns?: ReadonlyMap<string, number>): GraphNode[] {
   try {
-    return generationOrder(nodes, edges.map((edge, at) => graphEdge(edge, at)));
+    return generationOrder(nodes, edges.map((edge, at) => graphEdge(edge, at)), columns);
   } catch {
     return nodes;
   }
@@ -40,13 +40,16 @@ function connections(widget: GuiWidget): string {
 }
 
 /** {Context} for node *nodeId*: the graph it is in, cut to `CONTEXT_LIMIT`. */
-export function graphContext(nodeId: string, around: { nodes: GraphNode[]; edges: Wire[]; metadata: Graph['metadata']; gui: GuiWidget[] }): string {
-  const { nodes, edges, metadata, gui } = around;
+export function graphContext(
+  nodeId: string,
+  around: { nodes: GraphNode[]; edges: Wire[]; metadata: Graph['metadata']; gui: GuiWidget[]; columns?: ReadonlyMap<string, number> },
+): string {
+  const { nodes, edges, metadata, gui, columns } = around;
   const lines = [`Graph: ${metadata.name}`];
   if (metadata.description?.trim()) lines.push(metadata.description.trim());
 
   lines.push('', 'Its nodes, in the order they run:');
-  for (const node of runOrder(nodes, edges)) {
+  for (const node of runOrder(nodes, edges, columns)) {
     const said = firstLine(node.description ?? '');
     lines.push(`- ${node.id} (${node.node_type}) "${node.label || node.id}"${said ? `: ${said}` : ''}${node.id === nodeId ? '   <- this node' : ''}`);
   }

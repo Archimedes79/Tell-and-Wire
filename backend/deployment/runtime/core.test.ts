@@ -144,6 +144,24 @@ describe('the host\'s half of a core program', () => {
     }
   }, 30_000);
 
+  it.skipIf(process.platform !== 'win32')('starts a .cmd core whose path and argument hold a space', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'core '));
+    const script = join(folder, 'core.cjs');
+    writeFileSync(script, `require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => {
+  const request = JSON.parse(line);
+  process.stdout.write(JSON.stringify({ id: request.id, reply: { protocol: 1, language: 'x', core: process.argv[2] } }) + '\\n');
+});
+`);
+    const shim = join(folder, 'run.cmd');
+    writeFileSync(shim, `@"${process.execPath}" "${script}" %*\r\n`);
+    const program = processCore(shim, ['--name=a b']);
+    try {
+      expect((await program.hello()).core).toBe('--name=a b');
+    } finally {
+      await program.close();
+    }
+  }, 20_000);
+
   it('refuses a program that speaks another protocol or does not answer, and says one that ended under a request', async () => {
     const other = fake("process.stdout.write(JSON.stringify({ id: request.id, reply: { protocol: 99, language: 'x', core: 'x' } }) + '\\n');");
     await expect(other.hello()).rejects.toThrow(/speaks protocol 99; this host speaks 1/);

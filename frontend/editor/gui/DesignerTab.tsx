@@ -154,7 +154,7 @@ export default function DesignerTab() {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
     };
-  }, [dragEntry, widgets.length]);
+  }, [dragEntry]);
 
   const selectedIndex = widgets.findIndex((widget) => widget.id === selectedId);
 

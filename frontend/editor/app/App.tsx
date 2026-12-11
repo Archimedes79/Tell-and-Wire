@@ -53,6 +53,12 @@ function rememberFolder(folder: string): void {
   }
 }
 
+/**
+ * What is said of saving, opening and reading from disk: one card (`document/store/noticeBoard.ts`) that the next of them takes the place of.
+ * A problem stays until it is read; what went well goes by itself. The mark in front of the text sets which it is.
+ */
+const say = (text: string) => notice('file', text);
+
 /** The page's own title, as it was loaded: what the tab says while the tool has no name of its own. */
 const PAGE_TITLE = typeof document === 'undefined' ? '' : document.title;
 
@@ -86,10 +92,6 @@ export default function App() {
   const [showReport, setShowReport] = useState(false);
   const [view, setView] = useState<EditorView>('graph');
 
-  // What is said of saving, opening and reading from disk: one card (`document/store/noticeBoard.ts`) that the next of them takes the place of.
-  // A problem stays until it is read; what went well goes by itself.
-  const say = useCallback((text: string, problem = false) => notice('file', text, problem ? { level: text.startsWith('⚠') ? 'warning' : 'error' } : {}), []);
-
   // Editing the GUI means the GUI tab -- at the size it will really be, next
   // to the blocks it will really sit beside -- which a start or end point the
   // gui uses offers from its own view.
@@ -121,7 +123,7 @@ export default function App() {
   const replaceWith = (graph: Graph, ok: string, file?: { path: string; project: boolean }) => {
     const { dropped } = loadGraph(graph);
     if (file) setCurrentFilePath(file.path, file.project);
-    if (dropped.length) say(`⚠ Left out ${dropped.length === 1 ? 'a wire' : `${dropped.length} wires`} to nodes that are not there: ${dropped.join(', ')}`, true);
+    if (dropped.length) say(`⚠ Left out ${dropped.length === 1 ? 'a wire' : `${dropped.length} wires`} to nodes that are not there: ${dropped.join(', ')}`);
     else say(ok);
   };
 
@@ -136,7 +138,7 @@ export default function App() {
     const asked = projectAsked(window.location.search);
     if (!asked) return;
     window.history.replaceState(null, '', window.location.pathname);
-    openPath(asked).catch((error: unknown) => say(`⚠ ${error instanceof Error ? error.message : String(error)}`, true));
+    openPath(asked).catch((error: unknown) => say(`⚠ ${error instanceof Error ? error.message : String(error)}`));
     // Once, when the page starts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -214,7 +216,7 @@ export default function App() {
     try {
       return await write();
     } catch (error) {
-      say(`❌ ${errorText(error, 'Save failed')}`, true);
+      say(`❌ ${errorText(error, 'Save failed')}`);
       return false;
     }
   };
@@ -251,21 +253,21 @@ export default function App() {
    */
   const dropGraphFile = async (file: File) => {
     if (!/\.json$/i.test(file.name)) {
-      say(`❌ ${file.name} is not a .json graph file.`, true);
+      say(`❌ ${file.name} is not a .json graph file.`);
       return;
     }
     // A project's graph-flow.json is its wiring only: the nodes are in files beside
     // it, which a browser does not hand over.
     if (file.name === 'graph-flow.json') {
       say('❌ This is a tool\'s graph-flow.json: its nodes are in files beside it, which a browser '
-        + 'does not hand over. Drop the tool\'s folder, or open it with File → Open….', true);
+        + 'does not hand over. Drop the tool\'s folder, or open it with File → Open….');
       return;
     }
     let graph: Graph;
     try {
       graph = parseGraphJson(await file.text());
     } catch (error) {
-      say(`❌ ${errorText(error, `Could not read ${file.name}`)}`, true);
+      say(`❌ ${errorText(error, `Could not read ${file.name}`)}`);
       return;
     }
     if (await mayReplace()) replaceWith(graph, `✅ Loaded ${file.name}`);
@@ -280,7 +282,7 @@ export default function App() {
     try {
       await openPath(await droppedProject(name));
     } catch (error) {
-      say(`❌ ${errorText(error, `Could not open ${name}`)}`, true);
+      say(`❌ ${errorText(error, `Could not open ${name}`)}`);
     }
   };
 
@@ -342,7 +344,7 @@ export default function App() {
     try {
       await openPath(currentFilePath, '✅ Reloaded from disk');
     } catch (error) {
-      say(`❌ ${errorText(error, 'Reload failed')}`, true);
+      say(`❌ ${errorText(error, 'Reload failed')}`);
     }
   };
 
@@ -374,7 +376,7 @@ export default function App() {
         // would replace that work, so it stays on disk (`takeDiskChanges`).
         if (refused.length) {
           say(`⚠ Changed on disk, and unsaved here: ${refused.join(', ')}. What is here is kept: `
-            + 'Save writes it over the file; File ▸ Reload from disk takes the file instead.', true);
+            + 'Save writes it over the file; File ▸ Reload from disk takes the file instead.');
         }
       } catch {
         // Half-written by the other editor, most likely: the next look gets it.
@@ -382,7 +384,7 @@ export default function App() {
     };
     const timer = window.setInterval(look, 1500);
     return () => { alive = false; window.clearInterval(timer); };
-  }, [isProject, currentFilePath, insideSubgraph, takeDiskChanges, say]);
+  }, [isProject, currentFilePath, insideSubgraph, takeDiskChanges]);
 
   // Ctrl/Cmd+S, because the only other way to save is a trip to the toolbar,
   // and Ctrl/Cmd+Z / Shift+Z / Y for undo and redo.
@@ -449,7 +451,7 @@ export default function App() {
           }}
           onOpenSettings={() => setShowSettings(true)}
           onOpenHelp={() => setShowHelp(true)}
-          onOpenNotebook={isProject && currentFilePath && canSwitch ? () => { switchTab(async () => (await call('switchProduct', { path: currentFilePath })).url).catch((error: unknown) => say(`⚠ ${error instanceof Error ? error.message : String(error)}`, true)); } : undefined}
+          onOpenNotebook={isProject && currentFilePath && canSwitch ? () => { switchTab(async () => (await call('switchProduct', { path: currentFilePath })).url).catch((error: unknown) => say(`⚠ ${error instanceof Error ? error.message : String(error)}`)); } : undefined}
           onOpenReport={openReport}
           view={view}
           // The tab of the view one is already in is also the way out of a node that is open in it.

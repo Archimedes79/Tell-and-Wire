@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useGraphStore } from '../document/store/graphStore';
-import { ProblemText, placeOf, problemsOf } from './GraphProblems';
+import { ProblemText, problemPlace, problemsOf } from './GraphProblems';
 import Button from '../../deployment/gui/kit/ui/Button';
 import { PANEL, TEXT, WARNING_TEXT } from '../../deployment/gui/kit/ui/theme';
 
@@ -22,7 +22,7 @@ export default function ProblemsChip() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const graph = rootGraph();
-      setProblems(problemsOf(graph).map((problem) => ({ ...problem, where: placeOf(problem.where, graph) })));
+      setProblems(problemsOf(graph).map((problem) => ({ ...problem, where: problemPlace(problem.where, graph) })));
     }, 400);
     return () => window.clearTimeout(timer);
   }, [rootGraph, nodes, edges, gui, metadata]);

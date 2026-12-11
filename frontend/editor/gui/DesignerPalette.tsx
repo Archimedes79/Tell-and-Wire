@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import type { GuiWidget, WidgetKind } from '../document/graph';
 import { WIDGET_BUILDERS } from '../elements/registry';
 import { freeId } from '../document/model/ids';
@@ -102,7 +102,7 @@ export function matchesEntry(entry: PaletteEntry, query: string): boolean {
 interface PaletteProps {
   onAdd: (kind: WidgetKind, mode?: string) => void;
   /** Begin a pointer drag of a new element; the surface decides where it lands. */
-  onDragStart: (entry: PaletteEntry, event: React.MouseEvent) => void;
+  onDragStart: (entry: PaletteEntry) => void;
 }
 
 /** The GUI drawn from the graph: how many start and end points still lack their blocks, and the way to make them. */
@@ -120,7 +120,7 @@ function Tile({ entry, onAdd, onDragStart }: PaletteProps & { entry: PaletteEntr
       onClick={() => onAdd(entry.kind, entry.mode)}
       // Without preventDefault the browser starts a text selection instead,
       // which looks exactly like a drag that does nothing.
-      onMouseDown={(event) => { event.preventDefault(); onDragStart(entry, event); }}
+      onMouseDown={(event) => { event.preventDefault(); onDragStart(entry); }}
       title={entry.label}
     >
       <span className="palette-chip"><Icon size={14} strokeWidth={2} aria-hidden="true" /></span>

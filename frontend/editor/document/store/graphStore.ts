@@ -12,7 +12,7 @@ import {
   buildReactFlowGraph, defaultMetadata, exported, normalizeGraph,
 } from '../model/graphDoc';
 import { takeNewSenders } from '../model/wires';
-import { endCoalescing, historyActions } from './history';
+import { endCoalescing, historyActions, showBuilt } from './history';
 import { flushPanels } from './flushPanels';
 import { subgraphActions } from './subgraphs';
 import { diskActions } from './diskActions';
@@ -416,7 +416,7 @@ export const useGraphStore = create<GraphStore>()(
 
     loadGraph: (graph) => {
       const normalizedGraph = normalizeGraph(graph);
-      const { rfNodes, rfEdges, table } = buildReactFlowGraph(normalizedGraph);
+      const built = buildReactFlowGraph(normalizedGraph);
       // What it was given and cannot hold, said by whoever loads it: a wire to a node that is not there.
       const kept = new Set(normalizedGraph.edges);
       const dropped = (Array.isArray(graph.edges) ? graph.edges : []).filter((edge) => !kept.has(edge)).map(wireOf);
@@ -425,14 +425,7 @@ export const useGraphStore = create<GraphStore>()(
       if (goingRound()) void stopRound().catch(() => {});
 
       set((state) => {
-        state.metadata = normalizedGraph.metadata;
-        state.rfNodes = rfNodes as never;
-        state.rfEdges = rfEdges;
-        state.table = table;
-        state.aim = null;
-        state.pulling = null;
-        state.gui = (normalizedGraph.gui?.blocks ?? []) as never;
-        state.executionResult = null;
+        showBuilt(state, normalizedGraph, built);
         // Whoever loaded a graph without going through the file-path flow
         // (Paste JSON, etc.) doesn't know its file path; the caller
         // sets `currentFilePath` explicitly right after loadGraph when it does.

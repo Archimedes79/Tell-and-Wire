@@ -66,6 +66,18 @@ describe('the application ▶ Run starts', () => {
     expect(useApplication.getState().running).toBe(true);
   });
 
+  it('hands the server an edit a moment after it is made, and nothing of a click that only selects a card', async () => {
+    await startApplication(open(withGui([button], node('work', 'code'))), runWhole);
+    server.asked.length = 0;
+    const { rfNodes, setRFNodes, updateNode } = useGraphStore.getState();
+    setRFNodes(rfNodes.map((one) => ({ ...one, selected: true })));
+    await vi.advanceTimersByTimeAsync(600);
+    expect(server.asked).toEqual([]);
+    updateNode('work', { label: 'Other' });
+    await vi.advanceTimersByTimeAsync(600);
+    expect(server.asked).toEqual(['holdGraph']);
+  });
+
   it('without a GUI, runs whole once, as a program does -- and has then ended', async () => {
     const graph = open(graphOf(node('work', 'code'), node('shown', 'end')));
     await startApplication(graph, runWhole);

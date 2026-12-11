@@ -1,10 +1,12 @@
 import { Suspense } from 'react';
 import type { GuiWidget } from '../document/graph';
 import { WIDGET_BUILDERS } from '../elements/registry';
+import { useGraphStore } from '../document/store/graphStore';
 import { entryOf } from './DesignerPalette';
 import OnTheGraph from './OnTheGraph';
 import { blockSize, GUI_GRID_COLUMNS } from '../../deployment/gui/kit/layout';
 import { TONES, TONE_LABELS, type Tone } from '../../deployment/gui/kit/ui/tone';
+import { scheme } from '../../deployment/gui/kit/ui/scheme';
 import Button from '../../deployment/gui/kit/ui/Button';
 import { DIMMER, FIELD_ON_SURFACE, LINE, MUTED } from '../../deployment/gui/kit/ui/theme';
 
@@ -25,6 +27,7 @@ interface WidgetEditorProps {
  * the element's own `Panel` rather than knowing any widget kind.
  */
 export default function WidgetEditor({ widget, onChange }: WidgetEditorProps) {
+  const surface = scheme(useGraphStore((s) => s.metadata.gui_scheme)).surface;
   const element = WIDGET_BUILDERS[widget.kind];
   // A kind nobody knows -- from a model, a paste, a gui.json written by hand: said, with the way out.
   if (!element) {
@@ -104,9 +107,10 @@ export default function WidgetEditor({ widget, onChange }: WidgetEditorProps) {
             </label>
             <label className="flex items-center gap-2">
               Background
+              {/* Unset shows the scheme's surface, not black: choosing black sends a change. */}
               <input
                 type="color"
-                value={widget.background || '#000000'}
+                value={widget.background || surface}
                 onChange={(e) => onChange({ background: e.target.value })}
                 title={widget.background || 'Decided by the style'}
               />

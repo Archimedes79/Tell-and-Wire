@@ -49,7 +49,7 @@ export default function AddFile({ taken, accepts, onAdd }: {
   }
 
   const problem = taken.includes(name) ? `${name} is here already.`
-    : !accepts(name) ? 'A name of letters, digits, _ . -, ending in .js, .mjs, .cjs, .json, .csv or .txt.' : '';
+    : !accepts(name) ? 'A name of letters, digits, _ . -, ending in .js, .mjs, .cjs, .json, .csv or .txt, not a Windows device name such as con or aux.' : '';
   const add = () => {
     if (problem) return;
     onAdd(name);

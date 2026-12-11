@@ -96,26 +96,9 @@ describe('what check finds', () => {
       ['nodes "show", "again"', 'These end points write to the same place, "out/value": what one writes, the other writes over.'],
     ]);
     expect(shared(together('directory', 'out', { path: 'out', port: 'total' }))).toEqual([]);
-    expect(shared(together('file', 'result.txt', { path: 'result.txt' }))).toHaveLength(1);
-    expect(shared(together('file', 'result.txt', { path: 'other.txt' }))).toEqual([]);
-    // Where a path comes with a run, or nothing is written, there is nothing to compare.
-    expect(shared(graph())).toEqual([]);
-  });
-
-  it('in end points set to write to one place: one file, or one name in one folder -- not another name in it', () => {
-    // "show" and a second end point, both set to write the way *mode* says, the second to *path*, with the one value *port*.
-    const together = (mode: 'file' | 'directory', first: string, second: { path: string; port?: string }): Graph => {
-      const made = graph();
-      Object.assign(made.nodes[2].config, { write_mode: mode, path: first });
-      const again = structuredClone(made.nodes[2]);
-      made.nodes.push({ ...again, id: 'again', label: 'Again', inputs: again.inputs.map((one) => ({ ...one, id: second.port ?? 'value' })), config: { write_mode: mode, path: second.path } });
-      return made;
-    };
-    const shared = (made: Graph) => problemsIn(made).filter((p) => p.problem.includes('same place')).map((p) => [p.where, p.problem]);
-    expect(shared(together('directory', 'out', { path: './out/' }))).toEqual([
-      ['nodes "show", "again"', 'These end points write to the same place, "out/value": what one writes, the other writes over.'],
-    ]);
-    expect(shared(together('directory', 'out', { path: 'out', port: 'total' }))).toEqual([]);
+    // However the slashes or the case are written, it is the one place.
+    expect(shared(together('directory', 'out/a', { path: 'out//a', port: 'value' }))).toHaveLength(1);
+    expect(shared(together('file', 'report.md', { path: 'Report.md' }))).toHaveLength(1);
     expect(shared(together('file', 'result.txt', { path: 'result.txt' }))).toHaveLength(1);
     expect(shared(together('file', 'result.txt', { path: 'other.txt' }))).toEqual([]);
     // Where a path comes with a run, or nothing is written, there is nothing to compare.

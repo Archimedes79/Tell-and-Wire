@@ -19,8 +19,10 @@
 // There is no other form, and no "just this once" parameter to add one.
 //
 // Like `../services.ts`, this file knows an operating system exists: it starts
-// processes. It is reached only from there, so everything above it still runs in a
-// browser tab, where `runtime.tools` is simply absent.
+// processes. It is reached only from `services.ts`, the core host (`../stdio.ts`,
+// for `launchPlan` and `stopProcess`) and the editor's `settings/mcpServers.ts`, so
+// everything above it still runs in a browser tab, where `runtime.tools` is simply
+// absent.
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -111,7 +113,7 @@ const seconds = (ms: number): string => `${Math.round(ms / 100) / 10} s`;
  * no quoting and killing the child kills the server rather than a `cmd.exe`
  * standing in front of it.
  */
-function launchPlan(
+export function launchPlan(
   command: string,
   args: string[],
   env: Record<string, string | undefined>,
@@ -134,7 +136,7 @@ function launchPlan(
 
   const shim = /\.(cmd|bat)$/i.test(found);
   // Not found at all is left to the shell as well: its "is not recognized"
-  // lands in stderr, and stderr is what the error below quotes.
+  // lands in stderr, for a caller that reads stderr to quote.
   if (!shim && (found !== command || !bare)) return { command: found, args, shell: false };
 
   // One pre-quoted line and no argument array: with a shell, Node joins the
@@ -144,6 +146,16 @@ function launchPlan(
   const quote = (part: string): string =>
     /^[\w\-+=:.,/\\@]+$/.test(part) ? part : `"${part.replace(/"/g, '\\"')}"`;
   return { command: [found, ...args].map(quote).join(' '), args: [], shell: true };
+}
+
+/** Ends *child*, with what its shell started: behind one, `kill` ends the `cmd.exe` and orphans the program, and only taskkill knows the tree. */
+export function stopProcess(child: ChildProcess, shell: boolean): void {
+  if (process.platform === 'win32' && shell && child.pid) {
+    spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
+      .on('error', () => {});
+  } else {
+    child.kill();
+  }
 }
 
 function stdioTransport(label: string, config: { command: string; args?: string[]; env?: Record<string, string>; cwd?: string }): Transport {
@@ -294,15 +306,7 @@ function stdioTransport(label: string, config: { command: string; args?: string[
         child.stdin?.end();
         const grace = new Promise<'late'>((late) => { setTimeout(() => late('late'), EXIT_GRACE_MS).unref(); });
         if (await Promise.race([left, grace]) !== 'late') return;
-
-        if (process.platform === 'win32' && plan.shell && child.pid) {
-          // Behind a shell, `kill` ends the `cmd.exe` and orphans the server it
-          // started. The tree has to go, and only taskkill knows the tree.
-          spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
-            .on('error', () => {});
-        } else {
-          child.kill();
-        }
+        stopProcess(child, plan.shell);
       } catch {
         // Never throws: see the interface.
       } finally {
@@ -559,7 +563,7 @@ const safeName = (name: string): string => name.replace(/[^A-Za-z0-9_-]/g, '_').
  * takes the clock off entirely. Stop ends the call either way.
  */
 function envCallTimeout(): number | undefined {
-  const given = process.env.TW_MCP_TIMEOUT_MS;
+  const given = process.env.TW_MCP_TIMEOUT_MS?.trim();
   const ms = Number(given);
   return given && Number.isFinite(ms) && ms >= 0 ? ms : undefined;
 }

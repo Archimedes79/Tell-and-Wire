@@ -36,7 +36,7 @@ import { readingWires } from '../../../../graph/order.ts';
 import { registry } from '../../../../graph/nodes/registry.ts';
 import { deleteSelected, deletes } from './nodeRemoval';
 import { drawnWire } from './wireLook';
-import { allInView, panToShow, READABLE_ZOOM, viewDue, type ViewDue } from './inView';
+import { allInView, onScreen, panToShow, READABLE_ZOOM, viewDue, type ViewDue } from './inView';
 import type { NodeType } from '../../document/graph';
 import { LINE, MUTED, PANEL, SUNKEN, SURFACE } from '../../../deployment/gui/kit/ui/theme';
 import { scheme } from '../../../deployment/gui/kit/ui/scheme';
@@ -51,6 +51,30 @@ const edgeTypes = { routed: RoutedEdge };
 const PICKABLE = Object.values(NODE_BUILDERS)
   .filter((builder) => builder.paletteGroup && NODE_KINDS[builder.nodeType].create('probe').inputs.length > 0)
   .map((builder) => ({ type: builder.nodeType, label: builder.label, icon: builder.icon, ink: builder.ink, also: builder.hint }));
+
+/** Whether React Flow has drawn and measured *node*: until it has, nothing can be said of where it is. */
+const measured = (node: { width?: number | null; height?: number | null }) => !!node.width && !!node.height;
+
+/**
+ * Takes the whole graph into *view* where it still reads, never zoomed in. True where it already is in sight or was moved
+ * there; false where a card is not measured yet, or the whole graph would be too small to read.
+ */
+function takeInWhole(flow: ReactFlowInstance, view: { x: number; y: number; width: number; height: number }, minZoom: number): boolean {
+  const nodes = flow.getNodes();
+  if (!nodes.every(measured)) return false;
+  const viewport = flow.getViewport();
+  if (allInView(nodes.map((node) => onScreen(node, viewport)), view)) return true;
+  const whole = getViewportForBounds(getNodesBounds(nodes), view.width, view.height, minZoom, Math.min(viewport.zoom, 1), 0.1);
+  if (whole.zoom < READABLE_ZOOM) return false;
+  flow.setViewport(whole, { duration: 250 });
+  return true;
+}
+
+/** A card being held aims at the cell its centre is over: *node* as the canvas has it, at the size the table knows it by. */
+function aimAt(node: { id: string; position: { x: number; y: number } }): void {
+  const size = sizesOf(nodesOf(useGraphStore.getState())).get(node.id) ?? CARD;
+  useGraphStore.getState().aimCard(node.id, { x: node.position.x + size.width / 2, y: node.position.y + size.height / 2 });
+}
 
 /**
  * @param active Whether the canvas is the one on screen: the graph tab, and no
@@ -130,15 +154,13 @@ export default function GraphCanvas({ active }: { active: boolean }) {
   // canvas's own size as it is then: a fit on a timer ran before the node was
   // measured, and did nothing -- a palette node stayed out of sight, and New
   // kept the last graph's view.
-  const documentOpen = useGraphStore((s) => s.document);
   const minZoom = useStore((s) => s.minZoom);
-  const due = useRef<ViewDue>({ document: documentOpen, count: rfNodes.length, fit: false, show: null, added: false });
+  const due = useRef<ViewDue>({ document: documentId, count: rfNodes.length, fit: false, show: null, added: false });
   React.useEffect(() => {
-    due.current = viewDue(due.current, { document: documentOpen, ids: rfNodes.map((node) => node.id) });
+    due.current = viewDue(due.current, { document: documentId, ids: rfNodes.map((node) => node.id) });
     const owed = due.current;
     const wrapper = reactFlowWrapper.current;
     if (!rfInstance || !wrapper || !active || !wrapper.clientWidth || !wrapper.clientHeight) return;
-    const measured = (node: { width?: number | null; height?: number | null }) => !!node.width && !!node.height;
     if (owed.fit) {
       const nodes = rfInstance.getNodes();
       if (!nodes.every(measured)) return;
@@ -157,28 +179,14 @@ export default function GraphCanvas({ active }: { active: boolean }) {
     owed.show = null;
     owed.added = false;
     if (!node) return;
-    const { x, y, zoom } = rfInstance.getViewport();
+    const viewport = rfInstance.getViewport();
     const view = { x: 0, y: 0, width: wrapper.clientWidth, height: wrapper.clientHeight };
-    const onScreen = (one: typeof node) => {
-      const at = one.positionAbsolute ?? one.position;
-      return { x: at.x * zoom + x, y: at.y * zoom + y, width: (one.width ?? 0) * zoom, height: (one.height ?? 0) * zoom };
-    };
     // A node added: the whole graph where it fits, never zoomed in, and still
     // readable -- else the new node alone, by as little as that takes.
-    if (added) {
-      const nodes = rfInstance.getNodes();
-      if (nodes.every(measured)) {
-        if (allInView(nodes.map(onScreen), view)) return;
-        const whole = getViewportForBounds(getNodesBounds(nodes), view.width, view.height, minZoom, Math.min(zoom, 1), 0.1);
-        if (whole.zoom >= READABLE_ZOOM) {
-          rfInstance.setViewport(whole, { duration: 250 });
-          return;
-        }
-      }
-    }
-    const { dx, dy } = panToShow(onScreen(node), view);
-    if (dx || dy) rfInstance.setViewport({ x: x + dx, y: y + dy, zoom }, { duration: 250 });
-  }, [rfNodes, rfInstance, active, documentOpen, minZoom]);
+    if (added && takeInWhole(rfInstance, view, minZoom)) return;
+    const { dx, dy } = panToShow(onScreen(node, viewport), view);
+    if (dx || dy) rfInstance.setViewport({ x: viewport.x + dx, y: viewport.y + dy, zoom: viewport.zoom }, { duration: 250 });
+  }, [rfNodes, rfInstance, active, documentId, minZoom]);
   // A column that opened, or a card made bigger, can push what is after it out of sight: once the cards have
   // settled, the view takes it in again where that still reads (as for a node added).
   // Only for a table that is new to the view: coming back to the canvas after another tab is not a reason to move what was left where it was.
@@ -189,17 +197,7 @@ export default function GraphCanvas({ active }: { active: boolean }) {
     if (!rfInstance || !wrapper || !active || seenTable.current === tableKey) return undefined;
     const timer = window.setTimeout(() => {
       seenTable.current = tableKey;
-      const nodes = rfInstance.getNodes();
-      if (!nodes.length || !nodes.every((node) => !!node.width && !!node.height)) return;
-      const { x, y, zoom } = rfInstance.getViewport();
-      const view = { x: 0, y: 0, width: wrapper.clientWidth, height: wrapper.clientHeight };
-      const seen = nodes.map((node) => {
-        const at = node.positionAbsolute ?? node.position;
-        return { x: at.x * zoom + x, y: at.y * zoom + y, width: (node.width ?? 0) * zoom, height: (node.height ?? 0) * zoom };
-      });
-      if (allInView(seen, view)) return;
-      const whole = getViewportForBounds(getNodesBounds(nodes), view.width, view.height, minZoom, Math.min(zoom, 1), 0.1);
-      if (whole.zoom >= READABLE_ZOOM) rfInstance.setViewport(whole, { duration: 250 });
+      takeInWhole(rfInstance, { x: 0, y: 0, width: wrapper.clientWidth, height: wrapper.clientHeight }, minZoom);
     }, 500);
     return () => window.clearTimeout(timer);
   }, [tableKey, rfInstance, active, minZoom]);
@@ -297,9 +295,9 @@ export default function GraphCanvas({ active }: { active: boolean }) {
       // Where it is let go: the cell it is pulled to, a column of its own between two columns. Aimed once more
       // here -- a drop need not follow a drag-over at the same spot, and a node would land where it was last held.
       useGraphStore.getState().aimCard(NEW, rfInstance.screenToFlowPosition({ x: event.clientX, y: event.clientY }));
-      const held = useGraphStore.getState().aim;
-      const at = held?.id === NEW && held.target
-        ? held.target
+      const aimed = useGraphStore.getState().aim;
+      const at = aimed?.id === NEW && aimed.target
+        ? aimed.target
         : rfInstance.screenToFlowPosition({ x: event.clientX - CARD.width / 2, y: event.clientY - CARD.height / 2 });
       // Chosen, as a palette click adds one.
       useGraphStore.getState().addNode(nodeType, at);
@@ -362,16 +360,14 @@ export default function GraphCanvas({ active }: { active: boolean }) {
         onMoveEnd={() => { held.current = false; }}
         onNodeDrag={(_, node, dragged) => {
           if (dragged.length > 1) return;
-          const size = sizesOf(nodesOf(useGraphStore.getState())).get(node.id) ?? { width: CARD.width, height: CARD.height };
-          useGraphStore.getState().aimCard(node.id, { x: node.position.x + size.width / 2, y: node.position.y + size.height / 2 });
+          aimAt(node);
         }}
         onNodeDragStop={(_, node, dragged) => {
           held.current = false;
-          const size = sizesOf(nodesOf(useGraphStore.getState())).get(node.id) ?? { width: CARD.width, height: CARD.height };
           if (dragged.length > 1) useGraphStore.getState().springBack();
           else {
             // The last place it was moved to counts, whether or not a move of it was reported since.
-            useGraphStore.getState().aimCard(node.id, { x: node.position.x + size.width / 2, y: node.position.y + size.height / 2 });
+            aimAt(node);
             useGraphStore.getState().dropCard(node.id);
           }
         }}

@@ -20,7 +20,7 @@ import { withoutWriting } from '../../../graph/authoring/handedOn.ts';
 import { registry } from '../../../graph/nodes/registry.ts';
 import { startFromGui } from '../../../gui/gui.ts';
 import { completeGui } from '../../../gui/editor/complete.ts';
-import { CannotBundle, filesIn, writeBundle } from '../project/deploy/bundle.ts';
+import { CannotBundle, writeBundle } from '../project/deploy/bundle.ts';
 import { builtGui, installFolder } from '../../deployment/project/layout.ts';
 import { expandHome } from '../../deployment/host/browse.ts';
 import { zipMode } from '../project/deploy/launchers.ts';
@@ -36,7 +36,8 @@ import * as servers from '../settings/mcpServers.ts';
 import * as project from '../../deployment/project/folder.ts';
 import * as write from '../../authoring/write.ts';
 import { keptRound, writeKeptRound, TESTS_DIR } from '../project/keptRounds.ts';
-import * as gen from '../graph/generate.ts';
+import { generate } from '../graph/generate.ts';
+import { GenerationFailed, GenerationRefused } from '../../authoring/ask.ts';
 import { generateGraph, untouched, withoutFilesToWrite } from '../graph/generateGraph.ts';
 import { zip } from '../project/deploy/zip.ts';
 import { productRoutes } from '../../authoring/product.ts';
@@ -71,9 +72,9 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
     try {
       return await work(calls);
     } catch (error) {
-      if (error instanceof gen.GenerationRefused) throw new Refusal(400, error.message);
+      if (error instanceof GenerationRefused) throw new Refusal(400, error.message);
       // The failing generation is the one whose transcript is worth reading.
-      const failed = error instanceof gen.GenerationFailed ? error.calls : calls;
+      const failed = error instanceof GenerationFailed ? error.calls : calls;
       throw new Refusal(500, messageOf(error), { calls: failed });
     } finally {
       if (id) generating.delete(id);
@@ -109,7 +110,7 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
       if (!round) throw new Refusal(404, 'No such round: it may have been forgotten since. Run it again, then keep it.');
       if (!round.done || !round.result) throw new Refusal(409, 'That round has not ended yet.');
       if (round.result.status !== 'success') throw new Refusal(422, 'Only a round that ran through is kept as a test: this one did not.');
-      const folder = project.projectFolderOf(String(asked.path ?? ''));
+      const folder = asked.path ? project.projectFolderOf(resolve(expandHome(asked.path))) : null;
       if (!folder) throw new Refusal(422, 'Save the graph as a project folder first: a kept round lives in its tests/ folder.');
       const name = await writeKeptRound(folder, keptRound(session.graph, round.result, round.started, registry, session.stateBefore(round.round_id)));
       return { name, file: `${TESTS_DIR}/${name}.json` };
@@ -167,7 +168,7 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
 
     generate: (asked) => watched(asked.progress_id, async (calls) => {
       const runtime = nodeRuntime();
-      return gen.generate(asked, {
+      return generate(asked, {
         ai: runtime.ai,
         code: runtime.code,
         files: runtime.files,
@@ -181,9 +182,10 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
     generationProgress: (asked) => ({ calls: generating.get(asked.id) ?? [] }),
 
     generateGraph: (asked) => watched(asked.progress_id, async (calls) => {
+      if (typeof asked.description !== 'string' || !asked.description.trim()) throw new GenerationRefused('Say what the graph should do.');
       const target = await aiSetting(process.cwd(), process.env, 'write');
       const current = asked.graph ? parseGraph(asked.graph) : undefined;
-      const { graph, explanation } = await generateGraph(asked.description ?? '', { ai: nodeRuntime().ai, target, calls, stripsFiles: true }, current);
+      const { graph, explanation } = await generateGraph(asked.description, { ai: nodeRuntime().ai, target, calls, stripsFiles: true }, current);
       const designed = parseGraph(graph);
       completeGui(designed, registry, untouched(current, designed));
       // A tool built from nothing is its spec: ✨ writes its files, in order, from what each node really hands on.
@@ -197,9 +199,9 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
       try {
         // The GUI `--bundle` carries -- a bundle from the editor is the same
         // bundle -- and the project's own, when it has one.
-        await writeBundle(graph, work, { guiDir: builtGui(), frontend: asked.path ? project.frontendOf(asked.path) : null });
+        const written = await writeBundle(graph, work, { guiDir: builtGui(), frontend: asked.path ? project.frontendOf(asked.path) : null });
         const entries = [];
-        for (const path of (await filesIn(work)).sort()) {
+        for (const path of written.sort()) {
           entries.push({ path, content: await readFile(join(work, path)), mode: zipMode(path) });
         }
         const name = (graph.metadata.name || 'graph').replace(/[^A-Za-z0-9_.-]+/g, '_').replace(/^_+|_+$/g, '') || 'graph';

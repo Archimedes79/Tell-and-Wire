@@ -2,7 +2,7 @@
 // what runs between them written on the wires. A box opens its cell in the list, which is where a window changes.
 
 import { Fragment } from 'react';
-import { resultsOf, taken, type Window, type Windows } from '../../../gui/notebook/windows.ts';
+import { shownResult, taken, type Window, type Windows } from '../../../gui/notebook/windows.ts';
 import { useNotebook } from '../document/store';
 
 /** The list under the page, at the cell of *label* in the window *id*. */
@@ -22,8 +22,7 @@ export default function UnderTheHood({ doc }: { doc: Windows }) {
 
 function Flow({ doc, window }: { doc: Windows; window: Window }) {
   const names = window.inputs.map((one) => one.name);
-  const last = window.steps[window.steps.length - 1];
-  const shown = [...new Set(window.outputs.map((out) => out.of ?? (last ? resultsOf(last)[0] : '') ?? ''))];
+  const shown = [...new Set(window.outputs.map((out) => shownResult(window, out)))];
   const from = window.inputs
     .filter((one) => one.kind === 'from')
     .map((one) => `“${one.from?.output}” of “${doc.windows.find((other) => other.id === one.from?.window)?.title}”`);

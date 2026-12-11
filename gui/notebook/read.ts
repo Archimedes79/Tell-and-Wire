@@ -70,7 +70,7 @@ function outputOf(raw: unknown, where: string): WindowOut {
 
 function pageOf(raw: unknown): PageBlock[] | undefined {
   if (!Array.isArray(raw)) return undefined;
-  const blocks = raw.flatMap((one, at): PageBlock[] => {
+  return raw.flatMap((one, at): PageBlock[] => {
     if (!isObject(one) || !BLOCK_KINDS.includes(one.kind as BlockKind)) return [];
     const kind = one.kind as BlockKind;
     return [{
@@ -78,7 +78,6 @@ function pageOf(raw: unknown): PageBlock[] | undefined {
       ...(kind === 'window' ? { window: text(one.window) } : kind === 'space' ? {} : { text: text(one.text) }),
     }];
   });
-  return blocks;
 }
 
 function triggerOf(raw: unknown): Trigger | undefined {
@@ -107,10 +106,11 @@ export function parseWindows(raw: unknown): Windows {
       ...(text(one.ask).trim() ? { ask: text(one.ask).trim() } : {}),
     };
   });
+  const page = pageOf(raw.page);
   return {
     name: text(raw.name, 'Untitled tool'), description: text(raw.description),
     ...(text(raw.scheme) ? { scheme: text(raw.scheme) } : {}),
     windows,
-    ...(pageOf(raw.page) ? { page: pageOf(raw.page) } : {}),
+    ...(page ? { page } : {}),
   };
 }

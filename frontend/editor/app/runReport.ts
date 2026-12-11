@@ -109,16 +109,26 @@ function bareEnds(result: ExecutionResult & { fresh?: string[] }, nodes: (Pick<G
   return empty.length === ends.length ? empty.map((one) => one.node_id) : [];
 }
 
+/**
+ * The nodes of this round that ran and say they do not fit their *file* (output.js, input_example.js), by id.
+ * Like `bareEnds` it reads no more than it must -- the messages -- so that it can be asked after every run.
+ */
+function unfitNodes(result: ExecutionResult & { fresh?: string[] }, file: 'output.js' | 'input_example.js'): string[] {
+  return result.node_results
+    .filter((one) => !one.held && one.status === 'success' && (!result.fresh || result.fresh.includes(one.node_id))
+      && (one.messages ?? []).some((message) => message.startsWith(`Does not fit its ${file}`)))
+    .map((one) => one.node_id);
+}
+
 /** Whether *result* went well and left nothing empty where the person looks: the report is worth opening only if not. */
 export function wentWell(result: ExecutionResult & { fresh?: string[] }, nodes: (Pick<GraphNode, 'id'> & { node_type?: string })[]): boolean {
-  return result.status === 'success' && !bareEnds(result, nodes).length;
+  return result.status === 'success' && !unfitNodes(result, 'output.js').length && !unfitNodes(result, 'input_example.js').length && !bareEnds(result, nodes).length;
 }
 
 /** The report of *result*, for the nodes of the graph it was a run of. */
 export function runReport(result: ExecutionResult & { fresh?: string[] }, nodes: (Pick<GraphNode, 'id' | 'label'> & { node_type?: string })[]): RunReport {
   const labelOf = (id: string) => nodes.find((node) => node.id === id)?.label || id;
   const reported = result.node_results.map((one) => reportNode(one, labelOf(one.node_id)));
-  const fresh = (node: ReportNode) => node.status === 'success' && (!result.fresh || result.fresh.includes(node.id));
   const bareIds = bareEnds(result, nodes);
   const bare = reported.filter((node) => bareIds.includes(node.id));
   for (const node of bare) node.plain = 'Nothing arrived here: what it shows is empty.';
@@ -128,9 +138,10 @@ export function runReport(result: ExecutionResult & { fresh?: string[] }, nodes:
   // A node that ran and handed on something other than what its output.js says: what comes after it reads keys that are not there,
   // and the table is empty -- a run that "went well" is then a lie of the kind nobody finds.
   // The same of what a node was handed and its input_example.js: it was written for other keys than arrived.
-  const unfit = (file: string) => reported.filter((node) => fresh(node) && node.messages.some((message) => message.startsWith(`Does not fit its ${file}`)));
-  const off = unfit('output.js');
-  const fed = unfit('input_example.js');
+  const offIds = unfitNodes(result, 'output.js');
+  const fedIds = unfitNodes(result, 'input_example.js');
+  const off = reported.filter((node) => offIds.includes(node.id));
+  const fed = reported.filter((node) => fedIds.includes(node.id));
   for (const node of off) node.plain ??= 'It ran, but what it handed on does not fit its output.js: the nodes after it may get nothing they can use.';
   for (const node of fed) node.plain ??= 'It ran, but what it was handed does not fit its input_example.js: what it made of it may be empty or wrong.';
   const named = (some: ReportNode[]) => some.map((node) => `"${node.label}"`).join(', ');

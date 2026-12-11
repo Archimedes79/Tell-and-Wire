@@ -11,7 +11,7 @@ import { registry } from '../../graph/nodes/registry.ts';
 import { problemsIn } from '../../gui/authoring/check.ts';
 import { withoutWriting } from '../../graph/authoring/handedOn.ts';
 import { graphToWindows } from '../../gui/notebook/fromGraph.ts';
-import { parseWindows } from '../../gui/notebook/read.ts';
+import { NotWindows, parseWindows } from '../../gui/notebook/read.ts';
 import { windowProblems, windowsToGraph, type Windows } from '../../gui/notebook/windows.ts';
 import { expandHome } from '../deployment/host/browse.ts';
 import { Refusal, type HandlersOf } from '../deployment/host/http.ts';
@@ -66,7 +66,7 @@ function windowsOf(graph: Graph): { windows: Windows | null; stale: boolean } {
 async function opened(full: string): Promise<WindowsFile> {
   const graph = await project.loadGraph(full);
   const folder = project.projectFolderOf(full);
-  return { path: folder ?? full, project: folder !== null, graph: graph as never, ...windowsOf(graph) };
+  return { path: folder ?? full, project: folder !== null, graph, ...windowsOf(graph) };
 }
 
 export function windowsRoutes(deps: WindowsDeps) {
@@ -116,12 +116,14 @@ export function windowsRoutes(deps: WindowsDeps) {
     describeWindows: (asked: { description?: string; windows?: unknown }) => deps.watched(async (calls) => {
       const description = (asked.description ?? '').trim();
       if (!description) throw new GenerationRefused('Say what the tool should do.');
-      const current = asked.windows ? parseWindows(asked.windows) : undefined;
       try {
+        const current = asked.windows ? parseWindows(asked.windows) : undefined;
         const { windows, explanation } = await describeWindows(description, { ai: deps.ai(), target: await deps.target(), calls }, current);
         return { windows, explanation };
       } catch (error) {
         if (error instanceof GenerationFailed || error instanceof GenerationRefused) throw error;
+        // Windows the page sent that are none are the page's to mend, as for a save; the model's answer is read inside `describeWindows`.
+        if (error instanceof NotWindows) throw new GenerationRefused(messageOf(error));
         throw new GenerationFailed(messageOf(error), calls);
       }
     }),

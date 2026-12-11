@@ -5,7 +5,7 @@
 // it sent, so that what was set on the GUI is let go of once the round has run to its end.
 
 import { port, type RoundAsk } from './port';
-import { forgetEdits, roundRefused, roundStarted, sessionReset, useSession } from './session';
+import { roundRefused, roundStarted, sessionReset, useSession } from './session';
 
 export type { RoundAsk } from './port';
 
@@ -30,10 +30,9 @@ export async function startRound(event: string | null, ask: RoundAsk = {}): Prom
 /**
  * Start over: the session forgets what using the graph left behind -- what
  * its start points were sent, what its memory holds, what the GUI holds --
- * and so does this GUI, what was set on it and not sent yet.
+ * and so does this GUI, what was set on it and not sent yet -- but only once the tool has: a reset that fails leaves it where it was.
  */
 export async function startOver(): Promise<void> {
-  forgetEdits();
   try {
     sessionReset(await port().start.reset());
   } catch (error) {

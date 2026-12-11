@@ -203,6 +203,9 @@ export async function list(root = defaultRoot(), env: Env = process.env): Promis
 export async function save(
   name: string, values: Record<string, string>, root = defaultRoot(), env: Env = process.env,
 ): Promise<McpSaved> {
+  if (values !== undefined && (typeof values !== 'object' || values === null || Array.isArray(values))) {
+    throw new Refusal(400, '"values" must be an object: one entry for each setting.');
+  }
   const one = await server(name, root);
   const listed = configuredMcpServers(env);
   if (Object.prototype.hasOwnProperty.call(listed, name) && !isOurs(listed[name], one.folder)) {
@@ -214,7 +217,8 @@ export async function save(
     if (!Object.prototype.hasOwnProperty.call(one.config.env, key)) {
       throw new Refusal(422, `"${key}" is not one of its settings. It reads ${Object.keys(one.config.env).join(', ') || 'none'}.`);
     }
-    if (String(given).trim()) held[key] = String(given).trim();
+    if (typeof given !== 'string') throw new Refusal(422, `"${key}" must be text.`);
+    if (given.trim()) held[key] = given.trim();
   }
   for (const key of one.config.required) {
     if (!held[key]) throw new Refusal(422, `${key} is needed: ${one.config.env[key]}`);
@@ -244,15 +248,16 @@ async function install(one: Found): Promise<void> {
   try {
     await npm(one.folder);
   } catch (error) {
+    // npm empties node_modules before it installs: what is left after a failure is half a server, which `installed` would take for one.
+    await rm(join(one.folder, 'node_modules'), { recursive: true, force: true });
     const output = (error as { output?: string }).output ?? '';
-    // "No such command" is told by the shell's exit code (127; 9009 in cmd), not by its words: they are in the machine's language.
+    // "No such command" is told by the shell's exit code (127; 9009 in cmd), not by its words: they are in the machine's language,
+    // and npm's own failures ("404 Not Found") use the same ones.
     const code = (error as { code?: unknown }).code;
-    if (code === 'ENOENT' || code === 127 || code === 9009 || /not recognized|not found/i.test(output)) {
+    if (code === 'ENOENT' || code === 127 || code === 9009) {
       throw new Refusal(422, 'Its packages are not installed, and npm is not available here to install them. '
         + `The download of Tell & Wire carries its servers with their packages; a copy without them needs npm, which comes with Node.js. Then run "npm ci --omit=dev" in ${one.folder}.`);
     }
-    // npm empties node_modules before it installs: what is left after a failure is half a server.
-    await rm(join(one.folder, 'node_modules'), { recursive: true, force: true });
     throw new Refusal(422, `npm could not install its packages: ${output.slice(-600) || messageOf(error)}`);
   }
 }

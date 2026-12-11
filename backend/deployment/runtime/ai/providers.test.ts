@@ -129,6 +129,11 @@ describe('the wire formats', () => {
       message,
       { role: 'tool', content: '5', tool_name: 'add' },
     ]);
+
+    // A base URL saved with its trailing slash: the path is not doubled.
+    const slashed = stubFetch([ollamaReply('hi there')]);
+    await service({ provider: 'ollama', model: 'llama', endpoints: { ollama: 'http://host:11434/' } }).complete({ prompt: 'hi' });
+    expect(slashed[0].url).toBe('http://host:11434/api/chat');
   });
 
   it('a picture or a PDF goes as each provider takes one', async () => {
@@ -216,6 +221,14 @@ describe('retrying', () => {
     expect(calls).toHaveLength(1);
   });
 
+  it('says a Stop in the pause before the next try as a Stop, not as the failure before it', async () => {
+    stubFetch([{ status: 503, body: { error: 'busy' } }]);
+    const stop = new AbortController();
+    const asking = service({ provider: 'lmstudio', model: 'local', retryDelay: 60 }).complete({ prompt: 'x', signal: stop.signal });
+    setTimeout(() => stop.abort(), 50);
+    await expect(asking).rejects.toThrow('Stopped.');
+  });
+
   it('tries again on a dropped connection, and says a TypeError of its own as it is', async () => {
     // A connection closed mid-request: fetch says "fetch failed", and the system's reason is the cause.
     const dropped = () => { throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'UND_ERR_SOCKET' } }); };
@@ -237,6 +250,8 @@ describe('retrying', () => {
       expect(settingsFromEnv(env)).not.toHaveProperty('attempts');
       expect(settingsFromEnv(env)).not.toHaveProperty('retryDelay');
     }
+    // A value of blanks is none, not 0 -- which would take the clock off.
+    expect(settingsFromEnv({ TW_TIMEOUT_MS: '  ' })).not.toHaveProperty('timeoutMs');
   });
 
   it('an answer cut off by the token budget is an error that names TW_MAX_TOKENS, asked once', async () => {

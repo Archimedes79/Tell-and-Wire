@@ -22,10 +22,14 @@ describe('what only a kind can say about a node', () => {
 
     for (const path of ['/etc/cron.d/x', '..\\x']) expect(problems(node('end', { write_mode: 'file', path }))).toHaveLength(1);
     expect(problems(node('end', { write_mode: 'file', path: 'out.txt' }))).toEqual([]);
+    // Where it writes is one place however the path is spelled, so two end points on it can be told.
+    expect(registry.node('end')!.writes(node('end', { write_mode: 'file', path: '.\\out//a/./' }))).toEqual(['out/a']);
 
     const code = designs.node('code')!;
     expect(code.deployNeeds(node('code', { code: 'async function run(i, node) { return { a: await node.llm({ prompt: "x" }) }; }' })).asksAi).toBe(true);
     expect(code.deployNeeds(node('code', { code: 'function run() { return { a: 1 }; }' })).asksAi).toBe(false);
+    // A file beside code.js that Windows takes for a device is no file: the write makes none.
+    expect(problems(node('code', { code: 'function run() { return {}; }', 'file:rates.json': '{}', 'file:con.js': '1', 'file:Aux.txt': '1' }))).toHaveLength(2);
   });
 
   it('says for every kind what runs and where: its runner\'s execute, or a body file the node keeps -- never from a class\'s name, which the editor\'s bundle shortens', () => {

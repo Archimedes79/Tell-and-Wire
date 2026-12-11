@@ -62,6 +62,15 @@ describe('saving onto a graph that is there', () => {
   });
 });
 
+describe('designing a graph', () => {
+  it('asks nothing of a model for a description that says nothing', async () => {
+    for (const description of ['', '  ', undefined]) {
+      const refused = await Promise.resolve(routes.generateGraph!({ description } as never, loopback)).catch((error: unknown) => error);
+      expect(refused).toMatchObject({ status: 400, message: 'Say what the graph should do.' });
+    }
+  });
+});
+
 describe('pulling what would arrive at a node', () => {
   it('says what is to be known of where it came from: a node that was not run again, and one whose result does not fit', async () => {
     const pulled = await save(join(dir, 'pull'), graph('x')).then(() => ({

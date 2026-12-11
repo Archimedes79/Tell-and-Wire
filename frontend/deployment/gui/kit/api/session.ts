@@ -154,7 +154,7 @@ export function forgetEdits(): void {
   useSession.setState({ edits: {}, sent: {} });
 }
 
-/** The tool started over and told the session it is now. */
+/** The tool started over and told the session it is now: what was set on this GUI and not sent goes with what it forgot. */
 export function sessionReset(view: SessionView): void {
-  useSession.setState({ view, round: null });
+  useSession.setState({ view, round: null, edits: {}, sent: {} });
 }

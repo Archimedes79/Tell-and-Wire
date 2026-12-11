@@ -39,7 +39,7 @@ const total = (counts) => [...counts.values()].reduce((sum, n) => sum + n, 0);
 console.log(`What the server runs on (${total(groups.run)} packages): ${line(groups.run)}`);
 console.log(`Development only (${total(groups.development)} packages): ${line(groups.development)}`);
 if (refused.length) {
-  console.error(`\nNot under a licence this project allows (the lists are at the top of mcp/scripts/licenses.mjs):\n${refused.join('\n')}`);
+  console.error(`\nNot under a licence this project allows (the lists are at the top of mcp/web/scripts/licenses.mjs):\n${refused.join('\n')}`);
   process.exit(1);
 }
 console.log('Every one of them under a licence this project allows.');

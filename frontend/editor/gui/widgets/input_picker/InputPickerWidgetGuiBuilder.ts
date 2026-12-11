@@ -42,9 +42,4 @@ export class InputPickerWidgetGuiBuilder extends WidgetGuiBuilder {
   protected override initialSettings(): Partial<GuiWidget> {
     return { value: '', extensions: '', recursive: false };
   }
-
-  /** The field draws its own frame; a card around it would be a box in a box. */
-  protected override defaultTone() {
-    return 'plain' as const;
-  }
 }

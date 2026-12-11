@@ -33,7 +33,9 @@ type SweepStatus =
   /** Could be generated, but something is missing: usually the request itself. */
   | 'blocked'
   /** The generation itself failed. The sweep stops here. */
-  | 'failed';
+  | 'failed'
+  /** Stopped from the toolbar (or the graph was left) before this node, which had something to write: it and the nodes after it are not. */
+  | 'stopped';
 
 export interface SweepStep {
   nodeId: string;
@@ -54,7 +56,7 @@ export interface SweepUnit {
 interface SweepDeps {
   /** The unit for this node, or undefined when it has nothing to write. */
   unitFor: (node: GraphNode) => SweepUnit | undefined;
-  /** Asked before each node, so a long sweep can be stopped from the toolbar. */
+  /** Asked before each node that has something to write, so a long sweep can be stopped from the toolbar. */
   stopped?: () => boolean;
   /** Where the nodes stand in the schedule, which says which wires read a memory: the order a run takes. */
   columns?: ReadonlyMap<string, number>;
@@ -96,13 +98,17 @@ export async function* sweep(
   deps: SweepDeps,
 ): AsyncGenerator<SweepStep> {
   for (const node of generationOrder(nodes, edges, deps.columns)) {
-    if (deps.stopped?.()) return;
-
     const label = node.label || node.id;
     const unit = deps.unitFor(node);
     if (!unit) {
       yield { nodeId: node.id, label, status: 'skipped', message: 'nothing to generate' };
       continue;
+    }
+
+    // Said, not only returned from: a stop after the last node written leaves nothing unwritten, and is no stop to report.
+    if (deps.stopped?.()) {
+      yield { nodeId: node.id, label, status: 'stopped', message: 'stopped' };
+      return;
     }
 
     const blocked = unit.guard?.();

@@ -78,9 +78,7 @@ export class DataNodeDefinition extends NodeDefinition<DataConfig> {
     const names = namesOf(node);
     return {
       inputs: names.map((name) => port(name, name, 'input', 'any', false, `Replaces "${name}" when something arrives`)),
-      outputs: [
-        ...names.map((name) => port(name, name, 'output', 'any', false, `"${name}", as it holds when it is read: what arrived this round, or else what it kept`)),
-      ],
+      outputs: names.map((name) => port(name, name, 'output', 'any', false, `"${name}", as it holds when it is read: what arrived this round, or else what it kept`)),
     };
   }
 

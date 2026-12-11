@@ -458,7 +458,7 @@ async function resolveCommandLine(graph: Graph, options: CliOptions): Promise<vo
   }
   options.event = line.node.id;
   // What was said with --value still wins: it names exactly what it means -- and a required parameter given that way is given.
-  options.values = { ...valuesFromFlags(line.params, flags, new Set(Object.keys(options.values ?? {}))), ...options.values };
+  options.values = { ...valuesFromFlags(line.params, flags, new Set(Object.keys(options.values))), ...options.values };
 }
 
 /** What `--help` prints: the tool's own command line where it declares one, else what this command takes. */
