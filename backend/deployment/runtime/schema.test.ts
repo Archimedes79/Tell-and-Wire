@@ -79,15 +79,15 @@ describe('a run held to its output.js', () => {
     expect(without.node_results[0].messages).toBeUndefined();
   });
 
-  it('says so too when what it is handed does not fit its input.js: the keys another node names otherwise, and a list of them where it runs per item', async () => {
+  it('says so too when what it is handed does not fit its input_example.js: the keys another node names otherwise, and a list of them where it runs per item', async () => {
     const taking = (mode: string) => {
       const graph = graphWith(undefined);
       Object.assign(graph.nodes[0].config, { batch_mode: mode, input_definition: `module.exports = { "text": ${mode === 'per_item' ? '{ "sender": "Ada" }' : '[{ "sender": "Ada" }]'} };` });
       return graph;
     };
     const handed = (mode: string, text: unknown) => executeNode(taking(mode), 'count', { text }, { runtime: runtime({ total: 1 }), registry });
-    expect((await handed('whole_list', [{ output: { sender: 'Ada' } }])).messages).toEqual(['Does not fit its input.js: input "text" at [0].sender is missing']);
-    expect((await handed('per_item', [{ sender: 'Ada' }, { name: 'Bo' }])).messages).toEqual(['Does not fit its input.js: input "text" at [1].sender is missing']);
+    expect((await handed('whole_list', [{ output: { sender: 'Ada' } }])).messages).toEqual(['Does not fit its input_example.js: input "text" at [0].sender is missing']);
+    expect((await handed('per_item', [{ sender: 'Ada' }, { name: 'Bo' }])).messages).toEqual(['Does not fit its input_example.js: input "text" at [1].sender is missing']);
     expect((await handed('whole_list', [{ sender: 'Bo', more: 1 }])).messages).toBeUndefined();
     // Nothing arrived on it: whether it needs it is another question.
     expect((await handed('whole_list', null)).messages).toBeUndefined();

@@ -111,7 +111,7 @@
 <line class="row" x1="946" x2="1358" y1="379" y2="379"/>
 <text class="f" x="946" y="395">definition.ts</text>
 <text class="r" x="954" y="409.5">A node's two definitions, as the files its folder keeps them in: what comes in</text>
-<text class="r" x="954" y="424">(input.js) and what goes out (output.js)</text>
+<text class="r" x="954" y="424">(input_example.js) and what goes out (output.js)</text>
 <line class="row" x1="946" x2="1358" y1="430.5" y2="430.5"/>
 <text class="f" x="946" y="446.5">flow.ts</text>
 <text class="r" x="954" y="461">graph-flow.json: the graph's name and every wire -- nothing about any node</text>

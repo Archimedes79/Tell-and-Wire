@@ -28,7 +28,7 @@ export class CodeNodeDesign extends NodeDesign<CodeNodeDefinition> {
       .map((key) => ({
         where,
         problem: `config["${key}"] is no file beside code.js, and is left out.`,
-        fix: 'Name it by letters, digits, _ . - and an ending of .js, .mjs, .cjs, .json, .csv or .txt, other than code.js, input.js and output.js.',
+        fix: 'Name it by letters, digits, _ . - and an ending of .js, .mjs, .cjs, .json, .csv or .txt, other than code.js, input_example.js and output.js.',
       }));
     const code = String(node.config.code ?? '');
     if (!code.trim()) {

@@ -72,7 +72,7 @@ describe('pulling an input', () => {
     expect(onlyStated(only, pulledPorts(only, nodes, edges, none), nodes, edges, none)).toEqual(['text']);
     const ran = { inputs: { text: 'Real text.' }, texts: {} };
     expect(onlyStated(only, pulledPorts(only, nodes, edges, ran), nodes, edges, ran)).toEqual([]);
-    // A wired input nothing states an example for is left to be asked: half an input.js is none.
+    // A wired input nothing states an example for is left to be asked: half an input_example.js is none.
     expect(statedPorts(counter, [writer, NODE_KINDS.code.create('reader'), counter], edges)).toBeUndefined();
   });
 

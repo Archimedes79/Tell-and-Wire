@@ -128,7 +128,7 @@ function placeOf(path: string[], side: Side): string {
   return `${side} "${port}"${rest ? ` at ${rest}` : ''}`;
 }
 
-/** Which of a node's two definitions a value is held to: what it returned to its output.js, what it was handed to its input.js. */
+/** Which of a node's two definitions a value is held to: what it returned to its output.js, what it was handed to its input_example.js. */
 type Side = 'output' | 'input';
 
 /**

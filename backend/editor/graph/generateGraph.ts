@@ -186,7 +186,7 @@ export function withoutUnreadableDefinitions(graph: Graph, current?: Graph): str
   const said: string[] = [];
   const before = new Map((current?.nodes ?? []).map((node) => [node.id, node.config as Record<string, unknown>]));
   for (const node of graph.nodes) {
-    for (const [key, file] of [['input_definition', 'input.js'], ['output_definition', 'output.js']] as const) {
+    for (const [key, file] of [['input_definition', 'input_example.js'], ['output_definition', 'output.js']] as const) {
       const text = String((node.config as Record<string, unknown>)[key] ?? '');
       // What a person wrote, and the change did not touch, is theirs: a comment in its example is no reason to delete it.
       if (!text.trim() || !('problem' in definitionExample(text)) || before.get(node.id)?.[key] === text) continue;

@@ -666,7 +666,7 @@ function ranTo(
   const handed = taken ? mismatches(arrived, taken, [], [], 'input') : [];
   const iface = element.outputInterface(node);
   const broken = iface ? mismatches(produced, iface) : [];
-  const said = [...notes, ...handed.map((line) => `Does not fit its input.js: ${line}`), ...broken.map((line) => `Does not fit its output.js: ${line}`)];
+  const said = [...notes, ...handed.map((line) => `Does not fit its input_example.js: ${line}`), ...broken.map((line) => `Does not fit its output.js: ${line}`)];
   return {
     node_id: node.id, status: failures.length ? 'partial' : 'success', inputs, outputs: produced,
     error: failures.length ? itemFailures(failures) : null,

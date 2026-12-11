@@ -127,18 +127,18 @@ export function runReport(result: ExecutionResult & { fresh?: string[] }, nodes:
   const partly = reported.filter((node) => node.status === 'partial');
   // A node that ran and handed on something other than what its output.js says: what comes after it reads keys that are not there,
   // and the table is empty -- a run that "went well" is then a lie of the kind nobody finds.
-  // The same of what a node was handed and its input.js: it was written for other keys than arrived.
+  // The same of what a node was handed and its input_example.js: it was written for other keys than arrived.
   const unfit = (file: string) => reported.filter((node) => fresh(node) && node.messages.some((message) => message.startsWith(`Does not fit its ${file}`)));
   const off = unfit('output.js');
-  const fed = unfit('input.js');
+  const fed = unfit('input_example.js');
   for (const node of off) node.plain ??= 'It ran, but what it handed on does not fit its output.js: the nodes after it may get nothing they can use.';
-  for (const node of fed) node.plain ??= 'It ran, but what it was handed does not fit its input.js: what it made of it may be empty or wrong.';
+  for (const node of fed) node.plain ??= 'It ran, but what it was handed does not fit its input_example.js: what it made of it may be empty or wrong.';
   const named = (some: ReportNode[]) => some.map((node) => `"${node.label}"`).join(', ');
   let summary: string;
   if (result.status === 'success' && off.length) {
     summary = `It ran, but ${named(off)} did not hand on what ${off.length > 1 ? 'their output.js say' : 'its output.js says'}: what comes after may be empty or wrong.`;
   } else if (result.status === 'success' && fed.length) {
-    summary = `It ran, but ${named(fed)} ${fed.length > 1 ? 'were not handed what their input.js say' : 'was not handed what its input.js says'}: what comes after may be empty or wrong.`;
+    summary = `It ran, but ${named(fed)} ${fed.length > 1 ? 'were not handed what their input_example.js say' : 'was not handed what its input_example.js says'}: what comes after may be empty or wrong.`;
   } else if (result.status === 'success' && bare.length) {
     summary = `It ran, but nothing arrived at ${bare.map((node) => `"${node.label}"`).join(', ')}: what ${bare.length > 1 ? 'they show' : 'it shows'} is empty. `
       + 'Tick "Include what went in and out" in the report to see what each node handed on.';

@@ -42,7 +42,7 @@ side by side, a judge merges their findings into one ranked list.</sub>
 1. **Tell.** Add a node, give it a heading and a sentence: "Merges the five reviews into one
    ranked list and a recommendation."
 2. **Specify.** **Auto generate** (it reads **Rewrite all** once its files hold something, and then
-   replaces them) turns the sentence into the contract: `input.js` and
+   replaces them) turns the sentence into the contract: `input_example.js` and
    `output.js`, what goes in and what comes out, each with an example. That is the
    specification, and the example is its test. You can read it without reading any code.
 3. **Fill.** It then writes the body: `code.js` where the step is exact, `prompt.md` where a
@@ -199,8 +199,8 @@ The commands and options (a package has no `check`, `test`, `run-node`, `--keep`
 | | |
 |---|---|
 | `check <tool>…` | What is wrong, without running; exit code 1 if anything is |
-| `test <tool>… [--offline] [--node ID]` | Each code and AI node on the example in its `input.js`, held to its `output.js`, and the kept runs again; `--offline` asks no model, `--node` tests that node only |
-| `run-node <tool> <node> ['{"port": value}']` | One node by itself, printed as JSON: on the inputs given, or on its `input.js` example |
+| `test <tool>… [--offline] [--node ID]` | Each code and AI node on the example in its `input_example.js`, held to its `output.js`, and the kept runs again; `--offline` asks no model, `--node` tests that node only |
+| `run-node <tool> <node> ['{"port": value}']` | One node by itself, printed as JSON: on the inputs given, or on its `input_example.js` example |
 | `--event NAME`, `--value name=text` | Run the round that start point starts, sent a value (`file.content` reaches inside `file`) |
 | `--every 5m`, `--limit N` | Run again after each run (`30s`, `5m`, `2h`, `1d`), at most N times |
 | `--keep` | Keep the round, once it ran through, as a test in the project's `tests/` |

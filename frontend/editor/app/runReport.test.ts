@@ -77,9 +77,9 @@ describe('the report of a run', () => {
     expect(off.well).toBe(false);
     const fed = runReport({
       status: 'success', outputs: {},
-      node_results: [{ node_id: 'ask', status: 'success', inputs: {}, outputs: {}, messages: ['Does not fit its input.js: input "items" at [0].sender is missing'] }],
+      node_results: [{ node_id: 'ask', status: 'success', inputs: {}, outputs: {}, messages: ['Does not fit its input_example.js: input "items" at [0].sender is missing'] }],
     }, nodes);
-    expect(fed.summary).toBe('It ran, but "Summarize" was not handed what its input.js says: what comes after may be empty or wrong.');
+    expect(fed.summary).toBe('It ran, but "Summarize" was not handed what its input_example.js says: what comes after may be empty or wrong.');
   });
 
   it('does not say a run went well when every node ran and an end point was handed nothing', () => {

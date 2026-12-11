@@ -160,8 +160,8 @@ export async function writeFile(nodeId: string, target: Target, write: Write, sa
         pending: 'Reading what the nodes before it hand on…',
         run: async () => stated,
         apply: (ports) => change(target, (now) => ({ ...now, config: { ...now.config, input_definition: inputFile(ports) } })),
-        success: '✅ input.js pulled: its definition and its example from the output.js of the nodes before it.',
-        failure: 'Pulling input.js failed',
+        success: '✅ input_example.js pulled: its definition and its example from the output.js of the nodes before it.',
+        failure: 'Pulling input_example.js failed',
       });
     }
   }
