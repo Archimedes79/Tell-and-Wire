@@ -105,7 +105,10 @@ export default function Toolbar({
     const { nodes } = useGraphStore.getState().rootGraph();
     // A run that ended in success and left the table empty is said too: "success" alone sends nobody to look.
     const { status } = executionResult;
-    if (!(status === 'error' || status === 'partial' || (status === 'success' && !wentWell(executionResult, nodes)))) {
+    // On the App tab a run that failed is said by the tab itself -- where it stopped, with the way to the node, and the error under
+    // the GUI: a card over that would hide the one or the other.
+    const saidThere = view === 'app' && status !== 'success';
+    if (saidThere || !(status === 'error' || status === 'partial' || (status === 'success' && !wentWell(executionResult, nodes)))) {
       say('run', '');
       return;
     }
@@ -114,7 +117,7 @@ export default function Toolbar({
       level: executionResult.status === 'error' ? 'error' : 'warning',
       action: { label: 'Report', run: onOpenReport },
     });
-  }, [executionResult, onOpenReport]);
+  }, [executionResult, onOpenReport, view]);
 
   /** Why another graph cannot be opened now, or null when it can. */
   const busyWith = graphBusy(sweep.busy);
