@@ -6,7 +6,7 @@
 // `fromMarkdown`). Pure functions from document to document, like the rest of `edit.ts`: the editor's buttons
 // are one line each, undo is a list of documents.
 
-import { addWindow } from './edit.ts';
+import { addWindow, blankPage } from './edit.ts';
 import { BLOCK_KINDS, freshBlockId, introPage, pageOf } from './pageModel.ts';
 import type { BlockKind, PageBlock, Windows } from './windows.ts';
 
@@ -27,7 +27,7 @@ export function withPage(doc: Windows, page: PageBlock[]): Windows {
 
 /** A page with a first window and the words around it. */
 export function startPage(name = 'My tool'): Windows {
-  const doc = addWindow({ name, description: '', windows: [] }, 'First window');
+  const doc = blankPage(name);
   return { ...doc, page: introPage(doc) };
 }
 
