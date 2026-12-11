@@ -133,8 +133,9 @@ no program and holds no key. The network stays open to it.
 Download [tell-and-wire-windows.zip](https://github.com/Archimedes79/Tell-and-Wire/releases/latest/download/tell-and-wire-windows.zip)
 or [tell-and-wire-linux.zip](https://github.com/Archimedes79/Tell-and-Wire/releases/latest/download/tell-and-wire-linux.zip)
 (x64, Node.js included), unzip it and start `run.cmd` (Windows) or `./run.sh` (Linux). The
-editor opens in your browser on <http://127.0.0.1:8000>, or on the next free port. Older
-versions are on the [releases page](https://github.com/Archimedes79/Tell-and-Wire/releases).
+editor opens in your browser on <http://127.0.0.1:8000>, or on the next free port. The notebook is in it too:
+`run-notebook.cmd` or `./run-notebook.sh` starts it on <http://127.0.0.1:8100>, and **Notebook** in the editor opens
+the project in it. Older versions are on the [releases page](https://github.com/Archimedes79/Tell-and-Wire/releases).
 
 **Notebook only.** [tell-and-wire-notebook-windows.zip](https://github.com/Archimedes79/Tell-and-Wire/releases/latest/download/tell-and-wire-notebook-windows.zip) or
 [tell-and-wire-notebook-linux.zip](https://github.com/Archimedes79/Tell-and-Wire/releases/latest/download/tell-and-wire-notebook-linux.zip) is the smaller download: the
@@ -226,7 +227,7 @@ file: `TW_AI_PROVIDER`, `TW_AI_MODEL` (the nodes), `TW_WRITING_PROVIDER`, `TW_WR
 | `anthropic` | paid | `ANTHROPIC_API_KEY` |
 | `openai_compatible` | depends | `OPENAI_COMPATIBLE_BASE_URL`, `OPENAI_COMPATIBLE_API_KEY` |
 
-In the download, `PORT` makes `run.cmd` and `./run.sh` start the editor or the notebook on that port instead of the first free one, and
+In the download, `PORT` makes `run.cmd`, `./run.sh` and `run-notebook.*` start the editor or the notebook on that port instead of the first free one, and
 `TW_WINDOW=tab` opens a delivered tool in a browser tab instead of a window of its own. The other
 variables are in [docs/architecture.md](docs/architecture.md) ("Environment variables"), and each tool
 server's own in its README ([web](mcp/web/README.md), [documents](mcp/documents/README.md)).

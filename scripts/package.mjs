@@ -11,7 +11,8 @@
 //
 // Tests are left out; nothing else is. The `editor` folders stay in, because
 // this package *is* the editor, unlike a deploy bundle, which is one graph and
-// drops them.
+// drops them. The notebook is in too -- its page, its examples, a launcher: the editor's Notebook
+// button starts it from this folder, where it finds them (`backend/authoring/product.ts`).
 
 import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -96,6 +97,7 @@ async function toolServers() {
 // keep a Windows window open long enough to read a failure. No port is passed
 // unless PORT is set, so the server takes the first free one from 8000.
 const LAUNCHER = { command: 'backend/cli/main.ts --editor frontend/dist', portFromEnv: true };
+const NOTEBOOK_LAUNCHER = { command: 'backend/notebook/main.ts', portFromEnv: true };
 
 /**
  * What this zip was built from, in a file beside the README.
@@ -142,8 +144,8 @@ and the launchers use it. The code is TypeScript that Node runs directly, it
 has no dependencies, and the page in frontend/dist is already built. Nothing is
 installed, and nothing is installed while a graph runs.`
   : `Node ${NODE_MAJOR} or newer. That is the whole list: the code is TypeScript that Node
-runs directly, it has no dependencies, and the page in frontend/dist is already
-built. Nothing is installed, and nothing is installed while a graph runs.
+runs directly, it has no dependencies, and the pages in frontend/dist and frontend/notebook/dist
+are already built. Nothing is installed, and nothing is installed while a graph runs.
 
     node --version
 
@@ -170,6 +172,7 @@ ${NEEDS}
 ## What is in here
 
     run.sh, run.cmd   start it${node ? '\n    node/       Node.js, which runs it, and its licence' : ''}
+    run-notebook.sh, run-notebook.cmd   start the notebook instead, on http://127.0.0.1:8100
     VERSION     what this was built from
     graph/      what a graph is: its format, its node kinds, as source
     gui/        what a gui is: its blocks, as source
@@ -177,6 +180,8 @@ ${NEEDS}
     frontend/dist the editor's page, built; its licenses.txt names the
                 packages it is built from, each with its licence
     examples/   project folders to open from the editor's Open dialog
+    frontend/notebook/dist the notebook's page, built
+    notebook-examples/ pages to open from the notebook (Open...)
     mcp/        tool servers an AI node can use (add one in the node's settings),
                 each with the packages it needs and their licences
     LICENSE     the terms Tell & Wire comes under
@@ -193,8 +198,10 @@ const files = [
   ...await walk('backend', (path) => (path.endsWith('.ts') || path.endsWith('.js')) && !path.endsWith('.test.ts') && !path.includes('/test/') && !path.includes('/architecture/')),
   'backend/package.json',
   ...await walk('frontend/dist'),
+  ...await walk('frontend/notebook/dist', (path) => !path.endsWith('/_audit.js')),
   // Not what a session left beside an example (state.json, .gitignore'd): a download starts every example as it was written.
   ...await walk('examples', (path) => !/(^|\/)([^/]*\.)?state\.json$/.test(path)),
+  ...await walk('notebook-examples', (path) => !/(^|\/)([^/]*\.)?state\.json$/.test(path)),
   'LICENSE',
 ];
 
@@ -212,6 +219,8 @@ for (const entry of await toolServers()) entries.push({ ...entry, path: `${top}/
 const extra = {
   'run.sh': runSh(LAUNCHER),
   'run.cmd': runCmd(LAUNCHER),
+  'run-notebook.sh': runSh(NOTEBOOK_LAUNCHER),
+  'run-notebook.cmd': runCmd(NOTEBOOK_LAUNCHER),
   'README.md': README,
   'VERSION': version(),
 };

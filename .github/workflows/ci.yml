@@ -111,13 +111,14 @@ jobs:
       - name: Build the editor
         run: npm run build
 
-      - name: Unzip it and start it
-        run: node --test scripts/package.test.mjs
-
-      # The notebook is packed by a script of its own, so a test of its own tries it.
+      # The full package carries the notebook, so it is built before the package is tried.
       - name: Build the notebook
         run: npm run build:notebook
 
+      - name: Unzip it and start it
+        run: node --test scripts/package.test.mjs
+
+      # The notebook alone is packed by a script of its own, so a test of its own tries it.
       - name: Unzip the notebook and start it
         run: node --test scripts/package-notebook.test.mjs
 

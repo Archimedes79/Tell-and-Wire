@@ -1110,8 +1110,9 @@ folder. A package carries:
 It leaves out `backend/editor/`, `backend/architecture/`, the editor's folders in `graph/` and
 `gui/`, tests and `state.json`. Its model comes from the `TW_AI_*` variables or `ai-settings.json`
 beside `run.sh`. The downloadable editor (`scripts/package.mjs`) is not a package: it carries the
-whole editor and the tool servers, with Node -- and not the notebook, which has a download of its own
-(`scripts/package-notebook.mjs`); so the editor's Notebook button shows only in a checkout, where both are.
+whole editor and the tool servers, with Node -- and the notebook, its page and its examples, which `run-notebook.*`
+or the editor's Notebook button start from the same folder; the notebook has a smaller download of its own too
+(`scripts/package-notebook.mjs`), without the editor.
 
 A served tool opens as a window of its own, not a tab: Edge or Chrome with `--app=<address>`
 (`backend/cli/appWindow.ts`), the default browser where neither is there, `TW_WINDOW=tab` for the tab.
