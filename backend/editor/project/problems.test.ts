@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -217,5 +217,13 @@ describe('what check finds', () => {
     const broken = await checkPath(dir);
     expect(broken.graph).toBeNull();
     expect(broken.problems[0].problem).toMatch(/not valid JSON/);
+  });
+
+  it('in a project folder saved when input_example.js was called input.js: that file is read, so nothing is said of it', async () => {
+    const before = graph();
+    (before.nodes.find((node) => node.id === 'count')!.config as Record<string, unknown>).input_definition = 'module.exports = {};';
+    await writeProject(dir, before);
+    await rename(join(dir, 'nodes', 'count', 'input_example.js'), join(dir, 'nodes', 'count', 'input.js'));
+    expect((await checkPath(dir)).problems).toEqual([]);
   });
 });
