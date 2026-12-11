@@ -1089,6 +1089,8 @@ folder. A package carries:
 - the project folder (without `history.md` or the files ✨ was given);
 - the code by an allow-list of folders, `graph/`, `gui/`, `backend/cli/` and `backend/deployment/`,
   without tests, fixtures and anything in a folder named `editor`, `notebook` or `authoring`;
+- a `package.json` of `{ "type": "module" }` in `graph/`, `gui/` and `backend/`: a package.json above the folder the
+  package is unpacked in (one that says `commonjs`, as `npm init` writes it) must not decide what the code is;
 - `web/` with the built `gui.html`, what it references and `licenses.txt` (when the graph has a
   gui and `npm run build` ran);
 - the files the graph starts on, those from outside the project in `data/` (one that is missing or
@@ -1183,7 +1185,7 @@ Besides the provider keys and addresses in the README:
 | `TW_EDITOR_ON_NETWORK` | Lets the editor start bound beyond this machine, when nobody else can reach its port |
 | `TW_NO_BROWSER` | Do not open a browser on start |
 | `TW_WINDOW` | `tab`: a delivered tool with a GUI opens in a tab of the default browser, not a window of its own |
-| `PORT` | Read by the download's `run.cmd` and `run.sh` (the editor's and the notebook's): start on this port, not the first free one from 8000 |
+| `PORT` | Read by the download's `run.cmd` and `run.sh` (the editor's and the notebook's): start on this port, not the first free one from 8000 (the editor's) or 8100 (the notebook's) |
 | `TW_DOCS_*`, `TW_WEB_*` | The tool servers' own settings: the folders and limits of the document reader, the limits of the web reader (`mcp/documents/README.md`, `mcp/web/README.md`) |
 | `TW_TIMEOUT_MS`, `TW_MCP_TIMEOUT_MS` | How long a model call (10 min) or an MCP tool call (2 min) may take; `0`: no limit |
 | `TW_MAX_TOKENS`, `TW_MAX_LLM_CALLS` | A model answer's token budget (4096; an answer cut off by it is an error); `node.llm` calls per body run (25) |
