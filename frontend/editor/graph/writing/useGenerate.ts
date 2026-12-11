@@ -123,8 +123,10 @@ export async function runGenerate<T>(nodeId: string, options: GenerateOptions<T>
     if (calls?.length) options.failed?.(calls);
     const message = `❌ ${errorText(error, options.failure ?? 'Generation failed')}`;
     say(key, { message });
-    // That is read in the node's view. With the canvas elsewhere by now, it is said where it is seen too.
-    if (placeOf(useGraphStore.getState()) !== place) notice(`writing:${key}`, `❌ “${label}”: ${message.slice(2)}`);
+    // That is read in the node's view. With the view closed by now, or the canvas elsewhere, it is said where it is seen too.
+    const now = useGraphStore.getState();
+    const closed = started.editingNodeId === nodeId && now.editingNodeId !== nodeId;
+    if (closed || placeOf(now) !== place) notice(`writing:${key}`, `❌ “${label}”: ${message.slice(2)}`);
     return false;
   } finally {
     inFlight.delete(key);
