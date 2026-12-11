@@ -127,8 +127,9 @@ export function pulledPorts(node: GraphNode, nodes: GraphNode[], edges: Wire[], 
     const held = source ? NODE_BUILDERS[source.node_type]?.restingValue(source, out) : undefined;
     // An input that takes one field of it is shown that field: how a loop reads a memory's field.
     const own = held !== undefined && port.field ? fieldOf(held, port.field) : held;
-    // A node that runs per item states one answer in its output.js, and hands on the list of them.
-    const listed = !!source && runsPerItem(source) && source.outputs.some((one) => one.id === out && one.multi);
+    // A node that runs per item states one answer in its output.js, and hands on the list of them -- on every output but the one
+    // that says why it failed, marked a list or not: that is what a run does (`mergeBatchOutputs`).
+    const listed = !!source && runsPerItem(source) && out !== ERROR_PORT;
     const answer = 'example' in stated ? stated.example[out] : undefined;
     const stands = (listed && answer !== undefined ? [answer] : answer) ?? own;
     const reading = reads.has(port.id);

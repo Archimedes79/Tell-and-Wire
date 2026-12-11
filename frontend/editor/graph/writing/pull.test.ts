@@ -67,6 +67,9 @@ describe('pulling an input', () => {
     // Each call of a node that runs per item makes one answer: what arrives after it is the list of them.
     const perItem: GraphNode = { ...reader, config: { ...reader.config, batch_mode: 'per_item' }, inputs: [port('input', { multi: true })], outputs: [port('text', { kind: 'output', multi: true })] };
     expect(statedPorts(only, [writer, perItem, only], edges)).toMatchObject([{ id: 'text', type: 'Array<string>', example: ['one two'] }]);
+    // And so where its output is not marked a list, as a model writes the node: a run hands on the list all the same.
+    const unmarked: GraphNode = { ...perItem, outputs: [port('text', { kind: 'output' })] };
+    expect(statedPorts(only, [writer, unmarked, only], edges)).toMatchObject([{ id: 'text', type: 'Array<string>', example: ['one two'] }]);
     // An example a run did not bring is known as that: it is said with the pull, and is no proof that the node before works.
     const none = { inputs: {}, texts: {} };
     expect(onlyStated(only, pulledPorts(only, nodes, edges, none), nodes, edges, none)).toEqual(['text']);
