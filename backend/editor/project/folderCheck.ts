@@ -38,6 +38,7 @@ export async function folderProblems(folder: string): Promise<Problem[]> {
     const dir = text.path.slice(0, slash);
     if (!expected.has(dir)) expected.set(dir, new Set());
     expected.get(dir)!.add(text.path.slice(slash + 1));
+    if (text.before) expected.get(dir)!.add(text.before);
   }
   // Every node has a folder it may use, even one that keeps no writing yet.
   for (const node of graph.nodes) {

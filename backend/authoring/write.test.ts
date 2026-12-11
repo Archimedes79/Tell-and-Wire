@@ -14,6 +14,7 @@ import { RUN_ON_ITS_OWN } from '../../graph/nodes/code/CodeNodeDefinition.ts';
 import { registry } from '../../graph/nodes/registry.ts';
 import { FileChanged, forgetSeen, isProjectFolder, loadGraph, readProject } from '../deployment/project/folder.ts';
 import { changesOnDisk, graphAt, nodeFileOf, saveGraph, writeProject } from './write.ts';
+import { folderProblems } from '../editor/project/folderCheck.ts';
 import { writeWhole } from '../deployment/project/writeWhole.ts';
 
 const port = (id: string, kind: 'input' | 'output') => ({ id, name: id, kind, data_type: 'any', multi: false, required: false, description: '' });
@@ -133,6 +134,21 @@ describe('a project folder', () => {
     // ... they follow the fields again when it is read, with that choice kept.
     expect(again.nodes[1].outputs.map((one) => one.id)).toEqual(['text']);
     expect(again.nodes[0].inputs.map((one) => [one.id, one.data_type, one.field])).toEqual([['count', 'any', 'chat.message'], ['names', 'any', undefined]]);
+  });
+
+  it('reads the example of a project saved when input_example.js was called input.js, and the next save writes the new name and takes the old file away', async () => {
+    await writeProject(dir, sample());
+    await rename(join(dir, 'nodes/count/input_example.js'), join(dir, 'nodes/count/input.js'));
+    forgetSeen();
+    const graph = await readProject(dir);
+    const count = graph.nodes.find((node) => node.id === 'count')!;
+    expect(count.config.input_definition).toBe('module.exports = { "files": ["a.csv"] };');
+    // Not a file beside code.js, which the folder would keep for ever.
+    expect(Object.keys(count.config).filter((key) => key.startsWith('file:'))).toEqual([]);
+    expect((await folderProblems(dir)).filter((one) => one.where.endsWith('input.js'))).toEqual([]);
+    await writeProject(dir, graph);
+    expect(await text('nodes/count/input_example.js')).toBe('module.exports = { "files": ["a.csv"] };\n');
+    expect(existsSync(join(dir, 'nodes/count/input.js'))).toBe(false);
   });
 
   it('writes an end point without its standard ports, and with the ports of one changed; both are read back as they were', async () => {

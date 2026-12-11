@@ -53,6 +53,8 @@ export interface TextFile {
   field: string;
   /** Its name in the node's folder. */
   file: string;
+  /** What it was called before, in a project saved then: read where `file` is not there, and gone with the next save. */
+  before?: string;
   /** A value kept as JSON rather than as text: what a data node holds, its fields. */
   json?: boolean;
   /**

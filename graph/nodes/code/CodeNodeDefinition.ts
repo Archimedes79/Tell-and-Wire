@@ -23,7 +23,7 @@ const ASIDE_NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]*\.(?:js|mjs|cjs|json|csv|txt)$/;
  * `con.js` or `Aux.txt`, which Windows keeps for a device, so that the write makes no file.
  */
 export function isAsideName(name: string): boolean {
-  return ASIDE_NAME.test(name) && !DEVICE_NAME.test(name) && !CODE_TEXTS.some((text) => text.file.toLowerCase() === name.toLowerCase());
+  return ASIDE_NAME.test(name) && !DEVICE_NAME.test(name) && !CODE_TEXTS.some((text) => [text.file, text.before].some((own) => own?.toLowerCase() === name.toLowerCase()));
 }
 
 /** The files beside code.js that *config* holds, by name; a key whose name is no `isAsideName` is not one. */

@@ -141,6 +141,7 @@ interface ProjectText {
   holder: Record<string, unknown>;
   /** See `TextFile`: a value kept as JSON, the file's stub, and what follows what the node holds. */
   json: boolean;
+  before?: string;
   standard?: string;
   footer?: string;
 }
@@ -174,6 +175,7 @@ export function projectTexts(graph: Graph): ProjectText[] {
       found.push({
         node_id: node.id, field: text.field, path: `${folder}/${text.file}`,
         holder: node.config, json: text.json === true,
+        ...(text.before !== undefined ? { before: text.before } : {}),
         ...(text.standard !== undefined ? { standard: text.standard } : {}),
         ...(text.footer !== undefined ? { footer: text.footer } : {}),
       });
@@ -513,7 +515,11 @@ export async function readProject(folder: string, guard?: Guard): Promise<Graph>
   for (const [path, signed] of files) seen.set(path, signed);
   await addFilesBeside(folder, graph);
   for (const text of projectTexts(graph)) {
-    const path = join(folder, text.path);
+    const own = join(folder, text.path);
+    // A project saved when the file had another name holds its writing there: read from it, and the next save writes the new name
+    // and takes the old file away (it is seen, so it is the node's).
+    const before = text.before ? join(dirname(own), text.before) : undefined;
+    const path = before && await signature(own) === ABSENT && await signature(before) !== ABSENT ? before : own;
     const signed = await signature(path);
     if (signed !== ABSENT) {
       await guard?.(path);
@@ -522,6 +528,7 @@ export async function readProject(folder: string, guard?: Guard): Promise<Graph>
       if (held) text.holder[text.field] = held.value;
     }
     seen.set(path, signed);
+    if (path !== own) seen.set(own, ABSENT);
   }
   // A node that holds a graph holds a project folder: the same rule one level
   // down, so the file wins there too.
