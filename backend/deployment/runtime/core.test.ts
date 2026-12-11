@@ -11,27 +11,19 @@ import { loadGraph } from '../project/folder.ts';
 import { readKeptRounds } from '../../editor/project/keptRounds.ts';
 import { eventOf } from '../../../graph/interface.ts';
 import { registry } from '../../../graph/nodes/registry.ts';
-import type { GraphNode } from '../../../graph/graph.ts';
-import { edge, graphOf, quietRuntime } from './test/fakes.ts';
+import { edge, graphOf, node, quietRuntime } from './test/fakes.ts';
 
 /**
  * The graph core: what the host asks of whatever runs its graphs, in its
  * own process or as a program of its own -- the same answers either way.
  */
 
-const node = (id: string, type: string, config: Record<string, unknown> = {}, inputs: string[] = [], outputs: string[] = []): GraphNode => ({
-  id, node_type: type as GraphNode['node_type'], label: id, description: '', position: { x: 0, y: 0 }, config,
-  inputs: inputs.map((port) => ({ id: port, name: port, kind: 'input', data_type: 'any', multi: false, required: false, description: '' })),
-  outputs: outputs.map((port) => ({ id: port, name: port, kind: 'output', data_type: 'any', multi: false, required: false, description: '' })),
-});
-
 /** A start point a call starts, a code node that counts, an end point: what one round goes through. */
 const counting = graphOf([
   node('go', 'start', { started_by: 'call', values: { text: 'a b c' } }),
-  node('count', 'code', { code: 'count' }, ['text'], ['words']),
-  node('result', 'end', {}, ['value']),
+  node('count', 'code', { code: 'count' }, { in: ['text:text'], out: ['words'] }),
+  node('result', 'end', {}, { in: ['value'] }),
 ], [edge('e1', 'go', 'data', 'count', 'text'), edge('e2', 'count', 'words', 'result', 'value')]);
-counting.nodes[1].inputs[0].field = 'text';
 
 const counter = localCore({
   runtime: (report) => quietRuntime({
@@ -124,7 +116,7 @@ describe('the host\'s half of a core program', () => {
 
   const slow = graphOf([
     node('go', 'start', { started_by: 'call', values: {} }),
-    node('wait', 'code', { code: 'async function run() { await new Promise((done) => setTimeout(done, 20000)); return { words: 1 }; }' }, ['in'], ['words']),
+    node('wait', 'code', { code: 'async function run() { await new Promise((done) => setTimeout(done, 20000)); return { words: 1 }; }' }, { in: ['in'], out: ['words'] }),
   ], [edge('e', 'go', 'data', 'wait', 'in')]);
 
   it('stops a round going in the program, and one stopped before it was even asked', async () => {

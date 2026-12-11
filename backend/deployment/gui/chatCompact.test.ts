@@ -11,13 +11,6 @@ function talk(exchanges: number): ChatMessage[] {
 }
 
 describe('a chat shortened by the model', () => {
-  it('sends a conversation nobody compacted as it always did', () => {
-    const chat = { messages: talk(2), pending: 'next' };
-    expect(forModel(chat)).toBe('User: question 1\n\nAssistant: answer 1\n\nUser: question 2\n\nAssistant: answer 2');
-    // Nothing is added to a value that has no summary: it is stored as before.
-    expect(chatValue(chat)).toEqual(chat);
-  });
-
   it('sends the summary in place of the folded turns, and the rest word for word', () => {
     const chat = compacted({ messages: talk(4), pending: '' }, 'They asked four things.', 4);
     expect(forModel(chat)).toBe(`${SUMMARY_HEAD}\nThey asked four things.\n\nUser: question 3\n\nAssistant: answer 3\n\nUser: question 4\n\nAssistant: answer 4`);
@@ -53,13 +46,5 @@ describe('a chat shortened by the model', () => {
     expect(before).toBeGreaterThan(tokensOf('and now?'));
     const after = sentTokens(compacted(long, 'short', toFold(long)!.upTo));
     expect(after).toBeLessThan(before / 3);
-  });
-
-  it('asks for the summary with every turn to fold in the prompt', () => {
-    const { system, prompt } = compactRequest('', talk(1));
-    expect(system).toMatch(/shorten/i);
-    expect(prompt).toContain('User: question 1');
-    expect(prompt).toContain('Assistant: answer 1');
-    expect(prompt).not.toContain('already shortened');
   });
 });

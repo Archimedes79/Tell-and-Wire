@@ -80,7 +80,7 @@ describe('the application ▶ Run starts', () => {
 
   it('without a GUI, runs whole once, as a program does -- and has then ended', async () => {
     const graph = open(graphOf(node('work', 'code'), node('shown', 'end')));
-    await startApplication(graph, runWhole);
+    expect(await startApplication(graph, runWhole)).toBe('ran');
     expect(whole).toBe(1);
     expect(useApplication.getState().running).toBe(false);
     expect(server.asked[server.asked.length - 1]).toBe('stopApplication');
@@ -91,8 +91,6 @@ describe('the application ▶ Run starts', () => {
     expect(await startApplication(waiting, runWhole)).toBe('nothing');
     expect(whole).toBe(0);
     expect(useApplication.getState().running).toBe(false);
-    // A graph that ran whole once did something.
-    expect(await startApplication(open(graphOf(node('work', 'code'), node('shown', 'end'))), runWhole)).toBe('ran');
   });
 
   it('is not started by what comes after a ■ Stop pressed while the document is on its way -- and a document that cannot be handed over leaves it not running', async () => {

@@ -108,12 +108,21 @@ describe('✨ writes a node\'s files', () => {
     await expect(generate(there, deps(scripted(['```js\nfunction run(i) {\n  const'])))).rejects.toThrow(/holds no code/);
   }, 30_000);
 
-  it('writes a data node\'s fields as the text says, a list as one field, and drops one called as the node\'s own port is -- the gate it is wired to a start point by', async () => {
+  it('writes a data node\'s fields as the text says, a list as one field, and drops one called as the node\'s own port is -- the gate it is wired to a start point by; reads two blocks as its start and its example, and refuses an answer that is not JSON', async () => {
     const ai = scripted(['```json\n{"__run": null, "ingredients": ["flour", "eggs"]}\n```\n\n```json\n{"__run": null, "ingredients": ["flour"]}\n```']);
     const reply = await generate({ node: node('data', {}, { inputs: ['ingredients'], outputs: ['ingredients'] }) }, deps(ai));
     expect(JSON.parse(reply.result)).toEqual({ ingredients: ['flour', 'eggs'] });
     expect(JSON.parse(reply.example!)).toEqual({ ingredients: ['flour'] });
     expect(ai.asked[0].prompt).toContain('that content IS the starting value');
+
+    // An answer that is not JSON is refused, not saved.
+    const held = node('data', {}, { inputs: ['note'], outputs: ['note'] });
+    await expect(generate({ node: held }, deps(scripted(['```json\n{count: 0}\n```'])))).rejects.toThrow(/not JSON/);
+    // Its answer is two blocks: how it starts, and how rounds would fill it -- the second left out where it is not an object. The wired fields are said to be kept.
+    const both = await generate({ node: held, input_sources: { note: 'Writer' }, output_targets: { note: 'Reader' } }, deps(scripted(['```json\n{"note": ""}\n```\n```json\n{"note": "hello"}\n```'])));
+    expect([both.result, both.example]).toEqual(['{"note": ""}', '{"note": "hello"}']);
+    expect((await generate({ node: held }, deps(scripted(['```json\n{"note": ""}\n```\n```json\n[1]\n```'])))).example).toBeUndefined();
+    expect(await generate({ node: held, preview: true, output_targets: { note: 'Reader' } }, deps(scripted([]))).then((one) => one.calls[0].prompt)).toContain('Keep "note"');
   });
 
   it('writes a definition with what was said to its chat, and changes the one there is as said, whole', async () => {
@@ -133,14 +142,6 @@ describe('✨ writes a node\'s files', () => {
     await expect(generate({ node: node('data'), write: 'input' }, quiet)).rejects.toBeInstanceOf(GenerationRefused);
     // What arrives over the wire is not held to the type: a request without a node.
     await expect(generate({} as GenerateRequest, quiet)).rejects.toBeInstanceOf(GenerationRefused);
-    // A data node's answer that is not JSON is refused, not saved.
-    const held = node('data', {}, { inputs: ['note'], outputs: ['note'] });
-    await expect(generate({ node: held }, deps(scripted(['```json\n{count: 0}\n```'])))).rejects.toThrow(/not JSON/);
-    // Its answer is two blocks: how it starts, and how rounds would fill it -- the second left out where it is not an object. The wired fields are said to be kept.
-    const both = await generate({ node: held, input_sources: { note: 'Writer' }, output_targets: { note: 'Reader' } }, deps(scripted(['```json\n{"note": ""}\n```\n```json\n{"note": "hello"}\n```'])));
-    expect([both.result, both.example]).toEqual(['{"note": ""}', '{"note": "hello"}']);
-    expect((await generate({ node: held }, deps(scripted(['```json\n{"note": ""}\n```\n```json\n[1]\n```'])))).example).toBeUndefined();
-    expect(await generate({ node: held, preview: true, output_targets: { note: 'Reader' } }, deps(scripted([]))).then((one) => one.calls[0].prompt)).toContain('Keep "note"');
 
     const ai: AiService = { complete: async () => { throw new Error('no content'); } };
     const failure = await generate({ node: node('code') }, deps(ai)).catch((error: unknown) => error);
@@ -197,23 +198,22 @@ describe('a whole graph the check finds problems in', () => {
   const fenced = (document: unknown) => `\`\`\`json\n${JSON.stringify(document)}\n\`\`\``;
   const wiredTo = (reply: { graph: unknown }) => (reply.graph as ReturnType<typeof written>).edges[0].target_port_id;
 
-  it('is put to the model once more with what the check says, and the second answer is taken where it has fewer', async () => {
-    const ai = scripted([fenced(written('category')), fenced(written('categories'))]);
-    const reply = await generateGraph('Count the categories of a text.', { ai, target });
-    expect(ai.asked).toHaveLength(2);
-    expect(ai.asked[1].prompt).toContain('Your answer was:');
-    expect(ai.asked[1].prompt).toContain('port "category" is not an input of node "count"');
-    expect(wiredTo(reply)).toBe('categories');
-    expect(reply.calls).toHaveLength(2);
-  });
-
-  it('is put back for a port type that is none ("string"), not refused as a graph that could not be saved', async () => {
+  it('is put to the model once more with what the check says, and the second answer is taken where it has fewer: a port that is not there, and a port type that is none', async () => {
     const good = written('categories');
-    const wrong = { ...good, nodes: good.nodes.map((node) => (node.id === 'count' ? { ...node, inputs: [{ ...node.inputs[0], data_type: 'string' as never }] } : node)) };
-    const ai = scripted([fenced(wrong), fenced(good)]);
-    const reply = await generateGraph('Count the categories of a text.', { ai, target });
-    expect(ai.asked[1].prompt).toContain('Its type "string" is not a type of port');
-    expect(reply.calls).toHaveLength(2);
+    // A type that is none ("string") is put back like the rest, not refused as a graph that could not be saved.
+    const wrongType = { ...good, nodes: good.nodes.map((node) => (node.id === 'count' ? { ...node, inputs: [{ ...node.inputs[0], data_type: 'string' as never }] } : node)) };
+    for (const [wrong, said] of [
+      [written('category'), 'port "category" is not an input of node "count"'],
+      [wrongType, 'Its type "string" is not a type of port'],
+    ] as const) {
+      const ai = scripted([fenced(wrong), fenced(good)]);
+      const reply = await generateGraph('Count the categories of a text.', { ai, target });
+      expect(ai.asked, said).toHaveLength(2);
+      expect(ai.asked[1].prompt).toContain('Your answer was:');
+      expect(ai.asked[1].prompt).toContain(said);
+      expect(wiredTo(reply), said).toBe('categories');
+      expect(reply.calls, said).toHaveLength(2);
+    }
   });
 
   it('stays as it was written where the second answer cannot be read or has no fewer problems', async () => {

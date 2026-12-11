@@ -35,8 +35,7 @@ describe('docxMarkdown', () => {
   it('will not unpack more than 100 MB, however little the zip says it holds', async () => {
     const huge = Buffer.alloc(101 * 1024 * 1024);
     const packed = deflateRawSync(huge);
-    const archive = Buffer.from(zipOf({ 'word/document.xml': 'x' }));
-    // Rewrite the one entry's packed bytes to a stream that inflates to 101 MB: a zip that lies about its size.
+    // A zip by hand, whose one entry inflates to 101 MB while it says it holds one byte: a zip that lies about its size.
     const name = Buffer.from('word/document.xml');
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(8, 8); local.writeUInt32LE(packed.length, 18); local.writeUInt32LE(1, 22); local.writeUInt16LE(name.length, 26);
@@ -45,7 +44,6 @@ describe('docxMarkdown', () => {
     const directoryAt = 30 + name.length + packed.length;
     const end = Buffer.alloc(22);
     end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(1, 8); end.writeUInt16LE(1, 10); end.writeUInt32LE(46 + name.length, 12); end.writeUInt32LE(directoryAt, 16);
-    expect(archive.length).toBeGreaterThan(0);
     const lying = Uint8Array.from(Buffer.concat([local, name, packed, entry, name, end]));
     await expect(docxMarkdown(lying)).rejects.toThrow(/unpacks to more than 100 MB/);
   }, 30_000);

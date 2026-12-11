@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { RoundSnapshot, SessionView } from './client';
+import { roundSnapshot, sessionView } from '../../../../test/roundSnapshot';
 import { httpPort, port, setPort, type GuiPort } from './port';
 import { forgetSession, useSession, watchSession } from './session';
 import { startOver, startRound } from './start';
@@ -8,9 +8,6 @@ import { startOver, startRound } from './start';
  * The GUI's end of the GUI port: start and return are two halves with nothing between them but the store, and the wire is reached only
  * through `port.ts`. A port of its own -- a site embedding the GUI, a recording -- plugs in with `setPort`.
  */
-
-const view = (session: string): SessionView => ({ session, gui: {}, round: null } as unknown as SessionView);
-const round = (id: string, done: boolean): RoundSnapshot => ({ round_id: id, done, cancelled: false, result: done ? { status: 'success', node_results: [] } : null } as unknown as RoundSnapshot);
 
 /** A port that records what the GUI does to it, and lets the test speak for the tool. */
 function fake() {
@@ -21,14 +18,14 @@ function fake() {
       requirements: async () => [],
       start: async (event) => { calls.push(`start ${event}`); return { round_id: 'r1' }; },
       stop: async (id) => { calls.push(`stop ${id}`); },
-      reset: async () => { calls.push('reset'); return view('s2'); },
+      reset: async () => { calls.push('reset'); return sessionView('s2'); },
     },
     model: {
       context: async () => ({ provider: 'p', model: 'm', tokens: 100_000, source: 'assumed' }),
       compact: async () => 'short',
     },
     back: {
-      session: async () => view('s1'),
+      session: async () => sessionView('s1'),
       watch(listeners) { on = listeners; calls.push('watch'); return () => { calls.push('unwatch'); on = null; }; },
     },
   };
@@ -50,15 +47,13 @@ describe('the GUI port of the built-in GUI', () => {
     const { plugged, calls, tell } = fake();
     setPort(plugged);
     const stop = watchSession();
-    tell().session(view('s1'));
+    tell().session(sessionView('s1'));
     expect(useSession.getState().view?.session).toBe('s1');
 
     await startRound('picked', { values: { pick: 'b' }, by: 'pick' });
     expect(calls).toEqual(['watch', 'start picked']);
-    // What the round was sent is let go of once the tool says the round ran to its end.
-    useSession.setState({ edits: { pick: 'b' } });
-    tell().round(round('r1', false));
-    tell().round(round('r1', true));
+    tell().round(roundSnapshot('r1', { done: false, result: null }));
+    tell().round(roundSnapshot('r1'));
     expect(useSession.getState().round?.done).toBe(true);
 
     await startOver();
@@ -83,7 +78,7 @@ describe('the GUI port of the built-in GUI', () => {
     useSession.setState({ edits: { pick: 'b' } });
     await startOver();
     expect(useSession.getState().edits).toEqual({ pick: 'b' });
-    plugged.start.reset = async () => view('s2');
+    plugged.start.reset = async () => sessionView('s2');
     await startOver();
     expect(useSession.getState().edits).toEqual({});
   });

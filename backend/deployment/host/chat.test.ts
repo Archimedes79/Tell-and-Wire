@@ -35,13 +35,21 @@ async function tool() {
       },
     }),
   });
-  return { session, asked };
+  const say = (chat: unknown) => session.run({ node_id: 'send', port_id: 'data' }, { values: { chat }, by: 'chat' });
+  return { session, asked, say };
 }
 
 describe('a chat block asks the model besides a round', () => {
+  it('remembers the turn, and sends it as history with the next one', async () => {
+    const { session, asked, say } = await tool();
+    await say('What is 2+2?');
+    expect(session.view().gui.chat).toEqual({ messages: [{ role: 'user', text: 'What is 2+2?' }, { role: 'assistant', text: 'ok' }], pending: '' });
+    await say('And plus 2?');
+    expect(asked[1].prompt).toBe('history:\nUser: What is 2+2?\n\nAssistant: ok\n\nmessage:\nAnd plus 2?');
+  });
+
   it('shortens the oldest turns with one call, and sends the summary with the next message', async () => {
-    const { session, asked } = await tool();
-    const say = (chat: unknown) => session.run({ node_id: 'send', port_id: 'data' }, { values: { chat }, by: 'chat' });
+    const { session, asked, say } = await tool();
     let chat = chatValue({});
     for (let at = 1; at <= 4; at += 1) {
       await say({ ...chat, pending: `question ${at}` });

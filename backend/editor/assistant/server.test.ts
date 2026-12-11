@@ -4,9 +4,10 @@ import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promis
 import { PassThrough } from 'node:stream';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import type { AiService, Runtime } from '../../../graph/nodes/Runtime.ts';
+import type { AiService } from '../../../graph/nodes/Runtime.ts';
 import { mcpToolService } from '../../deployment/runtime/ai/tools.ts';
 import { forgetSeen } from '../../deployment/project/folder.ts';
+import { quietRuntime } from '../../deployment/runtime/test/fakes.ts';
 import type { Problem } from '../../../graph/wiring.ts';
 import { createGraphTools, type GraphTools } from './tools.ts';
 import { serveStdio } from './transport.ts';
@@ -67,23 +68,16 @@ const fenced = (graph: unknown, explanation = 'It greets.'): string =>
 /** What the code runner was last handed, so a test can see which body ran. */
 let ranBody = '';
 
-const fakeRuntime = (): Runtime => ({
-  files: {
-    resolve: (path) => path,
-    inProject: (path) => path,
-    wired: (path) => path,
-    size: async () => 0,
-    read: async () => { throw new Error('no files in this test'); },
-    write: async () => { throw new Error('no files in this test'); },
-    list: async () => [],
-  },
+const noFiles = async () => { throw new Error('no files in this test'); };
+
+const fakeRuntime = () => quietRuntime({
+  files: { read: noFiles, write: noFiles },
   code: {
     async run(body, inputs) {
       ranBody = body;
       return { out: `ran on ${String(inputs.in)}` };
     },
   },
-  ai: replying('unused'),
 });
 
 let root: string;
@@ -235,6 +229,30 @@ describe('save_graph', () => {
     await tools.call('graph_interface', { path: 'proj/graph-flow.json' });
     expect((await tools.call('save_graph', { path: 'proj/graph-flow.json', graph: document('function run() { return { out: 3 }; }') })).isError).toBeUndefined();
     expect(await readFile(path('nodes', 'work', 'code.js'), 'utf8')).toContain('out: 3');
+  });
+});
+
+describe('run_graph', () => {
+  it('says which node failed and why while the others say what they did: an answer to read, not a refusal', async () => {
+    // The code runner throws for one body only: the rest of the round is the engine's.
+    const runtime = () => quietRuntime({
+      code: { run: async (body) => { if (body.includes('boom')) throw new Error('no good'); return { out: 'fine' }; } },
+    });
+    const tools = toolsWith({ runtime });
+    const graph = graphOf(
+      [textData('greeting'), code('boom', '// boom'), code('fine', '// fine'), { ...output('lost'), label: 'Lost' }, { ...output('kept'), label: 'Kept' }],
+      [edge('e1', 'greeting.text', 'boom.in'), edge('e2', 'greeting.text', 'fine.in'), edge('e3', 'boom.out', 'lost.value'), edge('e4', 'fine.out', 'kept.value')],
+    );
+    expect((await tools.call('save_graph', { path: 'partly.json', graph })).isError).toBeUndefined();
+
+    const ran = await answer(tools, 'run_graph', { path: 'partly.json' });
+    expect(ran.isError).toBeUndefined();
+    expect(ran.json.status).toBe('partial');
+    expect(ran.json.nodes).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'boom', status: 'error', error: expect.stringContaining('no good') }),
+      expect.objectContaining({ id: 'fine', status: 'success', outputs: { out: 'fine' } }),
+    ]));
+    expect(ran.json.outputs).toMatchObject({ kept: 'fine' });
   });
 });
 

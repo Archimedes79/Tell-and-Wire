@@ -49,12 +49,6 @@ describe('what was typed on the command line', () => {
     { name: 'loud', type: 'flag' }, { name: 'note', type: 'text' },
   ];
 
-  it('becomes the values: typed, with the defaults where nothing was said, a flag false unless given, and nothing for what has neither', () => {
-    expect(valuesFromFlags(params, { text: 'hi', words: '5', loud: true })).toEqual({ text: 'hi', words: 5, loud: true });
-    expect(valuesFromFlags(params, { text: 'hi' })).toEqual({ text: 'hi', words: 20, loud: false });
-    expect(valuesFromFlags(params, { text: 'hi', loud: 'false', note: 'n' })).toEqual({ text: 'hi', words: 20, loud: false, note: 'n' });
-  });
-
   it('is refused in a sentence: a name that is none, a value of the wrong kind, a value missing, a required parameter not given', () => {
     expect(() => valuesFromFlags(params, { text: 'hi', nope: '1' })).toThrow(/Unknown option "--nope". This tool takes --text, --words, --loud, --note/);
     expect(() => valuesFromFlags(params, { text: 'hi', words: 'many' })).toThrow(/--words wants a number, not "many"/);

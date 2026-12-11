@@ -8,11 +8,12 @@
 
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { launch, stopTree, unzip } from './unzippedProduct.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const windows = process.platform === 'win32';
@@ -27,50 +28,6 @@ after(() => {
   for (const child of started) stopTree(child);
   rmSync(work, { recursive: true, force: true });
 });
-
-/**
- * Unzip *zip* into *into* with the tools a person has: Info-ZIP's unzip on
- * Linux, and on Windows 10 and later its own tar.exe -- bsdtar, which reads a
- * zip. Named by its place, not looked up: in a Git Bash, PATH finds GNU tar
- * first, which reads no zip and takes "C:" for a host to connect to.
- */
-function unzip(zip, into) {
-  return windows
-    ? spawnSync(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe'), ['-xf', zip, '-C', into], { encoding: 'utf8' })
-    : spawnSync('unzip', ['-q', zip, '-d', into], { encoding: 'utf8' });
-}
-
-/** On Windows the launcher is cmd.exe with node under it; killing cmd.exe alone orphans node. */
-function stopTree(child) {
-  if (child.exitCode !== null) return;
-  if (windows) spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']);
-  else child.kill();
-}
-
-/** Start the launcher as a double-click would: its path, from some other folder; resolves to the URL it serves on. */
-function launch() {
-  // Its own settings file: setting a tool server up below must not land in a real one.
-  const env = { ...process.env, TW_NO_BROWSER: '1', TW_NO_PAUSE: '1', TW_SETTINGS: join(work, 'ai-settings.json') };
-  // PORT is removed, not emptied; keys are matched without regard to case (`Path` on Windows).
-  for (const key of Object.keys(env)) if (key.toUpperCase() === 'PORT') delete env[key];
-  const child = spawn(windows ? process.env.ComSpec || 'cmd.exe' : launcher, windows ? ['/d', '/c', launcher] : [], {
-    cwd: work, env, stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  started.push(child);
-  let output = '';
-  const served = new Promise((found, failed) => {
-    const look = (chunk) => {
-      output += chunk;
-      const url = /Serving on (http:\/\/\S+)/.exec(output)?.[1];
-      if (url) found(url);
-    };
-    child.stdout.on('data', look);
-    child.stderr.on('data', look);
-    child.on('exit', (code) => failed(new Error(`the launcher ended (${code}) before serving:\n${output}`)));
-  });
-  const ended = new Promise((done) => child.on('exit', done));
-  return { child, served, ended };
-}
 
 test('the zip holds what a person runs, and its launcher starts from its own folder and serves the editor', async () => {
   assert.ok(existsSync(join(root, 'frontend', 'dist', 'index.html')), 'build the editor first: npm run build');
@@ -90,7 +47,9 @@ test('the zip holds what a person runs, and its launcher starts from its own fol
   // "Permission denied" was every Mac and Linux user's first ./run.sh.
   if (!windows) assert.ok(statSync(join(folder, 'run.sh')).mode & 0o111, 'run.sh is executable once unzipped');
 
-  const run = launch();
+  // From some other folder than its own, and with a settings file of its own: setting a tool server up below must not land in a real one.
+  const run = launch({ launcher, cwd: work, settings: join(work, 'ai-settings.json') });
+  started.push(run.child);
   const served = await run.served;
   const page = await fetch(served);
   assert.equal(page.status, 200);

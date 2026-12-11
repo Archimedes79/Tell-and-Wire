@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { providerStatus, save, status } from './settings.ts';
@@ -13,10 +13,15 @@ import { aiSetting, readSettingsFile } from '../deployment/runtime/ai/settings.t
  * into their real file.
  */
 
-afterEach(() => { vi.unstubAllGlobals(); });
+const made: string[] = [];
+afterEach(async () => {
+  vi.unstubAllGlobals();
+  await Promise.all(made.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+});
 
 async function own(contents?: unknown) {
   const dir = await mkdtemp(join(tmpdir(), 'ai-settings-'));
+  made.push(dir);
   const file = join(dir, 'ai-settings.json');
   if (contents !== undefined) await writeFile(file, JSON.stringify(contents));
   const env = { TW_SETTINGS: file } as Record<string, string | undefined>;

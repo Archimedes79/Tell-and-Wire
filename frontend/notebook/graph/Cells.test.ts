@@ -54,14 +54,6 @@ async function type(target: HTMLInputElement | HTMLTextAreaElement | HTMLSelectE
 const window0 = () => store().doc!.windows[0];
 
 describe('the cells of a window', () => {
-  it('has a card each for what is asked, what is done and what is shown, as the list of the design does', () => {
-    expect(screen.querySelector('[aria-label="Ask"]')).not.toBeNull();
-    expect(screen.querySelector('[aria-label^="Do:"]')).not.toBeNull();
-    expect(screen.querySelector('[aria-label^="Show:"]')).not.toBeNull();
-    expect(screen.textContent).toContain('takes:');
-    expect(screen.textContent).toContain('gives:');
-  });
-
   it('adds a field, a step and an output with the buttons, and takes one away', async () => {
     await click(button('+ Number'));
     await click(button('+ Do'));
@@ -106,9 +98,9 @@ describe('the cells of a window', () => {
     expect(window0().steps[0].code).toBe('function run(inputs) { return { result: 1 }; }');
   });
 
-  it('lights the card of an element when it is pointed at, and says so when nothing would start the window', async () => {
+  it('lights the card of an element when it is pointed at, and says that nothing starts the window once its button is unticked', async () => {
     const key = inBlock(window0(), window0().inputs[0]);
-    await act(async () => { screen.querySelector<HTMLElement>(`#cell-${key}`)!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); screen.querySelector<HTMLElement>(`#cell-${key}`)!.dispatchEvent(new Event('mouseenter')); });
+    await act(async () => { screen.querySelector<HTMLElement>(`#cell-${key}`)!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); });
     expect(store().hot).toBe(key);
     await click(screen.querySelector<HTMLInputElement>('input[type="checkbox"]')!);
     expect(window0().trigger).toMatchObject({ button: false });

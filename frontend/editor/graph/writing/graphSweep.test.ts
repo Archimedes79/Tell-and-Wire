@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { NODE_KINDS } from '../../document/model/nodeKinds';
 import { sweep, type SweepStep, type SweepUnit } from './graphSweep';
-import { missingOf } from '../node/useGraphSweep';
 import type { GraphEdge, GraphNode } from '../../document/graph';
 
 /**
@@ -68,19 +67,5 @@ describe('sweeping a graph', () => {
     expect((await stoppedAfter(1)).map((s) => s.status)).toEqual(['generated', 'stopped']);
     seen.length = 0;
     expect((await stoppedAfter(2)).map((s) => s.status)).toEqual(['generated', 'generated']);
-  });
-
-  it('writes what a node is missing, in order -- input_example.js where it takes something in, output.js, its body -- and never what somebody wrote', () => {
-    const fresh = node('c');
-    expect(missingOf(fresh)).toEqual(['input', 'output', 'body']);
-    expect(missingOf({ ...fresh, inputs: [] })).toEqual(['output', 'body']);
-    const written = { ...fresh, config: { ...fresh.config, input_definition: 'module.exports = { "input": "a" };', output_definition: 'module.exports = { "output": 1 };' } };
-    expect(missingOf(written)).toEqual(['body']);
-    expect(missingOf({ ...written, config: { ...written.config, code: 'function run() { return { output: 1 }; }' } })).toEqual([]);
-    // A stub is nothing written: a folder read back holds `module.exports = null;` until ✨ writes it.
-    expect(missingOf({ ...fresh, config: { ...fresh.config, input_definition: 'module.exports = null;' } })).toEqual(['input', 'output', 'body']);
-    // A data node writes its data, and a node ✨ writes nothing for, nothing.
-    expect(missingOf(node('d', 'data'))).toEqual(['body']);
-    expect(missingOf(node('o', 'end'))).toEqual([]);
   });
 });

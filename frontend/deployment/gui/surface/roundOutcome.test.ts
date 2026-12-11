@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RoundSnapshot } from '../kit/api/client';
+import { roundSnapshot } from '../../../test/roundSnapshot';
 import { roundStatus } from './DeliveredHeader';
 import { roundError } from './guiInUse';
 
@@ -11,7 +12,7 @@ import { roundError } from './guiInUse';
  */
 
 const round = (result: { status: string; error?: string } | null, extra: Partial<RoundSnapshot> = {}): RoundSnapshot =>
-  ({ done: true, cancelled: false, error: null, result, ...extra }) as unknown as RoundSnapshot;
+  roundSnapshot('r', { result: result && ({ node_results: [], outputs: {}, ...result } as RoundSnapshot['result']), ...extra });
 
 describe('how a delivered tool says a run went', () => {
   it('says why and that it failed, for a run that stopped and for one that went in part', () => {

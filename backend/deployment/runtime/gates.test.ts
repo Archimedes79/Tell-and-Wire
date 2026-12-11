@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Graph } from '../../../graph/graph.ts';
 import { executeGraph } from './executor.ts';
-import { edge, graphOf, node, quietRuntime } from './test/fakes.ts';
+import { edge, graphOf, inProcessCode, node, quietRuntime, start } from './test/fakes.ts';
 import { registry } from '../../../graph/nodes/registry.ts';
 import { RUN_PORT } from '../../../graph/triggers.ts';
 import { Latch } from './latch.ts';
@@ -14,12 +14,9 @@ import { Latch } from './latch.ts';
  * is which nodes run and what reaches them, and a router has to compute.
  */
 
-/** A start point the GUI starts, holding what the GUI sent it last. */
-const start = (id: string, values: Record<string, unknown> = {}) => node(id, 'start', { started_by: 'gui', values });
-
 let ran: string[] = [];
 const runtime = quietRuntime({
-  code: { run: async (body, inputs) => new Function('inputs', `${body}; return run(inputs);`)(inputs) as Record<string, unknown> },
+  code: inProcessCode,
   report: (event) => { if (event.type === 'node_start') ran.push(event.node_id); },
 });
 

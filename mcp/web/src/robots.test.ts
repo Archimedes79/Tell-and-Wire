@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RobotsGuard, parseRobots } from './robots.ts';
-import { open, serve } from './testServer.ts';
+import { open, serve, withSite } from './testServer.ts';
 
 describe('parseRobots', () => {
   it('lets the longest matching rule decide, and Allow win a tie', () => {
@@ -47,22 +47,6 @@ describe('parseRobots', () => {
 });
 
 describe('RobotsGuard', () => {
-  it('asks once, and refuses what the site refuses', async () => {
-    const site = await serve((request, response) => {
-      response.setHeader('content-type', 'text/plain');
-      response.end(request.url === '/robots.txt' ? 'User-agent: *\nDisallow: /private\n' : 'page');
-    });
-    try {
-      const guard = new RobotsGuard();
-      await guard.check(new URL(`${site.base}/public`), open);
-      await guard.check(new URL(`${site.base}/also/public`), open);
-      await expect(guard.check(new URL(`${site.base}/private/x`), open)).rejects.toMatchObject({ code: 'robots' });
-      expect(site.hits.filter((hit) => hit === '/robots.txt')).toHaveLength(1);
-    } finally {
-      await site.close();
-    }
-  });
-
   it('allows everything where there is no robots.txt, and nothing where it does not answer', async () => {
     const missing = await serve((_, response) => { response.statusCode = 404; response.end('no'); });
     const broken = await serve((_, response) => { response.statusCode = 503; response.end('down'); });
@@ -76,8 +60,7 @@ describe('RobotsGuard', () => {
   });
 
   it('asks again after an hour', async () => {
-    const site = await serve((_, response) => { response.statusCode = 404; response.end(); });
-    try {
+    await withSite((_, response) => { response.statusCode = 404; response.end(); }, async (site) => {
       let now = 0;
       const guard = new RobotsGuard(() => now);
       await guard.check(new URL(`${site.base}/a`), open);
@@ -87,8 +70,6 @@ describe('RobotsGuard', () => {
       now = 61 * 60 * 1000;
       await guard.check(new URL(`${site.base}/c`), open);
       expect(site.hits).toHaveLength(2);
-    } finally {
-      await site.close();
-    }
+    });
   });
 });

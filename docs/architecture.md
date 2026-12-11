@@ -149,6 +149,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `scripts/start.mjs` | Start the editor: `node scripts/start.mjs [--port 8000]`, which start.cmd, start.ps1 and start.sh call |
 | `scripts/stop-notebook.mjs` | Stop the notebook: `node scripts/stop-notebook.mjs [--port 8100]`, which stop-notebook.cmd, .ps1 and .sh call |
 | `scripts/stop.mjs` | Stop the editor: `node scripts/stop.mjs [--port 8000]`, which stop.cmd, stop.ps1 and stop.sh call |
+| `scripts/unzippedProduct.mjs` | What the two package tests do alike: unzip a download with the tools a person has, start its launcher as a double-click would, end it |
 | `start-notebook.cmd`, `start-notebook.ps1`, `start-notebook.sh` | Start the notebook (:8100), the same way (`scripts/start-notebook.mjs`). |
 | `start.cmd`, `start.ps1`, `start.sh` | Start the editor (:8000): install when the lockfile is newer, build what is stale, restart one that runs, open the page. All three call `scripts/start.mjs`. |
 | `stop-notebook.cmd`, `stop-notebook.ps1`, `stop-notebook.sh` | Stop the notebook (`scripts/stop-notebook.mjs`). |
@@ -259,6 +260,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `backend/deployment/host/serve.ts` | The server: the built gui or editor, and the routes of `api.ts` |
 | `backend/deployment/host/session.ts` | The graph in use, and what using it leaves behind |
 | `backend/deployment/host/states.ts` | States saved under a name: what a person or a memory node keeps, written out on request and read back on request |
+| `backend/deployment/host/test/echo.ts` | What the host's tests stand a served tool on: a graph that echoes what a dropdown picked, a tool of it on a port of its own, and a sleep |
 | `backend/deployment/project/folder.ts` | A graph as a folder: the project |
 | `backend/deployment/project/layout.ts` | Where things are in an install, and where a package keeps what is not the project's own |
 | `backend/deployment/project/writeWhole.ts` | A file written whole: beside it first, then over it, tried again while somebody holds it |
@@ -574,6 +576,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `frontend/index.html` | The editor's page. |
 | `frontend/postcss.config.js` | PostCSS for the page's styles (Tailwind). |
 | `frontend/tailwind.config.js` | Tailwind for the page: no colours here, every colour is a token in `deployment/gui/kit/ui/theme.ts`. |
+| `frontend/test/roundSnapshot.ts` | A round and a session as the server tells them, whole, for the tests that read them |
 | `frontend/test/runAnswers.ts` | What the definitions make of a node, as the editor's tests compare it |
 | `frontend/vite.config.ts` | The build of the editor's and the delivered tool's pages (two entries, shared chunks). |
 | `frontend/vite.licenses.ts` | Writes the licences of what the build bundles next to the page. |

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { saveNote } from './status';
+import { folderName } from './values';
 
 describe('whether the page is kept', () => {
   it('says nothing about a new page nobody touched, and says so of one that was changed and never saved', () => {
@@ -15,8 +16,7 @@ describe('whether the page is kept', () => {
 });
 
 describe('the name a project folder starts with', () => {
-  it('is the tool\'s name as a folder is named, and nothing where the name says nothing', async () => {
-    const { folderName } = await import('./values');
+  it('is the tool\'s name as a folder is named, and nothing where the name says nothing', () => {
     expect(folderName('Expense overview')).toBe('expense_overview');
     expect(folderName('  Café: Zahlen & Zeiten! ')).toBe('cafe_zahlen_zeiten');
     expect(folderName('Übersicht Größe')).toBe('uebersicht_groesse');

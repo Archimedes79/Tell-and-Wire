@@ -11,6 +11,8 @@ let nodesOf: (event: string) => NodeResult[] = () => [];
 let started = 0;
 /** What the host holds in the chat blocks after a round. */
 let talk: Record<string, unknown> = {};
+/** Rounds that go on until they are stopped. */
+let hanging = false;
 vi.mock('./api', async (actual) => ({
   ...(await actual<typeof import('./api')>()),
   call: vi.fn(async (route: string, body: Record<string, unknown>) => {
@@ -18,8 +20,12 @@ vi.mock('./api', async (actual) => ({
     if (route === 'holdGraph') return { session: 'held', dropped: [] };
     if (route === 'startRound') {
       const id = `round-${++started}`;
-      rounds[id] = { round_id: id, done: true, cancelled: false, completed: 1, total: 1, error: null, result: { status: 'success', node_results: nodesOf(String(body.event)), outputs: {} } as never };
+      rounds[id] = { round_id: id, done: !hanging, cancelled: false, completed: 1, total: 1, error: null, result: { status: 'success', node_results: nodesOf(String(body.event)), outputs: {} } as never };
       return { session: 'held', round_id: id, total: 1 };
+    }
+    if (route === 'stopRound') {
+      rounds[String(body.id)] = { ...rounds[String(body.id)], done: true, cancelled: true };
+      return {};
     }
     if (route === 'round') return rounds[String(body.id)];
     if (route === 'session') return { shown: { second_out_result: 'made by second', first_out_result: 'made by first' }, gui: talk };
@@ -29,7 +35,7 @@ vi.mock('./api', async (actual) => ({
 }));
 
 const { useNotebook } = await import('./store');
-const { runWindow, runAll, forgetRuns } = await import('./runs');
+const { runWindow, runAll, stopRuns, forgetRuns } = await import('./runs');
 
 const ok = (id: string): NodeResult => ({ node_id: id, status: 'success', inputs: {}, outputs: {} });
 const idle = (id: string): NodeResult => ({ node_id: id, status: 'skipped', inputs: {}, outputs: {}, messages: ['Nothing arrived on any of its inputs, so there was nothing to ask.'] });
@@ -51,7 +57,7 @@ const twoWindows = (): Windows => ({
 
 describe('running windows', () => {
   beforeEach(() => {
-    asked.length = 0; rounds = {}; started = 0; talk = {};
+    asked.length = 0; rounds = {}; started = 0; talk = {}; hanging = false;
     nodesOf = (event) => [ok(event), ok(`${event}_result`)];
     useNotebook.getState().start(twoWindows());
   });
@@ -149,6 +155,53 @@ describe('running windows', () => {
     asked.length = 0;
     await runAll();
     expect(events()).toEqual([]);
+  });
+
+  it('ends the round that goes when Stop is pressed and starts none behind it, also when Stop comes before the round was first asked after', async () => {
+    hanging = true;
+    const running = runWindow('second');
+    await vi.waitFor(() => expect(asked.some((one) => one.route === 'round')).toBe(true));
+    await stopRuns();
+    await running;
+    expect(asked.find((one) => one.route === 'stopRound')!.body).toMatchObject({ id: 'round-1' });
+    expect(events()).toEqual(['first']);
+    expect(useNotebook.getState().results.first.outcome).toBe('stopped');
+    expect(useNotebook.getState().results.second.outcome).toBe('stopped');
+    expect(useNotebook.getState().going).toEqual([]);
+
+    // Pressed while the round is only being started: it is ended as soon as there is a round, and does not go on for ever.
+    useNotebook.getState().start(twoWindows());
+    asked.length = 0;
+    const starting = runWindow('first');
+    await stopRuns();
+    await starting;
+    expect(asked.some((one) => one.route === 'stopRound')).toBe(true);
+    expect(useNotebook.getState().results.first.outcome).toBe('stopped');
+  });
+
+  it('starts no round for a window that reads a file with none chosen, or a number outside its range, and says why', async () => {
+    const reading: Windows = {
+      name: 'Reader', description: '',
+      windows: [{
+        id: 'reads', title: 'Reads', span: 8,
+        inputs: [{ name: 'File', kind: 'file' }, { name: 'Count', kind: 'number', min: 1, max: 9, value: 99 }],
+        steps: [{ name: 'Words', sentence: 'Count the words of @File.', how: 'ai' }], outputs: [{ name: 'Words', kind: 'text', rows: 2 }],
+      }],
+    };
+    useNotebook.getState().start(reading);
+    await runWindow('reads');
+    expect(events()).toEqual([]);
+    expect(useNotebook.getState().results.reads).toMatchObject({ outcome: 'empty', message: 'Nothing to do: choose a file for "File" first.' });
+
+    useNotebook.getState().setValue('reads_in_file', 'data/x.csv');
+    await runWindow('reads');
+    expect(events()).toEqual([]);
+    expect(useNotebook.getState().results.reads).toMatchObject({ outcome: 'empty', message: 'Nothing to do: "Count" takes a number from 1 to 9. Change it, or its range under Ask.' });
+
+    useNotebook.getState().setValue('reads_in_count', 5);
+    await runWindow('reads');
+    expect(events()).toEqual(['reads']);
+    expect(useNotebook.getState().results.reads.outcome).toBe('done');
   });
 
   it('runs all that are not current, in the order of the page, and forgets them when asked', async () => {

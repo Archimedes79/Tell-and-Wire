@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import type { RoundSnapshot } from '../gui/kit/api/client';
 import { useSession } from '../gui/kit/api/session';
 import { windowsToGraph, type Windows } from '../../../gui/notebook/windows.ts';
-import { afterRun, afterEdit, type Done } from '../../../gui/windows/order.ts';
+import { roundSnapshot } from '../../test/roundSnapshot';
 import { forgetRuns, problemOf, runWindows, succeeded, useWindowRuns } from './windowRuns';
 import { isCurrent, isWindows, pageWindows, planFor, recorded, type RunOf } from './windowsInUse';
 import { cramped } from './WindowsSurface';
@@ -31,15 +31,11 @@ const DOC: Windows = {
 };
 const blocks = windowsToGraph(DOC).gui!.blocks as never[];
 const windows = pageWindows(blocks);
+const pagesOf = (doc: Windows) => pageWindows(windowsToGraph(doc).gui!.blocks as never[]);
 
 /** What the page holds in each input block: the design's, unless something was set. */
 let typed: Record<string, unknown> = {};
 const held = (id: string): unknown => (id in typed ? typed[id] : id === 'summarize_in_text' ? 'A long text.' : undefined);
-
-const snapshot = (id: string, over: Partial<RoundSnapshot> = {}): RoundSnapshot => ({
-  round_id: id, done: true, cancelled: false, completed: 1, total: 1, current_label: '', running: [], finished: {}, item_done: 0, item_total: 0,
-  idle_seconds: null, error: null, result: { status: 'success', node_results: [], outputs: {} }, outputs: {}, started: null, ...over,
-});
 
 beforeEach(() => {
   typed = {};
@@ -76,22 +72,6 @@ describe('the windows of a gui', () => {
     expect(isCurrent(windows, runs, held, 'english')).toBe(false);
     expect(planFor(windows, runs, held, 'english')).toEqual(['english']);
   });
-
-  it('are held by the page as the editor\'s model holds them: the same runs, the same order', () => {
-    // The model keeps sets of what ran and what changed; the page derives them. After the same things, the same answer.
-    const model: Done = { ran: new Set<string>(), changed: new Set<string>() };
-    const linked = windows.map((one) => ({ id: one.id, after: one.after }));
-    let runs: Record<string, RunOf> = {};
-    let done = model;
-    for (const id of ['summarize', 'english', 'summarize']) {
-      done = afterRun(linked, done, id);
-      runs = recorded(runs, windows.find((one) => one.id === id)!, held);
-    }
-    done = afterEdit(done, 'summarize');
-    typed = { summarize_in_text: 'Another text.' };
-    expect(planFor(windows, runs, held, 'english')).toEqual(['summarize', 'english']);
-    expect([...done.changed].sort()).toEqual(['english', 'summarize']);
-  });
 });
 
 describe('running a window', () => {
@@ -103,7 +83,7 @@ describe('running a window', () => {
       started.push(event);
       count += 1;
       const id = `r${count}`;
-      queueMicrotask(() => useSession.setState({ round: snapshot(id, fail.includes(event) ? { result: { status: 'error', node_results: [], outputs: {}, error: 'no' }, error: 'no' } : {}) }));
+      queueMicrotask(() => useSession.setState({ round: roundSnapshot(id, fail.includes(event) ? { result: { status: 'error', node_results: [], outputs: {}, error: 'no' }, error: 'no' } : {}) }));
     };
     return { started, run };
   }
@@ -120,23 +100,26 @@ describe('running a window', () => {
     expect(started).toEqual(['summarize', 'english', 'english']);
   });
 
-  it('stops where a round failed, and counts what did not run as not run', async () => {
+  it('stops where a round failed, counts what did not run as not run, and keeps what failed for the window until the runs are forgotten', async () => {
     const { started, run } = host(['summarize']);
     expect(await runWindows({ windows, id: 'english', held, run })).toEqual([]);
     expect(started).toEqual(['summarize']);
     expect(useWindowRuns.getState().runs).toEqual({});
+    expect(useWindowRuns.getState().problems.summarize).toEqual({ state: 'failed', message: 'no' });
+    forgetRuns();
+    expect(useWindowRuns.getState().problems).toEqual({});
   });
 
   it('counts a round in which a node had nothing to do as not run: the window after it would only be handed that', async () => {
     const idle = { node_id: 'summarize_summary', status: 'skipped' as const, inputs: {}, outputs: {}, error: null };
-    expect(succeeded(snapshot('a', { result: { status: 'success', node_results: [idle], outputs: {} } }), 'summarize')).toBe(false);
-    expect(succeeded(snapshot('b', { result: { status: 'success', node_results: [{ ...idle, held: true }], outputs: {} } }), 'summarize')).toBe(true);
+    expect(succeeded(roundSnapshot('a', { result: { status: 'success', node_results: [idle], outputs: {} } }), 'summarize')).toBe(false);
+    expect(succeeded(roundSnapshot('b', { result: { status: 'success', node_results: [{ ...idle, held: true }], outputs: {} } }), 'summarize')).toBe(true);
     // Another window's node idle in the same round is not this window's doing.
-    expect(succeeded(snapshot('c', { result: { status: 'success', node_results: [idle], outputs: {} } }), 'english')).toBe(true);
+    expect(succeeded(roundSnapshot('c', { result: { status: 'success', node_results: [idle], outputs: {} } }), 'english')).toBe(true);
     // Nor when its id begins that window's: "summarize" does not own the nodes of "summarize_2".
     const next = { ...idle, node_id: 'summarize_2_summary' };
-    expect(succeeded(snapshot('d', { result: { status: 'success', node_results: [next], outputs: {} } }), 'summarize', ['summarize', 'summarize_2'])).toBe(true);
-    expect(succeeded(snapshot('e', { result: { status: 'success', node_results: [next], outputs: {} } }), 'summarize_2', ['summarize', 'summarize_2'])).toBe(false);
+    expect(succeeded(roundSnapshot('d', { result: { status: 'success', node_results: [next], outputs: {} } }), 'summarize', ['summarize', 'summarize_2'])).toBe(true);
+    expect(succeeded(roundSnapshot('e', { result: { status: 'success', node_results: [next], outputs: {} } }), 'summarize_2', ['summarize', 'summarize_2'])).toBe(false);
   });
 
   it('does not start a window that reads a file, with none chosen: it says so', async () => {
@@ -149,7 +132,7 @@ describe('running a window', () => {
         outputs: [{ name: 'Words', kind: 'text', rows: 2 }],
       }],
     };
-    const pages = pageWindows(windowsToGraph(reading).gui!.blocks as never[]);
+    const pages = pagesOf(reading);
     const { started, run } = host();
     expect(await runWindows({ windows: pages, id: 'read', held: () => '', run })).toEqual([]);
     expect(started).toEqual([]);
@@ -158,7 +141,7 @@ describe('running a window', () => {
     expect(await runWindows({ windows: pages, id: 'read', held: () => 'data/x.csv', run })).toEqual(['read']);
   });
 
-  it('stops where a question is waiting, and where no round began', async () => {
+  it('stops where a question is waiting', async () => {
     const asked = host();
     expect(await runWindows({ windows, id: 'english', held, run: asked.run, asking: () => true })).toEqual([]);
     expect(asked.started).toEqual(['summarize']);
@@ -186,7 +169,7 @@ describe('a window that is a chat', () => {
       name: 'Chat', description: '',
       windows: [{ id: 'talk', title: 'Talk', span: 12, inputs: [], steps: [{ name: 'Reply', sentence: 'Answer @Chat.message.', how: 'ai' }], outputs: [{ name: 'Chat', kind: 'chat', rows: 6 }] }],
     };
-    const [window] = pageWindows(windowsToGraph(chat).gui!.blocks as never[]);
+    const [window] = pagesOf(chat);
     expect(window.starter).toBe('talk_out_chat');
     expect(window.inputs).toEqual([]);
     const runs = recorded({}, window, () => undefined);
@@ -197,7 +180,7 @@ describe('a window that is a chat', () => {
 
 describe('a window that came to nothing says why', () => {
   const node = (node_id: string, status: string, rest: Record<string, unknown> = {}) => ({ node_id, status, inputs: {}, outputs: {}, error: null, ...rest });
-  const round = (nodes: unknown[], over: Partial<RoundSnapshot> = {}) => snapshot('r', { result: { status: 'partial', node_results: nodes as never, outputs: {} }, ...over });
+  const round = (nodes: unknown[], over: Partial<RoundSnapshot> = {}) => roundSnapshot('r', { result: { status: 'partial', node_results: nodes as never, outputs: {} }, ...over });
 
   it('with the words of its own node that failed, not another window\'s', () => {
     const failed = round([node('summarize_summary', 'error', { error: 'TypeError: x is not a function' }), node('english_english', 'skipped')]);
@@ -209,29 +192,18 @@ describe('a window that came to nothing says why', () => {
   it('as nothing to do when an input was left empty, and as nothing at all when it was stopped or went well', () => {
     expect(problemOf(round([node('summarize_summary', 'skipped', { messages: ['No file chosen.'] })]), 'summarize')).toEqual({ state: 'empty', message: 'No file chosen.' });
     expect(problemOf(round([node('summarize_summary', 'error', { error: 'x' })], { cancelled: true }), 'summarize')).toBeNull();
-    expect(problemOf(snapshot('ok'), 'summarize')).toBeNull();
-  });
-
-  it('is kept on the page for the window, and goes when it is run again', async () => {
-    useSession.setState({ round: null });
-    const bad = round([node('summarize_summary', 'error', { error: 'It broke.' })]);
-    const run = async () => { useSession.setState({ round: bad }); };
-    const ran = await runWindows({ windows, id: 'summarize', held, run });
-    expect(ran).toEqual([]);
-    expect(useWindowRuns.getState().problems.summarize).toEqual({ state: 'failed', message: 'It broke.' });
-    forgetRuns();
-    expect(useWindowRuns.getState().problems).toEqual({});
+    expect(problemOf(roundSnapshot('ok'), 'summarize')).toBeNull();
   });
 });
 
 describe('a window whose buttons the cells cannot hold', () => {
   it('is stacked when a button of its cells is narrower than its label, and left as drawn when it fits', () => {
-    const wide = pageWindows(windowsToGraph({ ...DOC, windows: [{ ...DOC.windows[0], trigger: { label: 'Summarize all' } }] }).gui!.blocks as never[]);
+    const wide = pagesOf({ ...DOC, windows: [{ ...DOC.windows[0], trigger: { label: 'Summarize all' } }] });
     // Two cells of 36 px and a gap are 86 px: "Summarize all" wants about 120.
     expect(cramped(wide[0], 36)).toBe(true);
     expect(cramped(wide[0], 56)).toBe(false);
     // A short word fits sooner.
-    const short = pageWindows(windowsToGraph(DOC).gui!.blocks as never[]);
+    const short = pagesOf(DOC);
     expect(cramped(short[0], 40)).toBe(false);
   });
 });

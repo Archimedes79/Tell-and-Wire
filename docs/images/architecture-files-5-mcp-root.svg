@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="936" viewBox="0 0 936 1316.5" role="img">
 <title>The tool servers and the root: mcp/, scripts/, start and stop files</title>
-<desc>mcp/ are the tool servers that come with it, each a program of its own; the root holds how everything is started, built and packaged. 41 rows: each file with what it does.</desc>
+<desc>mcp/ are the tool servers that come with it, each a program of its own; the root holds how everything is started, built and packaged. 42 rows: each file with what it does.</desc>
 <style>svg{font-family:Segoe UI,Helvetica,Arial,sans-serif}.bg{fill:#ffffff}.h{font-size:19px;font-weight:600;fill:#1f1e1d}.n{font-size:12.5px;fill:#5f5e5a}.d{font-size:13px;font-weight:600;fill:#633806}.f{font-family:Consolas,Menlo,monospace;font-size:11.5px;font-weight:600;fill:#1f1e1d}.r{font-size:11px;fill:#5f5e5a}.box{fill:#FAEEDA;stroke:#854F0B;stroke-width:.6}.row{stroke:#854F0B;stroke-opacity:.25}@media (prefers-color-scheme:dark){.bg{fill:#1c1c1a}.h,.f{fill:#e8e6dc}.n,.r{fill:#b4b2a9}.d{fill:#FAC775}.box{fill:#262624;stroke:#EF9F27}.row{stroke:#EF9F27}}</style>
 <rect class="bg" width="936" height="1316.5"/>
 <text class="h" x="20" y="34">The tool servers and the root: mcp/, scripts/, start and stop files</text>
-<text class="n" x="20" y="54">mcp/ are the tool servers that come with it, each a program of its own; the root holds how everything is started, built and packaged. (41 rows)</text>
+<text class="n" x="20" y="54">mcp/ are the tool servers that come with it, each a program of its own; the root holds how everything is started, built and packaged. (42 rows)</text>
 <g>
 <rect class="box" x="20" y="78" width="440" height="268.5" rx="9"/>
 <text class="d" x="34" y="100">(root)/</text>
@@ -168,5 +168,12 @@
 <text class="f" x="490" y="1252">stop.mjs</text>
 <text class="r" x="498" y="1266.5">Stop the editor: node scripts/stop.mjs [--port 8000], which stop.cmd, stop.ps1 and</text>
 <text class="r" x="498" y="1281">stop.sh call</text>
+</g>
+<g>
+<rect class="box" x="20" y="1055" width="440" height="91.5" rx="9"/>
+<text class="d" x="34" y="1077">scripts (cont.)/</text>
+<text class="f" x="34" y="1102">unzippedProduct.mjs</text>
+<text class="r" x="42" y="1116.5">What the two package tests do alike: unzip a download with the tools a person has,</text>
+<text class="r" x="42" y="1131">start its launcher as a double-click would, end it</text>
 </g>
 </svg>

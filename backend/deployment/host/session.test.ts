@@ -15,6 +15,7 @@ import { loadGraph, STATE_FILE, stateFileOf } from '../project/folder.ts';
 import { saveGraph, writeProject } from '../../authoring/write.ts';
 import { folderProblems } from '../../editor/project/folderCheck.ts';
 import { writeBundle } from '../../editor/project/deploy/bundle.ts';
+import { wait } from './test/echo.ts';
 
 /**
  * A graph in use, and what using it leaves behind: the rules of "State" in
@@ -33,7 +34,6 @@ const inProcess: Runtime['code'] = {
 };
 const fake: SessionOptions['runtime'] = (report) => quietRuntime({ code: inProcess, report });
 const open = (graph: Graph, file?: string) => Session.open(graph, { runtime: fake, file, gui: guiHooks });
-const wait = (ms: number) => new Promise((wake) => setTimeout(wake, ms));
 const scratch = async () => join(await mkdtemp(join(tmpdir(), 'session-')), 'state.json');
 const NOTHING = { nodes: {}, gui: {} };
 
@@ -77,22 +77,16 @@ const PICKED = { node_id: 'picked', port_id: 'data' };
 const picked = (session: Session, values: Record<string, unknown> = {}) => session.run(PICKED, { values, by: 'pick' });
 
 describe('state', () => {
-  it('is what a round leaves, kept in the session and never in the design it was handed', async () => {
-    const design = counter();
+  it('is what a round leaves, kept in the session and never in the design it was handed -- listed by name and whole from the design on, and shown by a block of the GUI', async () => {
+    const design = { ...counter(), gui: { blocks: [{ id: 'total', kind: 'text_io', mode: 'output', shows: 'count' }] } };
     const session = await open(design);
-    await session.run(null);
-    await session.run(null);
-    expect(session.kept()).toEqual({ nodes: { count: { total: 2 } }, gui: {} });
-    expect(design.nodes[0].config.data_value).toEqual({ total: 0 });
-    expect(session.graph.nodes[0].config.data_value).toEqual({ total: 0 });
-  });
-
-  it('lists what each memory node holds, by name and whole -- from its design on, before any round -- and a block of the GUI shows it', async () => {
-    const session = await open({ ...counter(), gui: { blocks: [{ id: 'total', kind: 'text_io', mode: 'output', shows: 'count' }] } });
     expect(session.view()).toMatchObject({ state: { count: { total: 0 } }, shown: { total: { total: 0 } } });
     await session.run(null);
     await session.run(null);
+    expect(session.kept()).toEqual({ nodes: { count: { total: 2 } }, gui: {} });
     expect(session.view()).toMatchObject({ state: { count: { total: 2 } }, shown: { total: { total: 2 } } });
+    expect(design.nodes[0].config.data_value).toEqual({ total: 0 });
+    expect(session.graph.nodes[0].config.data_value).toEqual({ total: 0 });
   });
 
   it('is saved as a state of its own -- the memory and the GUI, nothing a node made -- and taken back in place of what is kept', async () => {
@@ -315,32 +309,6 @@ describe('a round the GUI starts', () => {
     expect(result.node_results.find((r) => r.node_id === 'read')!.outputs).toEqual({ f: 'a.txt' });
     expect(session.kept().gui).toEqual({ file: 'a.txt' });
     expect(() => session.start(go, { answers: { nobody: 1 }, by: 'press' })).toThrow(NotOffered);
-  });
-});
-
-describe('a chatbot is a GUI and a model', () => {
-  it('remembers the turn, and sends it as history with the next one', async () => {
-    const chatbot: Graph = {
-      ...graphOf(
-        [
-          node('send', 'start'),
-          node('ai', 'ai', { ai_model: 'm' }, { in: ['history:chat.history', 'message:chat.message'], out: ['output'] }),
-          node('reply', 'end', {}, { in: ['value'] }),
-        ],
-        [edge('h', 'send', 'data', 'ai', 'history'), edge('m', 'send', 'data', 'ai', 'message'), edge('r', 'ai', 'output', 'reply', 'value')],
-      ),
-      gui: { blocks: [{ id: 'chat', kind: 'chat', sends_to: ['send'], fires: 'send', shows: 'reply' }] },
-    };
-    const asked: string[] = [];
-    const session = await Session.open(chatbot, {
-      gui: guiHooks,
-      runtime: (report) => quietRuntime({ report, ai: { complete: async (request) => { asked.push(request.prompt); return asked.length === 1 ? '4' : '6'; } } }),
-    });
-    const say = (message: string) => session.run({ node_id: 'send', port_id: 'data' }, { values: { chat: message }, by: 'chat' });
-    await say('What is 2+2?');
-    expect(session.view().gui.chat).toEqual({ messages: [{ role: 'user', text: 'What is 2+2?' }, { role: 'assistant', text: '4' }], pending: '' });
-    await say('And plus 2?');
-    expect(asked[1]).toBe('history:\nUser: What is 2+2?\n\nAssistant: 4\n\nmessage:\nAnd plus 2?');
   });
 });
 

@@ -1,12 +1,21 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { addWindow, removeWindow } from '../../gui/notebook/edit.ts';
 import { addBlock, fromMarkdown, moveBlock, pageOf, patchBlock, removeBlock, setKind, startPage, toMarkdown } from '../../gui/notebook/page.ts';
 import { parseWindows } from '../../gui/notebook/read.ts';
+import { windowsToGraph } from '../../gui/notebook/windows.ts';
+import { writeProject } from '../authoring/write.ts';
+import { loadGraph } from '../deployment/project/folder.ts';
 
 /**
  * The page is text and windows in a list, written and read like Markdown: what an editor of pages does to it is a
  * function from document to document, and the windows come and go with the blocks that stand for them.
  */
+
+const made: string[] = [];
+afterEach(async () => { await Promise.all(made.splice(0).map((folder) => rm(folder, { recursive: true, force: true }))); });
 
 const kinds = (doc: ReturnType<typeof startPage>) => pageOf(doc).map((block) => block.kind);
 
@@ -93,13 +102,6 @@ describe('the page of a notebook', () => {
 
 describe('the page in the tool that is delivered', () => {
   it('is carried in the gui: the words as blocks that say where they stand, the windows with the place of their heading', async () => {
-    const { windowsToGraph } = await import('../../gui/notebook/windows.ts');
-    const { writeProject } = await import('../authoring/write.ts');
-    const { loadGraph } = await import('../deployment/project/folder.ts');
-    const { mkdtemp } = await import('node:fs/promises');
-    const { tmpdir } = await import('node:os');
-    const { join } = await import('node:path');
-
     let doc = addBlock(startPage('Tool'), 'ul', 1);
     const list = pageOf(doc)[1];
     doc = patchBlock(doc, list.id, { text: 'one\ntwo' });
@@ -110,6 +112,7 @@ describe('the page in the tool that is delivered', () => {
 
     // The keys come back from the project folder, so a package draws the page without the file the notebook keeps.
     const folder = await mkdtemp(join(tmpdir(), 'page-'));
+    made.push(folder);
     await writeProject(folder, graph);
     const back = (await loadGraph(folder)).gui!.blocks as unknown as Record<string, unknown>[];
     expect(back.filter((block) => block.page_style).map((block) => [block.page_at, block.page_style])).toEqual([[0, 'h1'], [1, 'ul']]);

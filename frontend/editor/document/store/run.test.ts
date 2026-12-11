@@ -58,6 +58,27 @@ describe('a round of the session', () => {
     expect(store().executionResult?.node_results[0].outputs).toEqual({ output: 3 });
   });
 
+  it('is laid over what the earlier rounds showed when an event started it, and says which nodes it ran -- a whole round starts clean', async () => {
+    const a = store().addNode('code', { x: 0, y: 0 });
+    const b = store().addNode('code', { x: 0, y: 0 });
+    await store().holdDocument();
+    const shown = () => store().executionResult as (ExecutionResult & { fresh?: string[] }) | null;
+    const ranOf = () => shown()!.node_results.map((one) => [one.node_id, one.outputs]);
+
+    store().followRound(round({ result: { ...made(a, { output: 1 }), outputs: { summary: 'S' } } }));
+    // Pressing "Plot" runs b alone: a's result, and the summary beside it, stay.
+    store().followRound(round({ result: { ...made(b, { output: 2 }), outputs: { plot: 'P' } } }));
+    expect(ranOf()).toEqual([[a, { output: 1 }], [b, { output: 2 }]]);
+    expect(shown()!.outputs).toEqual({ summary: 'S', plot: 'P' });
+    expect(shown()!.fresh).toEqual([b]);
+
+    // A round no event started is the whole graph again.
+    store().followRound(round({ started: null, result: made(b, { output: 3 }) }));
+    expect(ranOf()).toEqual([[b, { output: 3 }]]);
+    expect(shown()!.outputs).toEqual({});
+    expect(shown()!.fresh).toBeUndefined();
+  });
+
   it('is stopped when another graph is opened -- a drop, pasted JSON, ✨ -- and writes nothing, and shows nothing, there', async () => {
     store().addNode('code', { x: 0, y: 0 });
     await store().holdDocument();

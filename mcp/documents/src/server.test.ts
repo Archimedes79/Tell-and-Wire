@@ -41,9 +41,11 @@ function start(args: string[], env: Record<string, string> = {}) {
     stray,
     stderr: () => stderr,
     exited: new Promise<number | null>((resolve) => child.on('exit', resolve)),
+    /** The handshake; resolves to what the server says of itself. */
     async hello() {
-      await ask('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } });
+      const hello = await ask('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } });
       child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`);
+      return hello;
     },
     call: (name: string, args: Record<string, unknown>) => ask('tools/call', { name, arguments: args }),
     stop: () => { child.kill(); },
@@ -72,7 +74,7 @@ describe('the server over stdio', () => {
   it('says what it is, and offers two read-only tools for local files', async () => {
     const server = start([folder]);
     try {
-      const hello = await server.ask('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } });
+      const hello = await server.hello();
       expect(hello.result?.serverInfo).toEqual({ name: 'tell-and-wire-documents', version: VERSION });
       const tools = (await server.ask('tools/list')).result?.tools as Array<Record<string, any>>;
       expect(tools.map((tool) => tool.name).sort()).toEqual(['list_documents', 'read_document']);

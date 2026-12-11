@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1392" viewBox="0 0 1392 1746.5" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="1392" viewBox="0 0 1392 1773" role="img">
 <title>The pages: frontend/ (a delivered tool, the notebook, the build)</title>
-<desc>deployment/ is what a delivered tool's browser loads and is also the kit the editor and notebook build on. 82 rows: each file with what it does.</desc>
+<desc>deployment/ is what a delivered tool's browser loads and is also the kit the editor and notebook build on. 83 rows: each file with what it does.</desc>
 <style>svg{font-family:Segoe UI,Helvetica,Arial,sans-serif}.bg{fill:#ffffff}.h{font-size:19px;font-weight:600;fill:#1f1e1d}.n{font-size:12.5px;fill:#5f5e5a}.d{font-size:13px;font-weight:600;fill:#085041}.f{font-family:Consolas,Menlo,monospace;font-size:11.5px;font-weight:600;fill:#1f1e1d}.r{font-size:11px;fill:#5f5e5a}.box{fill:#E1F5EE;stroke:#0F6E56;stroke-width:.6}.row{stroke:#0F6E56;stroke-opacity:.25}@media (prefers-color-scheme:dark){.bg{fill:#1c1c1a}.h,.f{fill:#e8e6dc}.n,.r{fill:#b4b2a9}.d{fill:#9FE1CB}.box{fill:#262624;stroke:#5DCAA5}.row{stroke:#5DCAA5}}</style>
-<rect class="bg" width="1392" height="1746.5"/>
+<rect class="bg" width="1392" height="1773"/>
 <text class="h" x="20" y="34">The pages: frontend/ (a delivered tool, the notebook, the build)</text>
-<text class="n" x="20" y="54">deployment/ is what a delivered tool's browser loads and is also the kit the editor and notebook build on. (82 rows)</text>
+<text class="n" x="20" y="54">deployment/ is what a delivered tool's browser loads and is also the kit the editor and notebook build on. (83 rows)</text>
 <g>
 <rect class="box" x="20" y="78" width="440" height="379.5" rx="9"/>
 <text class="d" x="34" y="100">frontend/</text>
@@ -355,9 +355,13 @@
 <text class="r" x="42" y="1594.5">the size its elements give it</text>
 </g>
 <g>
-<rect class="box" x="476" y="1624.5" width="440" height="77" rx="9"/>
+<rect class="box" x="476" y="1624.5" width="440" height="128.5" rx="9"/>
 <text class="d" x="490" y="1646.5">frontend/test/</text>
-<text class="f" x="490" y="1671.5">runAnswers.ts</text>
-<text class="r" x="498" y="1686">What the definitions make of a node, as the editor's tests compare it</text>
+<text class="f" x="490" y="1671.5">roundSnapshot.ts</text>
+<text class="r" x="498" y="1686">A round and a session as the server tells them, whole, for the tests that read</text>
+<text class="r" x="498" y="1700.5">them</text>
+<line class="row" x1="490" x2="902" y1="1707" y2="1707"/>
+<text class="f" x="490" y="1723">runAnswers.ts</text>
+<text class="r" x="498" y="1737.5">What the definitions make of a node, as the editor's tests compare it</text>
 </g>
 </svg>

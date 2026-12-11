@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { imageDataUrl } from '../../../../graph/nodes/images.ts';
+import { imageDataUrl, readWithinLimit } from '../../../../graph/nodes/images.ts';
 import { nodeFiles } from '../services.ts';
 import { parseWidget, widgetElement } from '../../../../gui/gui.ts';
 import type { FileService, Runtime } from '../../../../graph/nodes/Runtime.ts';
@@ -65,5 +65,19 @@ describe('a picture', () => {
     // A list of them is a list of pictures; text that only begins like the tag is a path, and fails as one.
     expect(await block.displayValue(widget, [drawn, drawn], runtime)).toHaveLength(2);
     expect(String(await block.displayValue(widget, '<svgs.png', runtime)).startsWith('⚠')).toBe(true);
+  });
+});
+
+/** Text has no size limit; a picture or a PDF has one, because it travels as base64 (`graph/nodes/images.ts`). */
+describe('the size of a file read', () => {
+  const files = (size: number, read: () => Promise<string>): FileService => ({ size: async () => size, read, resolve: (path: string) => path } as unknown as FileService);
+
+  it('is not limited for text: a table of 100 MB is read whole', async () => {
+    expect(await readWithinLimit('/data/big.csv', files(100 * 1024 * 1024, async () => 'a,b\n1,2\n'), 'text')).toBe('a,b\n1,2\n');
+  });
+
+  it('says a text longer than a string can be is too large for what it is, by name', async () => {
+    const tooLong = async (): Promise<string> => { throw Object.assign(new Error('Cannot create a string longer than 0x1fffffe8 characters'), { code: 'ERR_STRING_TOO_LONG' }); };
+    await expect(readWithinLimit('/data/huge.csv', files(1, tooLong), 'text')).rejects.toThrow(/huge\.csv is too large to read as one text/);
   });
 });

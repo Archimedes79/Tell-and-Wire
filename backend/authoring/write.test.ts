@@ -305,16 +305,6 @@ describe('a project folder', () => {
   });
 });
 
-describe('a file added beside a node while it is open', () => {
-  it('is reported as a change, as an edited one is', async () => {
-    await writeProject(dir, sample());
-    await writeFile(join(dir, 'nodes/count/round.js'), 'module.exports = Math.round;\n');
-    // As every text is read: without the line end at its end.
-    expect(await changesOnDisk(dir)).toEqual([{ node_id: 'count', field: 'file:round.js', value: 'module.exports = Math.round;' }]);
-    expect(await changesOnDisk(dir)).toEqual([]);
-  });
-});
-
 describe('a file somebody holds for a moment', () => {
   it('is written once it is free, and left whole, with nothing beside it, if it stays held', async () => {
     const path = join(dir, 'held.json');
@@ -358,6 +348,11 @@ describe('two editors on one folder', () => {
 
   it('reports what changed on disk once, a deleted file as emptied, and what is taken in as no conflict for the next save', async () => {
     await writeProject(dir, sample());
+    expect(await changesOnDisk(dir)).toEqual([]);
+
+    // A file added beside a node is a change, as an edited one is, and as every text is read: without the line end at its end.
+    await writeFile(join(dir, 'nodes/count/round.js'), 'module.exports = Math.round;\n');
+    expect(await changesOnDisk(dir)).toEqual([{ node_id: 'count', field: 'file:round.js', value: 'module.exports = Math.round;' }]);
     expect(await changesOnDisk(dir)).toEqual([]);
 
     await touch(join(dir, 'nodes/say/prompt.md'), 'You count carefully.\n');

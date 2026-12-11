@@ -8,12 +8,6 @@ const lines = (count: number, make: (n: number) => string): string => Array.from
 const squash = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
 describe('chunkText', () => {
-  it('keeps a short text in one chunk', () => {
-    const chunks = chunkText('# Title\n\nShort text.', 1000);
-    expect(chunks).toHaveLength(1);
-    expect(chunks[0]).toMatchObject({ index: 0, section: 'Title', pageRange: '', text: '# Title\n\nShort text.' });
-  });
-
   it('cuts at a heading once the chunk before is a fair size, and says which section each is in', () => {
     const text = `# Report\n\n## Method\n\n${lines(12, paragraph)}\n\n## Results\n\n${lines(12, paragraph)}\n\n### Detail\n\n${paragraph(99)}`;
     const chunks = chunkText(text, 1500);

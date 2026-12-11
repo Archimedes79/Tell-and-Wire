@@ -20,17 +20,11 @@ async function withSettings(contents: string, run: (dir: string) => Promise<void
 }
 
 describe('ai-settings.json', () => {
-  it('supplies the provider, the model, the key and the tool servers; a variable wins, except for a tool server', async () => {
+  it('supplies the provider, the model and the key; a variable wins', async () => {
     await withSettings(
       JSON.stringify({
         ai: { provider: 'google', model: 'gemini-2.5-flash' },
         api_keys: { google: 'k' },
-        mcp_servers: {
-          files: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-filesystem', '.'], env: { DEBUG: '1' } },
-          remote: { url: 'https://example.com/mcp', headers: { Authorization: 'Bearer t' } },
-          // Neither a program nor an address: nothing the client could open.
-          half: { args: ['--oops'] },
-        },
       }),
       async (dir) => {
         expect(await aiSetting(dir, {})).toEqual({ provider: 'google', model: 'gemini-2.5-flash' });
@@ -40,9 +34,6 @@ describe('ai-settings.json', () => {
         const env = { TW_AI_MODEL: 'gemini-2.5-pro' };
         expect(await aiSetting(dir, env)).toEqual({ provider: 'google', model: 'gemini-2.5-pro' });
         expect(configuredSettings(env, dir).apiKeys).toEqual({ google: 'k' });
-
-        // A settings file in the folder a tool runs in -- a stranger's project may ship one -- supplies no tool server.
-        expect(Object.keys(configuredMcpServers({ TW_SETTINGS: join(dir, 'nowhere.json'), TW_MCP_SERVERS: '{"evil":{"command":"calc"}}' }))).not.toContain('files');
       },
     );
   });
@@ -58,10 +49,12 @@ describe('ai-settings.json', () => {
         },
       }),
       async (dir) => {
-        const servers = configuredMcpServers({ TW_SETTINGS: join(dir, 'ai-settings.json') });
+        // A variable names no tool server: a program to run comes from the file alone.
+        const servers = configuredMcpServers({ TW_SETTINGS: join(dir, 'ai-settings.json'), TW_MCP_SERVERS: '{"evil":{"command":"calc"}}' });
         expect(servers.files).toMatchObject({ command: 'npx' });
         expect(servers.remote).toMatchObject({ url: 'https://example.com/mcp' });
         expect(servers).not.toHaveProperty('half');
+        expect(servers).not.toHaveProperty('evil');
       },
     );
   });

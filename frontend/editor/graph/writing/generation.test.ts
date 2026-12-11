@@ -61,17 +61,12 @@ describe('what ✨ sends', () => {
 describe('what comes back, written in', () => {
   const at = new Date(2026, 8, 28, 9, 30);
 
-  it('is the file ✨ wrote, and the exchange at the end of history.md', () => {
-    const node = made('code');
-    const input = writtenInto(node, 'input', answer(INPUT), '✨ Input', at);
+  it('writtenInto writes the file ✨ wrote, the output.js with it, and the exchange at the end of history', () => {
+    const fresh = made('code');
+    const input = writtenInto(fresh, 'input', answer(INPUT), '✨ Input', at);
     expect(input.config.input_definition).toBe(INPUT);
-    expect(input.config.history).toBe('## 2026-09-28 09:30 · ✨ Input\n\nNothing was sent.');
-    expect(input.outputs).toBe(node.outputs);
-    expect(writtenInto(node, 'body', answer('function run() { return { output: 1 }; }'), '✨ Code', at).config.code)
-      .toBe('function run() { return { output: 1 }; }');
-  });
+    expect(input.outputs).toBe(fresh.outputs);
 
-  it('writes the output.js a changed body came back with together with it, as one step: its keys are the outputs', () => {
     const node = { ...made('code', { input_definition: INPUT, output_definition: OUTPUT, code: 'function run() { return { output: 1 }; }' }), description: 'Count.' };
     const figure = 'module.exports = { "figure": { "kind": "bars", "points": [] }, "count": 2 };';
     const changed = writtenInto(node, 'body', { result: 'function run() { return { figure: {}, count: 2 }; }', output_definition: figure, description: 'Counts, as a figure.', calls: [] }, 'Change: a figure', at);

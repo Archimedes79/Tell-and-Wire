@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
+import { describe, it, expect, onTestFinished } from 'vitest';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { list, save } from './mcpServers.ts';
@@ -32,6 +32,7 @@ describe('the servers that ship in mcp/', () => {
 describe('setting a server up', () => {
   async function installation() {
     const dir = await mkdtemp(join(tmpdir(), 'mcp-servers-'));
+    onTestFinished(() => rm(dir, { recursive: true, force: true }));
     const root = join(dir, 'mcp');
     // A server of the kind a person drops in: its program is the echo server the MCP tests use.
     await mkdir(join(root, 'echo'), { recursive: true });

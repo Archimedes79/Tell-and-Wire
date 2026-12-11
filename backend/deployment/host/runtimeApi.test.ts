@@ -1,10 +1,9 @@
-import { describe, it, expect, afterAll } from 'vitest';
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { describe, it, expect } from 'vitest';
+import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { serve, type Served } from './serve.ts';
-import { guiPart } from '../gui/hooks.ts';
+import { API, GUI_API, pathFor } from './api.ts';
+import { ECHO, port, tool } from './test/echo.ts';
 
 /**
  * The runtime API: a graph used by name, over HTTP, by any frontend -- the
@@ -12,42 +11,8 @@ import { guiPart } from '../gui/hooks.ts';
  * the graph to call them.
  */
 
-const port = (id: string, kind: 'input' | 'output', field?: string) => ({
-  id, name: id, kind, data_type: 'any', multi: false, required: false, description: '', ...(field ? { field } : {}),
-});
-/** A dropdown that fires the start point "picked" and is sent with it; a box shows the end point "said". */
-const ECHO = {
-  metadata: { name: 'Echo', description: 'Says what was picked.' },
-  nodes: [
-    { id: 'picked', node_type: 'start', label: 'Picked', config: {} },
-    { id: 'say', node_type: 'code', inputs: [port('pick', 'input', 'pick')], outputs: [port('out', 'output')], config: { code: 'function run(i) { return { out: "picked " + i.pick }; }' } },
-    { id: 'said', node_type: 'end', label: 'Said', inputs: [port('value', 'input')], config: {} },
-  ],
-  edges: [
-    { id: 'p', source_node_id: 'picked', source_port_id: 'data', target_node_id: 'say', target_port_id: 'pick' },
-    { id: 's', source_node_id: 'say', source_port_id: 'out', target_node_id: 'said', target_port_id: 'value' },
-  ],
-  gui: {
-    blocks: [
-      { id: 'pick', kind: 'select', label: 'Pick', options: 'a\nb', value: 'a', sends_to: ['picked'], fires: 'picked' },
-      { id: 'shown', kind: 'text_io', mode: 'output', label: 'Shown', shows: 'said' },
-    ],
-  },
-};
 /** A round the dropdown starts, as the GUI starts it. */
 const PICK_B = { event: 'picked', values: { pick: 'b' }, by: 'pick' };
-
-const served: Served[] = [];
-afterAll(async () => { for (const one of served) await one.shutdown(); });
-
-/** A tool serving the echo graph, or *graph*, from a file of its own. */
-async function tool(graph: unknown = ECHO, host?: string): Promise<{ url: string; graphPath: string }> {
-  const graphPath = join(await mkdtemp(join(tmpdir(), 'runtime-api-')), 'echo.json');
-  await writeFile(graphPath, JSON.stringify(graph));
-  const one = await serve({ graphPath, port: 0, gui: guiPart, ...(host ? { host } : {}) });
-  served.push(one);
-  return { url: one.url, graphPath };
-}
 
 const get = async (url: string) => {
   const response = await fetch(url);
@@ -105,16 +70,50 @@ describe('the runtime API', () => {
     expect(existsSync(`${graphPath}.state.json`)).toBe(false);
   }, 30_000);
 
-  it('answers a request from a server bound beyond this machine without browsing its disk or setting the file a picker reads', async () => {
+  it('reports a node that failed by name, still shows what the other branch made, and takes the next round', async () => {
+    const { url } = await tool({
+      graph: {
+        ...ECHO,
+        nodes: [
+          ...ECHO.nodes,
+          { id: 'bad', node_type: 'code', inputs: [port('pick', 'input', 'pick')], outputs: [port('out', 'output')], config: { code: 'function run() { throw new Error("no model today"); }' } },
+          { id: 'broken', node_type: 'end', label: 'Broken', inputs: [port('value', 'input')], config: {} },
+        ],
+        edges: [
+          ...ECHO.edges,
+          { id: 'pb', source_node_id: 'picked', source_port_id: 'data', target_node_id: 'bad', target_port_id: 'pick' },
+          { id: 'bb', source_node_id: 'bad', source_port_id: 'out', target_node_id: 'broken', target_port_id: 'value' },
+        ],
+      },
+    });
+
+    const { status, body } = await post(`${url}/api/runtime/run`, PICK_B);
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ status: 'partial', outputs: { said: 'picked b' } });
+    expect(body.error).toMatch(/node "bad" failed: .*no model today/);
+    expect((await get(`${url}/api/runtime/session`)).body).toMatchObject({ gui: { shown: 'picked b' }, shown: { shown: 'picked b' } });
+    // The server goes on.
+    expect((await post(`${url}/api/runtime/run`, { ...PICK_B, values: { pick: 'a' } })).body).toMatchObject({ status: 'partial', outputs: { said: 'picked a' } });
+  }, 30_000);
+
+  it('turns down, on a server bound beyond this machine, the routes marked local and the file a picker reads, and still lists the states', async () => {
     const picker = { ...ECHO, gui: { blocks: [{ id: 'pick', kind: 'input_picker', mode: 'file', send: 'path', sends_to: ['picked'], fires: 'picked' }] } };
-    const here = await tool(picker);
-    const there = await tool(picker, '0.0.0.0');
+    const here = await tool({ graph: picker });
+    const there = await tool({ graph: picker, host: '0.0.0.0' });
     const choose = { event: 'picked', by: 'pick', values: { pick: 'notes.txt' } };
 
     expect((await post(`${here.url}/api/runtime/run`, choose)).status).toBe(200);
     expect((await post(`${here.url}/api/files/browse`, { path: '' })).status).toBe(200);
+    // Every route the table marks local -- the disk, the states saved and loaded, a file found -- is turned down beyond this machine.
+    const locals = Object.entries({ ...API, ...GUI_API }).filter(([, route]) => route.local);
+    expect(locals.map(([name]) => name)).toEqual(expect.arrayContaining(['browse', 'saveState', 'loadState']));
+    for (const [name, route] of locals) {
+      const answered = await fetch(`${there.url}${pathFor(route, { id: 'none' }).path}`, { method: route.method, headers: { 'Content-Type': 'application/json' }, body: route.method === 'GET' ? undefined : '{}' });
+      expect(answered.status, name).toBe(403);
+    }
+    // The states can still be listed, and a file a picker reads is not set from there.
+    expect((await get(`${there.url}/api/runtime/states`)).status).toBe(200);
     expect((await post(`${there.url}/api/runtime/run`, choose)).status).toBe(403);
-    expect((await post(`${there.url}/api/files/browse`, { path: '' })).status).toBe(403);
   }, 30_000);
 
   it('saves what is kept under a name and loads it again: memory and the GUI, never the latch or the results', async () => {
@@ -146,13 +145,6 @@ describe('the runtime API', () => {
     const none = await post(`${url}/api/runtime/states/load`, { name: 'nothing' });
     expect(none.status).toBe(404);
     expect(none.body.detail).toBe('No state called "nothing" is saved here.');
-  }, 30_000);
-
-  it('keeps states for a tool beyond this machine to the person at the keyboard: no saving, no loading from elsewhere', async () => {
-    const there = await tool(ECHO, '0.0.0.0');
-    expect((await post(`${there.url}/api/runtime/states/save`, { name: 'x' })).status).toBe(403);
-    expect((await post(`${there.url}/api/runtime/states/load`, { name: 'x' })).status).toBe(403);
-    expect((await get(`${there.url}/api/runtime/states`)).status).toBe(200);
   }, 30_000);
 
   it('tells a chat block the window of the model, and refuses to shorten what is no conversation', async () => {

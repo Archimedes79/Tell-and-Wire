@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
+import { fileURLToPath } from 'node:url';
 import { useGraphStore } from './graphStore';
 import type { Graph, GraphNode } from '../graph';
 import { baseNodeConfig } from '../model/baseNodeConfig';
 import { WIDGET_BUILDERS } from '../../elements/registry';
 import { NESTED_GRAPH_FIELD } from '../../../../graph/files/changes.ts';
+import { parseGraph } from '../../../../graph/graph.ts';
+import { readProject } from '../../../../backend/deployment/project/folder.ts';
 import { NODE_KINDS } from '../model/nodeKinds';
 import { answers as runAnswers } from '../../../test/runAnswers';
 
@@ -63,6 +66,21 @@ describe('graphStore.loadGraph', () => {
     expect(saved.gui).toEqual({ blocks: [note] });
     loadTestGraph([], [], { blocks: [] });
     expect(store().exportGraph()).not.toHaveProperty('gui');
+  });
+
+  it('opens a real project and saves it again as the same graph: schedule, GUI blocks, a graph in a node, memory', async () => {
+    // Where a card stands is the schedule's to say, so a position or size a file gave is not kept -- in a graph in a node either.
+    const unplaced = (graph: unknown) => JSON.parse(JSON.stringify(graph, (_key, value) => {
+      if (!value || typeof value !== 'object' || !('node_type' in value)) return value;
+      const { position: _position, width: _width, height: _height, ...rest } = value as GraphNode;
+      return rest;
+    }));
+    for (const name of ['population_plotter', 'chat', 'nested_statistics', 'counter']) {
+      const read = await readProject(fileURLToPath(new URL(`../../../../examples/${name}`, import.meta.url))) as unknown as Graph;
+      expect(store().loadGraph(read).dropped, name).toEqual([]);
+      expect(store().isDirty(), name).toBe(false);
+      expect(unplaced(parseGraph(store().exportGraph())), name).toEqual(unplaced(parseGraph(read)));
+    }
   });
 
   it('says the wires it leaves out, to nodes that are not there', () => {
@@ -285,9 +303,7 @@ describe('graphStore.connectToNewInput', () => {
     expect(nodeById('sum').inputs.map((p) => p.id)).toEqual(['input', 'darstellung']);
     expect(store().rfEdges).toHaveLength(1);
   });
-});
 
-describe('graphStore.connectToNewInput, on a node with inputs of its own', () => {
   it('takes a wire dropped on an end point on its value, not its path -- and on a data node, whose inputs are its fields, does nothing', () => {
     loadTestGraph([
       graphNode({ id: 'src', node_type: 'code', outputs: [port('out', 'output')] }),

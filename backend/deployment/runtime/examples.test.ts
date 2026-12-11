@@ -3,13 +3,12 @@ import { runExample, testGraph } from './examples.ts';
 import { registry } from '../../../graph/nodes/registry.ts';
 import { parseGraph, type Graph } from '../../../graph/graph.ts';
 import type { AiRequest } from '../../../graph/nodes/Runtime.ts';
-import { quietRuntime } from './test/fakes.ts';
+import { inProcessCode, quietRuntime } from './test/fakes.ts';
 
 const port = (id: string, kind: 'input' | 'output', extra: Record<string, unknown> = {}) =>
   ({ id, name: id, kind, data_type: 'any', multi: false, required: false, description: '', ...extra });
 
-/** A body run in this process: `run(inputs)`, as the sandbox would run it. */
-const running = quietRuntime({ code: { run: async (body, inputs) => new Function('inputs', `${body}; return run(inputs);`)(inputs) } });
+const running = quietRuntime({ code: inProcessCode });
 
 /** One code node counting lines, with the definitions given. */
 const counter = (config: Record<string, unknown>, inputs = [port('text', 'input', { data_type: 'file_path' })]): Graph => parseGraph({

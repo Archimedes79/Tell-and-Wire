@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { GenerateResponse } from '../../api/client';
 import type { GraphNode } from '../../document/graph';
+import { NODE_KINDS } from '../../document/model/nodeKinds';
 
 // ✨'s server, as far as a sweep goes: each generation waits until the test
 // lets it answer, so the test can open another graph meanwhile.
@@ -14,7 +15,7 @@ vi.mock('../../api/client', async (actual) => ({
 }));
 
 const { useGraphStore } = await import('../../document/store/graphStore');
-const { sweepGraph } = await import('./useGraphSweep');
+const { sweepGraph, missingOf } = await import('./useGraphSweep');
 const { ANOTHER_GRAPH } = await import('./writeFile');
 const store = () => useGraphStore.getState();
 const nodeOf = (id: string) => store().rfNodes.find((n) => n.id === id)!.data.graphNode as GraphNode;
@@ -49,5 +50,14 @@ describe('a ✨ sweep that ends after another graph was opened', () => {
     expect(nodeOf(id).config.input_definition).toBeUndefined();
     expect(store().isDirty()).toBe(false);
     expect(said[said.length - 1]).toContain(ANOTHER_GRAPH);
+  });
+});
+
+describe('what a sweep writes of a node', () => {
+  it('is nothing where everything is written, and nothing for an end point', () => {
+    const code = NODE_KINDS.code.create('c');
+    const written = { ...code, config: { ...code.config, input_definition: 'module.exports = { "input": "a" };', output_definition: 'module.exports = { "output": 1 };', code: 'function run() { return { output: 1 }; }' } };
+    expect(missingOf(written)).toEqual([]);
+    expect(missingOf(NODE_KINDS.end.create('o'))).toEqual([]);
   });
 });

@@ -56,6 +56,13 @@ describe('the GUI tab\'s panels', () => {
     expect(error).not.toHaveBeenCalled();
   });
 
+  it('says where the settings of a block of a kind nobody knows would be, instead of taking the page down', async () => {
+    // A kind from a model, a paste or a gui.json written by hand: selecting it once crashed the page.
+    const unknown = { id: 'md', kind: 'markdown', label: '' } as never;
+    const screen = await draw(createElement(WidgetEditor, { widget: unknown, onChange: () => {} }));
+    expect(screen.textContent).toContain('does not know');
+  });
+
   it('shows the scheme\'s surface as an unset background, so that choosing black sends a change', async () => {
     store().newGraph();
     const onChange = vi.fn();

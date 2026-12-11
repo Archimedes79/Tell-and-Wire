@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { parseGraph } from '../../graph/graph.ts';
@@ -37,6 +37,16 @@ describe('parseArgs', () => {
 const port = (id: string, kind: 'input' | 'output', dataType = 'any') =>
   ({ id, name: id, kind, data_type: dataType, multi: false, required: false, description: '' });
 
+const made: string[] = [];
+afterEach(async () => { await Promise.all(made.splice(0).map((dir) => rm(dir, { recursive: true, force: true }))); });
+
+/** A new folder, taken away after the test. */
+async function tmp(prefix: string): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), prefix));
+  made.push(dir);
+  return dir;
+}
+
 /** What a command prints: stdout, which is the result, and stderr, which is everything said about it. */
 async function printed(argv: string[]): Promise<{ code: number; out: string; err: string }> {
   const writes: string[] = [];
@@ -67,7 +77,7 @@ describe('--host', () => {
 /** A graph that holds its own clock keeps it on the command line, and an event named is sent once, not at the clock's pace. */
 describe('a graph with a clock', () => {
   it('runs again after its interval, and runs once where an event is named', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'tell-and-wire-clock-'));
+    const dir = await tmp('tell-and-wire-clock-');
     await writeProject(dir, parseGraph({
       metadata: { name: 'Clocked' },
       nodes: [
@@ -76,20 +86,37 @@ describe('a graph with a clock', () => {
       ],
       edges: [],
     }));
-    try {
-      // The clock alone: a second round, after the wait the run says.
-      const clocked = await printed([dir, '--limit', '2']);
-      expect(clocked.code).toBe(0);
-      expect(clocked.err).toContain('Waiting 1s');
-      // The event named: sent once, however many rounds the clock would have made.
-      const sent = await printed([dir, '--event', 'api', '--limit', '2']);
-      expect(sent.code).toBe(0);
-      expect(sent.err).not.toContain('Waiting');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    // The clock alone: a second round, after the wait the run says.
+    const clocked = await printed([dir, '--limit', '2']);
+    expect(clocked.code).toBe(0);
+    expect(clocked.err).toContain('Waiting 1s');
+    // The event named: sent once, however many rounds the clock would have made.
+    const sent = await printed([dir, '--event', 'api', '--limit', '2']);
+    expect(sent.code).toBe(0);
+    expect(sent.err).not.toContain('Waiting');
   }, 30_000);
 });
+
+/** A project of one code node that counts the rows of a CSV, with an example, an output.js and an end point that shows the count. */
+async function rowsProject(): Promise<string> {
+  const dir = await tmp('tell-and-wire-rows-');
+  await writeProject(dir, parseGraph({
+    metadata: { name: 'Rows' },
+    nodes: [
+      {
+        id: 'count', node_type: 'code', label: 'Count', description: 'Count the rows of a CSV.', inputs: [port('csv', 'input', 'file_path')], outputs: [port('rows', 'output')],
+        config: {
+          code: 'function run(i) { return { rows: i.csv.trim().split("\\n").length - 1 }; }',
+          input_definition: '/** @typedef {Object} Input @property {string} csv a CSV\'s text */\nmodule.exports = { "csv": "name\\nAda\\nBo" };\n',
+          output_definition: '/** @typedef {Object} Output @property {number} rows how many rows */\nmodule.exports = { "rows": 2 };\n',
+        },
+      },
+      { id: 'shown', node_type: 'end', label: 'Shown', inputs: [port('value', 'input')], outputs: [], config: {} },
+    ],
+    edges: [{ id: 'e1', source_node_id: 'count', source_port_id: 'rows', target_node_id: 'shown', target_port_id: 'value' }],
+  }));
+  return dir;
+}
 
 /**
  * One node by itself, from a command line: what its panel tries, with no
@@ -97,26 +124,37 @@ describe('a graph with a clock', () => {
  */
 describe('run-node', () => {
   it('runs a node once on the example in its input_example.js -- a file\'s text, already read -- and holds it to its output.js', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'tell-and-wire-run-node-'));
-    await writeProject(dir, parseGraph({
-      metadata: { name: 'Rows' },
-      nodes: [{
-        id: 'count', node_type: 'code', label: 'Count', inputs: [port('csv', 'input', 'file_path')], outputs: [port('rows', 'output')],
-        config: {
-          code: 'function run(i) { return { rows: i.csv.trim().split("\\n").length - 1 }; }',
-          input_definition: '/** @typedef {Object} Input @property {string} csv a CSV\'s text */\nmodule.exports = { "csv": "name\\nAda\\nBo" };\n',
-          output_definition: '/** @typedef {Object} Output @property {number} rows how many rows */\nmodule.exports = { "rows": 2 };\n',
-        },
-      }],
-      edges: [],
-    }));
-    try {
-      const { code, out } = await printed(['run-node', dir, 'count']);
-      expect(code).toBe(0);
-      expect(JSON.parse(out)).toMatchObject({ status: 'pass', outputs: { rows: 2 }, held: true });
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    const { code, out } = await printed(['run-node', await rowsProject(), 'count']);
+    expect(code).toBe(0);
+    expect(JSON.parse(out)).toMatchObject({ status: 'pass', outputs: { rows: 2 }, held: true });
+  }, 30_000);
+});
+
+describe('check and test', () => {
+  it('say what is wrong with a project and end with 1, end with 0 for a good one, and fail a node whose output does not fit its output.js', async () => {
+    const dir = await rowsProject();
+    const flow = join(dir, 'graph-flow.json');
+    const wires = await readFile(flow, 'utf8');
+    // A wire to a node that is not there, as a hand edit leaves it.
+    await writeFile(flow, wires.replace('shown.value', 'nowhere.value'), 'utf8');
+    const wrong = await printed(['check', dir]);
+    expect(wrong.code).toBe(1);
+    expect(wrong.out).toContain('✗');
+    expect(wrong.out).toContain('there is no such node');
+
+    await writeFile(flow, wires, 'utf8');
+    const good = await printed(['check', dir]);
+    expect(good.code).toBe(0);
+    expect(good.out.startsWith('✓')).toBe(true);
+    const fits = await printed(['test', '--offline', dir]);
+    expect(fits.code).toBe(0);
+    expect(fits.out).toContain('fits its output.js');
+
+    // An output.js that says another shape than the node gives.
+    await writeFile(join(dir, 'nodes', 'count', 'output.js'), 'module.exports = { "rows": "two" };\n', 'utf8');
+    const unfit = await printed(['test', '--offline', dir]);
+    expect(unfit.code).toBe(1);
+    expect(unfit.out).toContain('does not fit its output.js');
   }, 30_000);
 });
 
@@ -139,7 +177,7 @@ describe('showing a tool as a program', () => {
 
 /** A tool whose start point declares what the command line takes, a code node that reads it, and an end point. */
 async function shoutProject(declare: boolean): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), 'tell-and-wire-cli-'));
+  const dir = await tmp('tell-and-wire-cli-');
   await writeProject(dir, parseGraph({
     metadata: { name: 'Shout', description: 'Says it louder.' },
     nodes: [
@@ -173,56 +211,43 @@ describe("a start point's command line", () => {
 
   it('is typed after the tool: --name value, --name=value, a flag alone -- typed, with defaults, and it runs that start point with no --event', async () => {
     const dir = await shoutProject(true);
-    try {
-      const first = await printed([dir, '--text', 'one two three four', '--words=2', '--loud']);
-      expect(first.code).toBe(0);
-      expect(told(first.out)).toBe('ONE TWO');
-      // The defaults: three words, not loud.
-      expect(told((await printed([dir, '--text', 'a b c d e'])).out)).toBe('a b c');
-      // What --value says still wins: it names exactly what it means.
-      expect(told((await printed([dir, '--text', 'a b', '--value', 'text=x y'])).out)).toBe('x y');
-      // A required parameter given by --value alone is given; a package's --serve with the tool's words runs the tool.
-      expect(told((await printed([dir, '--event', 'say', '--value', 'text=hi'])).out)).toBe('hi');
-      expect(told((await printed([dir, '--serve', '--text', 'hi'])).out)).toBe('hi');
-      // A mistyped option is said, never passed over.
-      await expect(printed([dir, '--mcp', '--mcp-rot', '.'])).rejects.toThrow(/Unknown option "--mcp-rot"/);
-      await expect(printed([dir, '--serve', '--prot', '9000'])).rejects.toThrow(/Unknown option "--prot"/);
-      // A run in which a node failed ends with 1, though its start point ran.
-      await writeFile(join(dir, 'nodes', 'shout', 'code.js'), 'function run() { throw new Error("boom"); }\n', 'utf8');
-      const failed = await printed([dir, '--text', 'hi']);
-      expect([JSON.parse(failed.out).status, failed.code]).toEqual(['partial', 1]);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    const first = await printed([dir, '--text', 'one two three four', '--words=2', '--loud']);
+    expect(first.code).toBe(0);
+    expect(told(first.out)).toBe('ONE TWO');
+    // The defaults: three words, not loud.
+    expect(told((await printed([dir, '--text', 'a b c d e'])).out)).toBe('a b c');
+    // What --value says still wins: it names exactly what it means.
+    expect(told((await printed([dir, '--text', 'a b', '--value', 'text=x y'])).out)).toBe('x y');
+    // A required parameter given by --value alone is given; a package's --serve with the tool's words runs the tool.
+    expect(told((await printed([dir, '--event', 'say', '--value', 'text=hi'])).out)).toBe('hi');
+    expect(told((await printed([dir, '--serve', '--text', 'hi'])).out)).toBe('hi');
+    // A mistyped option is said, never passed over.
+    await expect(printed([dir, '--mcp', '--mcp-rot', '.'])).rejects.toThrow(/Unknown option "--mcp-rot"/);
+    await expect(printed([dir, '--serve', '--prot', '9000'])).rejects.toThrow(/Unknown option "--prot"/);
+    // A run in which a node failed ends with 1, though its start point ran.
+    await writeFile(join(dir, 'nodes', 'shout', 'code.js'), 'function run() { throw new Error("boom"); }\n', 'utf8');
+    const failed = await printed([dir, '--text', 'hi']);
+    expect([JSON.parse(failed.out).status, failed.code]).toEqual(['partial', 1]);
   }, 30_000);
 
   it('is refused in a sentence before anything runs: a parameter missing, one that is none, one of the wrong kind', async () => {
     const dir = await shoutProject(true);
-    try {
-      await expect(printed([dir])).rejects.toThrow(/Missing --text: it is required/);
-      await expect(printed([dir, '--text', 'hi', '--nope', '1'])).rejects.toThrow(/Unknown option "--nope". This tool takes --text, --words, --loud/);
-      await expect(printed([dir, '--text', 'hi', '--words', 'many'])).rejects.toThrow(/--words wants a number/);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    await expect(printed([dir])).rejects.toThrow(/Missing --text: it is required/);
+    await expect(printed([dir, '--text', 'hi', '--nope', '1'])).rejects.toThrow(/Unknown option "--nope". This tool takes --text, --words, --loud/);
+    await expect(printed([dir, '--text', 'hi', '--words', 'many'])).rejects.toThrow(/--words wants a number/);
   }, 30_000);
 
   it('is said by --help, which runs nothing; and a tool that declares none takes none', async () => {
     const declared = await shoutProject(true);
     const bare = await shoutProject(false);
-    try {
-      const help = await printed([declared, '--help']);
-      expect(help.code).toBe(0);
-      expect(help.out).toContain('Shout');
-      expect(help.out).toContain('--text <text>');
-      expect(help.out).toContain('What to say. (required)');
-      expect(help.out).not.toContain('node_results');
-      await expect(printed([bare, '--text', 'hi'])).rejects.toThrow(/Unknown option "--text".*declares no parameters/);
-      // Without parameters, a run is what it was: the whole graph, once.
-      expect((await printed([bare])).code).toBe(0);
-    } finally {
-      await rm(declared, { recursive: true, force: true });
-      await rm(bare, { recursive: true, force: true });
-    }
+    const help = await printed([declared, '--help']);
+    expect(help.code).toBe(0);
+    expect(help.out).toContain('Shout');
+    expect(help.out).toContain('--text <text>');
+    expect(help.out).toContain('What to say. (required)');
+    expect(help.out).not.toContain('node_results');
+    await expect(printed([bare, '--text', 'hi'])).rejects.toThrow(/Unknown option "--text".*declares no parameters/);
+    // Without parameters, a run is what it was: the whole graph, once.
+    expect((await printed([bare])).code).toBe(0);
   }, 30_000);
 });

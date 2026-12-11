@@ -92,14 +92,6 @@ describe('a window on the page', () => {
     expect([...screen.querySelectorAll<HTMLElement>('.nb-out')].map((one) => one.style.height)).toEqual(['162px', `${tableHeight(2)}px`, '102px', '72px']);
   });
 
-  it('says why a run came to nothing in the place of the first output, not under it, and does not grow', async () => {
-    await act(async () => { useNotebook.setState({ results: { w: { outcome: 'failed', message: 'Could not reach the model.', shown: {}, nodes: {} } } }); });
-    const message = screen.querySelector<HTMLElement>('.nb-out.msg')!;
-    expect(message.textContent).toBe('Could not reach the model.');
-    expect(message.style.height).toBe('162px');
-    expect(screen.querySelector('.nb-chip')?.textContent).toBe('Failed');
-  });
-
   it('says so even where an earlier answer still stands in the box, and shows the other old answers as old', async () => {
     const first = outEnd(window0(), window0().outputs[0]);
     const second = outEnd(window0(), window0().outputs[1]);

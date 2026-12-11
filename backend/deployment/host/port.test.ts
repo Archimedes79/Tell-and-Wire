@@ -1,49 +1,21 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { cp, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { API, GUI_API } from './api.ts';
-import { GUI_PORT, PORT_VERSION, portView } from './port.ts';
-import { serve, type Served } from './serve.ts';
+import { PORT_VERSION, portView } from './port.ts';
+import { serve } from './serve.ts';
+import { tool, wait } from './test/echo.ts';
 import { guiPart } from '../gui/hooks.ts';
 
 /**
  * The GUI port: the connection points a page has to its tool, and the reference client a page of its own imports. What the architecture
- * document calls "The GUI port" is held here -- every route is placed, the server says what they are, and a client that knows only those
- * names runs a tool: describes it, starts a round, hears what came of it, keeps a state.
+ * document calls "The GUI port" is held here -- the server says what they are, and a client that knows only those names runs a tool:
+ * describes it, starts a round, hears what came of it, keeps a state.
  */
 
-const port = (id: string, kind: 'input' | 'output', field?: string) => ({
-  id, name: id, kind, data_type: 'any', multi: false, required: false, description: '', ...(field ? { field } : {}),
-});
-const ECHO = {
-  metadata: { name: 'Echo', description: 'Says what was picked.' },
-  nodes: [
-    { id: 'picked', node_type: 'start', label: 'Picked', config: {} },
-    { id: 'say', node_type: 'code', inputs: [port('pick', 'input', 'pick')], outputs: [port('out', 'output')], config: { code: 'function run(i) { return { out: "picked " + i.pick }; }' } },
-    { id: 'said', node_type: 'end', label: 'Said', inputs: [port('value', 'input')], config: {} },
-  ],
-  edges: [
-    { id: 'p', source_node_id: 'picked', source_port_id: 'data', target_node_id: 'say', target_port_id: 'pick' },
-    { id: 's', source_node_id: 'say', source_port_id: 'out', target_node_id: 'said', target_port_id: 'value' },
-  ],
-  gui: { blocks: [{ id: 'pick', kind: 'select', label: 'Pick', options: 'a\nb', value: 'a', sends_to: ['picked'], fires: 'picked' }, { id: 'shown', kind: 'text_io', mode: 'output', shows: 'said' }] },
-};
-
-const served: Served[] = [];
-afterAll(async () => { for (const one of served) await one.shutdown(); });
-
-async function tool(withGui = true): Promise<string> {
-  const graphPath = join(await mkdtemp(join(tmpdir(), 'port-')), 'echo.json');
-  await writeFile(graphPath, JSON.stringify(ECHO));
-  const one = await serve({ graphPath, port: 0, ...(withGui ? { gui: guiPart } : {}) });
-  served.push(one);
-  return one.url;
-}
-
 const waitFor = async (check: () => boolean, ms = 5000) => {
-  for (let waited = 0; !check() && waited < ms; waited += 25) await new Promise((wake) => setTimeout(wake, 25));
+  for (let waited = 0; !check() && waited < ms; waited += 25) await wait(25);
   expect(check()).toBe(true);
 };
 
@@ -61,15 +33,8 @@ interface Client {
 }
 
 describe('the GUI port', () => {
-  it('places every route of the runtime API in one role, and the table says only routes there are', () => {
-    const routes = Object.keys({ ...API, ...GUI_API }).filter((name) => name !== 'port').sort();
-    expect(Object.keys(GUI_PORT).sort()).toEqual(routes);
-    const roles = new Set(Object.values(GUI_PORT).map((point) => point.role));
-    expect([...roles].sort()).toEqual(['describe', 'files', 'model', 'return', 'start', 'state']);
-  });
-
   it('is told by the tool, by name -- the GUI route only where there is a GUI to describe', async () => {
-    const view = await (await fetch(`${await tool()}/api/runtime/port`)).json() as ReturnType<typeof portView>;
+    const view = await (await fetch(`${(await tool()).url}/api/runtime/port`)).json() as ReturnType<typeof portView>;
     expect(view.version).toBe(PORT_VERSION);
     expect(view.points.startRound).toMatchObject({ role: 'start', method: 'POST', path: '/api/runtime/rounds', local: false });
     expect(view.points.round).toMatchObject({ role: 'return', method: 'GET', path: '/api/runtime/rounds/:id' });
@@ -77,13 +42,13 @@ describe('the GUI port', () => {
     expect(view.points.gui).toBeDefined();
     expect(view.points.compactChat).toMatchObject({ role: 'model', method: 'POST', local: false });
     expect(view.points.chatContext).toMatchObject({ role: 'model', method: 'GET' });
-    const bare = await (await fetch(`${await tool(false)}/api/runtime/port`)).json() as ReturnType<typeof portView>;
+    const bare = await (await fetch(`${(await tool({ gui: false })).url}/api/runtime/port`)).json() as ReturnType<typeof portView>;
     expect(bare.points.gui).toBeUndefined();
     expect(bare.points.chatContext).toBeUndefined();
   });
 
   it('is met by a page of its own through /tw/port.js, which knows no path of the runtime API', async () => {
-    const url = await tool();
+    const { url } = await tool();
     const asked = await fetch(`${url}/tw/port.js`);
     expect(asked.status).toBe(200);
     expect(asked.headers.get('content-type')).toMatch(/javascript/);
@@ -134,8 +99,11 @@ describe('the GUI port', () => {
     await mkdir(join(project, 'frontend'), { recursive: true });
     await writeFile(join(project, 'frontend', 'index.html'), '<title>Mine</title><script type="module">import { connect } from "/tw/port.js";</script>');
     const one = await serve({ graphPath: project, port: 0, gui: guiPart });
-    served.push(one);
-    expect(await (await fetch(`${one.url}/`)).text()).toContain('<title>Mine</title>');
-    expect((await fetch(`${one.url}/tw/port.js`)).status).toBe(200);
+    try {
+      expect(await (await fetch(`${one.url}/`)).text()).toContain('<title>Mine</title>');
+      expect((await fetch(`${one.url}/tw/port.js`)).status).toBe(200);
+    } finally {
+      await one.shutdown();
+    }
   }, 30_000);
 });

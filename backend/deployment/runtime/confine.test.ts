@@ -52,6 +52,35 @@ describe('which files a graph may reach', () => {
       rmSync(outside, { recursive: true, force: true });
     }
   });
+
+  it('refuses, when a round runs, a path a graph writes outside the tool\'s folder: a start point does not read it and an end point does not write it', async () => {
+    const outside = mkdtempSync(join(tmpdir(), 'tell-and-wire-confine-'));
+    const [secret, planted] = [join(outside, 'secret.txt'), join(outside, 'planted.txt')];
+    writeFileSync(secret, 'the secret');
+    try {
+      const result = await executeGraph(graphOf(
+        [
+          node('absolute', 'start', { started_by: 'itself', reads: 'file', path: secret }),
+          node('climbing', 'start', { started_by: 'itself', reads: 'file', path: '../secret.txt' }),
+          node('below', 'start', { started_by: 'itself', reads: 'file', path: 'package.json' }),
+          node('made', 'data', { data_value: { value: 'x' } }, { out: ['value'] }),
+          node('out', 'end', { write_mode: 'file', path: planted }, { in: ['value'] }),
+        ],
+        [edge('e', 'made', 'value', 'out', 'value')],
+      ), { runtime: nodeRuntime(), registry });
+      const at = (id: string) => result.node_results.find((one) => one.node_id === id)!;
+      for (const id of ['absolute', 'climbing', 'out']) expect(at(id).status).toBe('error');
+      expect(at('absolute').error).toMatch(/absolute/);
+      expect(at('climbing').error).toMatch(/leaves/);
+      expect(at('out').error).toMatch(/absolute/);
+      expect(JSON.stringify(result.node_results)).not.toContain('the secret');
+      expect(existsSync(planted)).toBe(false);
+      // A path below the folder is the control: the same start point reads it.
+      expect(at('below').status).toBe('success');
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('a path that arrives on a wire', () => {

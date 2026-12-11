@@ -83,6 +83,19 @@ test('starts, stops, and will not end a program on that port that is not the edi
   }
 }, { timeout: 620_000 });
 
+test('starting is restarting: a second start stops the editor on the port and takes its place', async () => {
+  const running = launch();
+  assert.ok(await until(async () => await productOn(PORT) === 'editor', 600), `no editor answered on ${PORT}`);
+
+  // While the first runs, an editor answering says nothing of which one it is: its end does, and then the one that answers is the second.
+  launch();
+  assert.ok(await until(() => running.exitCode !== null || running.signalCode !== null, 60), 'the second start did not stop the editor that was running');
+  assert.ok(await until(async () => await productOn(PORT) === 'editor', 60), `no editor took its place on ${PORT}`);
+
+  assert.equal(stop('--port', String(PORT)).status, 0);
+  assert.equal(await isListening(PORT), false);
+}, { timeout: 620_000 });
+
 test('stopping the editor leaves alone a program on the same port number at another address', async (context) => {
   // A process of its own each, because what a stop ends is a process, and the test must outlive the mistake it looks for.
   const answeringAs = (host) => {

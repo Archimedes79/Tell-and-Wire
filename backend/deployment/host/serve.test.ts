@@ -9,6 +9,7 @@ import { API, GUI_API, pathFor } from './api.ts';
 import { EDITOR_API } from '../../editor/host/api.ts';
 import { editorPart } from '../../editor/host/routes.ts';
 import { guiPart } from '../gui/hooks.ts';
+import { wait } from './test/echo.ts';
 import { installFolder } from '../project/layout.ts';
 
 /**
@@ -74,7 +75,7 @@ describe('what a deployed tool serves', () => {
     for (let attempt = 0; attempt < 60; attempt += 1) {
       snapshot = await asJson(await fetch(`${url}/api/runtime/rounds/${roundId}`));
       if (snapshot.done) break;
-      await new Promise((wait) => setTimeout(wait, 100));
+      await wait(100);
     }
 
     // Every field the GUI's `RoundSnapshot` declares. A missing one is not a
@@ -223,7 +224,7 @@ describe('a call that is hung up on', () => {
     const called = fetch(`${url}/api/runtime/run`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', signal: hangup.signal,
     }).catch(() => null);
-    await new Promise((wait) => setTimeout(wait, 700));
+    await wait(700);
     hangup.abort();
     await called;
 
@@ -233,7 +234,7 @@ describe('a call that is hung up on', () => {
     while (Date.now() - seen < 3000) {
       round = (await asJson(await fetch(`${url}/api/runtime/session`))).round as { cancelled?: boolean; done?: boolean } | null;
       if (round?.done) break;
-      await new Promise((wait) => setTimeout(wait, 100));
+      await wait(100);
     }
     expect(round).toMatchObject({ done: true, cancelled: true });
   }, 15000);

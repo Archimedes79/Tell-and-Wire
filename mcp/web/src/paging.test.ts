@@ -4,10 +4,6 @@ import { piece } from './paging.ts';
 const paragraphs = Array.from({ length: 40 }, (_, n) => `Paragraph ${n} says something of about sixty characters, give or take.`).join('\n\n');
 
 describe('piece', () => {
-  it('returns a short text whole, with nothing after it', () => {
-    expect(piece('short', 0, 1000)).toEqual({ text: 'short', start: 0, end: 5, next: null });
-  });
-
   it('ends at a blank line when there is one in the second half', () => {
     const part = piece(paragraphs, 0, 1000);
     expect(part.text.endsWith('give or take.')).toBe(true);

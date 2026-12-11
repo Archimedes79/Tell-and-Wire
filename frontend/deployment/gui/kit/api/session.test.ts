@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { RoundSnapshot, SessionView } from './client';
+import { roundSnapshot, sessionView } from '../../../../test/roundSnapshot';
 
 // The server: each round started gets the next id; nothing else is asked.
 const server = vi.hoisted(() => ({ rounds: 0, stopped: [] as string[], running: null as unknown, next: null as unknown }));
@@ -38,16 +38,6 @@ const { setEdit, useSession, watchSession } = await import('./session');
 const { startRound, stopRound } = await import('./start');
 const told = (type: 'session' | 'round', data: unknown) => streams[streams.length - 1].listeners[type]({ data: JSON.stringify(data) } as MessageEvent<string>);
 
-/** The session as the server tells it, *gui* what each block holds. */
-const view = (gui: Record<string, unknown>, session = 's1'): SessionView => ({
-  session, sent: {}, gui, shown: {}, kept: { nodes: {}, gui: {} }, outputs: {}, state: {}, rounds: 0, finished_at: null, round: null, dropped: [], design_revision: 0,
-  clock: { running: false, runs_by_itself: false, ticks: false, next_at: null, problem: null },
-});
-const round = (id: string, over: Partial<RoundSnapshot> = {}): RoundSnapshot => ({
-  round_id: id, done: true, cancelled: false, completed: 1, total: 1, current_label: '', running: [], finished: {}, item_done: 0, item_total: 0,
-  idle_seconds: null, error: null, result: { status: 'success', node_results: [], outputs: {} }, outputs: {}, started: { event: 'go', by: 'press' }, ...over,
-});
-
 beforeEach(() => {
   useSession.setState({ view: null, round: null, edits: {}, sent: {} });
   watchSession();
@@ -57,29 +47,29 @@ describe('what was set here on a GUI', () => {
   const edits = () => useSession.getState().edits;
 
   it('goes with a round, and is let go of once the round has run to its end -- not when it was stopped, and not what was typed since', async () => {
-    told('session', view({}));
+    told('session', sessionView('s1'));
     setEdit('say', 'hello');
     await startRound('send', { values: { say: 'hello' }, by: 'say' });
     expect(edits()).toEqual({ say: 'hello' });
-    told('round', round('r1'));
+    told('round', roundSnapshot('r1'));
     expect(edits()).toEqual({});
 
     // Stopped, the message is still in hand.
     setEdit('say', 'again');
     await startRound('send', { values: { say: 'again' }, by: 'say' });
-    told('round', round('r2', { cancelled: true, result: null }));
+    told('round', roundSnapshot('r2', { cancelled: true, result: null }));
     expect(edits()).toEqual({ say: 'again' });
 
     // Typed while the round was on its way: only what was sent is let go of.
     await startRound('send', { values: { say: 'again' }, by: 'say' });
     setEdit('say', 'next');
-    told('round', round('r3'));
+    told('round', roundSnapshot('r3'));
     expect(edits()).toEqual({ say: 'next' });
   });
 });
 
 describe('Stop', () => {
-  const going = (id: string) => round(id, { done: false, result: null });
+  const going = (id: string) => roundSnapshot(id, { done: false, result: null });
 
   it('stops the round this page was told of, and follows the queue: the one that runs, and the next behind it', async () => {
     server.stopped.length = 0;
@@ -92,7 +82,7 @@ describe('Stop', () => {
     expect(server.running).toBeNull();
   });
 
-  it('stops one round once, however long it takes to wind down, and nothing where nothing is going', async () => {
+  it('stops a round it knows of once, and nothing where nothing is going', async () => {
     server.stopped.length = 0;
     server.next = null;
     server.running = going('r1');
@@ -102,7 +92,7 @@ describe('Stop', () => {
 
     server.stopped.length = 0;
     server.running = null;
-    useSession.setState({ round: round('r4') });
+    useSession.setState({ round: roundSnapshot('r4') });
     await stopRound();
     expect(server.stopped).toEqual([]);
   });

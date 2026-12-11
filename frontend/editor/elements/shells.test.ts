@@ -1,8 +1,8 @@
 /**
  * The shells ask the element; they never switch on its name.
  *
- * Code outside the elements (`elements/`, `graph/nodes/`,
- * `gui/widgets/` and the fields their panels are made of) -- the canvas,
+ * Code outside the elements (`graph/nodes/` and `gui/widgets/` are where they
+ * are written; `elements/` and `fields/` are checked like the shells) -- the canvas,
  * the GUI designer, the toolbar, the generation sweep -- may not compare a node's type or a widget's kind with a
  * literal. What such a comparison would decide belongs to the element's class
  * (`NodeGuiBuilder`, `WidgetGuiBuilder` and their subclasses), where a new kind answers for
@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 const SOURCES = import.meta.glob('/{editor,notebook,deployment}/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
 const SHELLS = Object.entries(SOURCES)
-  .filter(([path]) => !/^\/editor\/(document\/elements|app\/fields|graph\/nodes|graph\/fields|gui\/widgets)\//.test(path) && !/\.test\.tsx?$/.test(path));
+  .filter(([path]) => !/^\/editor\/(graph\/nodes|gui\/widgets)\//.test(path) && !/\.test\.tsx?$/.test(path));
 
 const TYPE_SWITCH = /\bnode_type\s*[!=]==?\s*['"]|\b(widget|block)\.kind\s*[!=]==?\s*['"]/;
 

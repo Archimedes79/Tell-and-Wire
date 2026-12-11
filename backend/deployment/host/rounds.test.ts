@@ -1,10 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import type { ExecutionResult } from '../../../graph/graph.ts';
 import { Rounds, type RoundWork } from './rounds.ts';
+import { wait } from './test/echo.ts';
 
-const wait = (ms: number) => new Promise((wake) => setTimeout(wake, ms));
 const done = (status: ExecutionResult['status'] = 'success'): ExecutionResult => ({ status, node_results: [], outputs: {} });
 const named = (id: string) => id;
+/** Work that never ends by itself: it answers, cancelled, when it is stopped. */
+const work = (round: RoundWork) => new Promise<ExecutionResult>((ended) => {
+  round.signal.addEventListener('abort', () => ended(done('cancelled')));
+});
 
 describe('Rounds', () => {
   it('runs one round after the other, in the order they were asked for, and goes on after a round that could not run, saying why', async () => {
@@ -26,19 +30,21 @@ describe('Rounds', () => {
     expect(await rounds.start(1, named, async () => done()).outcome).toMatchObject({ status: 'success' });
   });
 
-  it('tells the watchers at once when a node begins or ends, and lets how far a batch has got be throttled', async () => {
-    const told: boolean[] = [];
-    const rounds = new Rounds((_id, moment) => told.push(moment));
+  it('makes a node\'s beginning and end a moment for the watchers, and how far a batch has got none', async () => {
+    let reporting = '';
+    const told: [string, boolean][] = [];
+    const rounds = new Rounds((_id, moment) => told.push([reporting, moment]));
     const ran = rounds.start(1, named, async (round) => {
-      round.report({ type: 'node_start', node_id: 'a' });
-      round.report({ type: 'batch', node_id: 'a', done: 1, total: 3 });
-      round.report({ type: 'node_done', node_id: 'a', status: 'success' });
+      const report = (event: Parameters<RoundWork['report']>[0]) => { reporting = event.type; round.report(event); reporting = ''; };
+      report({ type: 'node_start', node_id: 'a' });
+      report({ type: 'batch', node_id: 'a', done: 1, total: 3 });
+      report({ type: 'node_done', node_id: 'a', status: 'success' });
       return done();
     });
     await ran.outcome;
     await wait(0);
-    // asked, began, then the three reports, then ended
-    expect(told.slice(2, 5)).toEqual([true, false, true]);
+    // Only what was told while a report was made: a round asked for, begun and ended is no report.
+    expect(told.filter(([type]) => type)).toEqual([['node_start', true], ['batch', false], ['node_done', true]]);
   });
 
   it('says which nodes work now, and none once it has ended', async () => {
@@ -62,9 +68,6 @@ describe('Rounds', () => {
 
   it('stops a round in flight through the signal it handed the work, and stops everything still going at once', async () => {
     const rounds = new Rounds();
-    const work = (round: RoundWork) => new Promise<ExecutionResult>((ended) => {
-      round.signal.addEventListener('abort', () => ended(done('cancelled')));
-    });
     const first = rounds.start(1, named, work);
     const second = rounds.start(1, named, work);
     await wait(10);
@@ -77,9 +80,6 @@ describe('Rounds', () => {
   it('names the round that has gone longest as the one going: the one running, not the one queued behind it', async () => {
     const rounds = new Rounds();
     expect(rounds.oldestGoing()).toBeNull();
-    const work = (round: RoundWork) => new Promise<ExecutionResult>((ended) => {
-      round.signal.addEventListener('abort', () => ended(done('cancelled')));
-    });
     const first = rounds.start(1, named, work);
     const second = rounds.start(1, named, work);
     await wait(10);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { problemsIn } from '../../gui/authoring/check.ts';
 import { graphToWindows } from '../../gui/notebook/fromGraph.ts';
 import { windowProblems, windowsToGraph, type Windows } from '../../gui/notebook/windows.ts';
 import type { Graph } from '../../graph/graph.ts';
@@ -13,7 +14,7 @@ import { signatureOf } from './files.ts';
  * The principle behind it: what is executed is the graph, what is shown is the gui, and the notebook's page is those two read as
  * windows -- the `@Name` of a sentence is only how a wire is written. So a notebook keeps no file of its own: this is how that is held.
  * A page that uses every kind of element is made into files and read back, and what comes back is the page, down to the last field;
- * every example is read from the files it is kept in, and makes the same files again.
+ * every example is read from the files it is kept in, passes `check`, and makes the same files again.
  */
 
 const REPO = resolve(__dirname, '..', '..');
@@ -37,6 +38,7 @@ describe('the notebook examples, read from the files they are kept in', () => {
     const windows = graphToWindows(graph);
     expect(windows.windows.length).toBeGreaterThan(0);
     expect(windowProblems(windows)).toEqual([]);
+    expect(problemsIn(graph)).toEqual([]);
     sameGraph(windowsToGraph(windows, graph), graph);
     // And what is read is a fixed point: windows made of the files make the files, which say the same windows.
     expect(graphToWindows(windowsToGraph(windows, graph))).toEqual(windows);
@@ -119,22 +121,13 @@ const EVERYTHING: Windows = {
 };
 
 describe('a page that uses everything, read back from what it made', () => {
-  it('is a sound page to begin with', () => {
-    expect(windowProblems(EVERYTHING)).toEqual([]);
-  });
-
   it('comes back as the page it was, field for field, and makes the files again', () => {
-    const graph = windowsToGraph(EVERYTHING);
+    expect(windowProblems(EVERYTHING)).toEqual([]);
+    // The way a project is read: through JSON, with nothing of the document at hand.
+    const graph = JSON.parse(JSON.stringify(windowsToGraph(EVERYTHING))) as Graph;
     const back = graphToWindows(graph);
     expect(back).toEqual(EVERYTHING);
     sameGraph(windowsToGraph(back, graph), graph);
-  });
-
-  it('comes back from the files as they are written, too', () => {
-    // The way a project is read: through JSON, with nothing of the document at hand.
-    const graph = JSON.parse(JSON.stringify(windowsToGraph(EVERYTHING))) as Graph;
-    expect(graphToWindows(graph)).toEqual(EVERYTHING);
-    sameGraph(windowsToGraph(graphToWindows(graph), graph), graph);
   });
 
   it('has no page where the graph says none', () => {
@@ -157,12 +150,6 @@ describe('a page that uses everything, read back from what it made', () => {
     const graph = windowsToGraph(EVERYTHING);
     graph.gui!.blocks = graph.gui!.blocks.filter((block) => block.id !== 'report_title');
     expect(graphToWindows(graph).windows[1].span).toBe(8);
-  });
-
-  it('does not take a change the windows cannot say: made again, the graph differs', () => {
-    const graph = windowsToGraph(EVERYTHING);
-    graph.nodes.push({ ...graph.nodes.find((node) => node.id === 'report_table')!, id: 'extra', label: 'Extra' });
-    expect(signatureOf(windowsToGraph(graphToWindows(graph), graph))).not.toBe(signatureOf(graph));
   });
 });
 

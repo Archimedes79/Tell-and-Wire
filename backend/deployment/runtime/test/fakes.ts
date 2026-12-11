@@ -5,7 +5,12 @@
 // a helper for tests elsewhere would ship with them. Nothing here is a test of its own either --
 // vitest only runs `*.test.ts` -- so it is imported, and that is all.
 import type { Graph, GraphEdge, GraphNode } from '../../../../graph/graph.ts';
-import type { Runtime } from '../../../../graph/nodes/Runtime.ts';
+import type { CodeService, Runtime } from '../../../../graph/nodes/Runtime.ts';
+
+/** A body run in this process, as `run(inputs)`: what a test needs when the body has to compute and the sandbox is not what it is about. */
+export const inProcessCode: CodeService = {
+  run: async (body, inputs) => new Function('inputs', `${body}; return run(inputs);`)(inputs),
+};
 
 /**
  * A runtime with no world attached: an empty disk on which every path reads as nothing, a body that hands back what it was
@@ -35,7 +40,7 @@ export function edge(id: string, from: string, fromPort: string, to: string, toP
 }
 
 /** A port, by name; `name:field` takes that one value of what arrives (`Port.field`). */
-function port(spec: string, kind: 'input' | 'output') {
+export function port(spec: string, kind: 'input' | 'output') {
   const [name, field] = spec.split(':');
   return { id: name, name, kind, data_type: 'any' as const, multi: false, required: false, description: '', ...(field ? { field } : {}) };
 }
@@ -49,6 +54,9 @@ export function node(id: string, type = 'code', config: Record<string, unknown> 
     outputs: (ports.out ?? []).map((name) => port(name, 'output')),
   };
 }
+
+/** A start point the GUI starts, holding what the GUI sent it last. */
+export const start = (id: string, values: Record<string, unknown> = {}): GraphNode => node(id, 'start', { started_by: 'gui', values });
 
 /** *nodes* and *edges* as a graph with the settings a new one has. */
 export function graphOf(nodes: GraphNode[], edges: GraphEdge[] = []): Graph {

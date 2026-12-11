@@ -57,16 +57,15 @@ describe('the schedule', () => {
       expect(loopNodes(nodes, edges, registry, columnsOf(parseTable(rows))).map((one) => one.id)).toEqual(['c', 'm']);
       expect(scheduleProblems(graph(rows), registry).map((problem) => problem.where)).toContain('the wire from "c" to "m"');
     }
+  });
+
+  it('is made to hold for a graph that moved on: gone nodes leave, new ones come in at the left, and each node moves right of what feeds it, by as little as that takes; a memory drawn before the card that fills it goes after it', () => {
+    expect(tableLines(tableFor(nodes, edges, registry, ['start ghost a b', '.     .     c m']))).toEqual(['start a b . .', '.     . . c m']);
     // Kept right of what it reads, where a card moves: c may not be pulled right of m, nor m left of c.
     expect(tableLines(tableFor(nodes, edges, registry, ['start a b c m']))).toEqual(['start a b c m']);
     // A loop drawn from the memory first -- m left of c, and then c's wire back to it -- is mended to read as it is wired: c before m.
     expect(tableLines(tableFor(nodes, edges, registry, ['start a b m c']))).toEqual(['start a b c m']);
     expect(tableLines(thinTable(nodes, edges, registry, [['start', 'a', 'c', 'm'], [null, 'b', null, null]]))).toEqual(['start a c m', '.     b . .']);
-  });
-
-  it('is made to hold for a graph that moved on: gone nodes leave, new ones come in at the left, and each node moves right of what feeds it, by as little as that takes', () => {
-    expect(tableLines(tableFor(nodes, edges, registry, ['start ghost a b', '.     .     c m']))).toEqual(['start a b . .', '.     . . c m']);
-    expect(tableLines(tableFor(nodes, edges, registry, ['start a b c m']))).toEqual(['start a b c m']);
     // Nothing placed: the thin table.
     expect(tableFor(nodes, edges, registry)).toEqual(thinTable(nodes, edges, registry));
   });

@@ -46,7 +46,7 @@ describe('a change in a node\'s panel', () => {
     expect(panel.node()?.description).toBe('');
   });
 
-  it('is written first by what undoes, runs or saves, so Undo takes back what was just typed and not the step before it', () => {
+  it('is written first by Undo, so Undo takes back what was just typed and not the step before it', () => {
     store().setMetadata({ description: 'An earlier step.' });
     const panel = nodePanel('code');
     const off = panel.watch(() => {});

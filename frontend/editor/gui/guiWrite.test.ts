@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { connectToNewPoint, insertBlock, removeBlock } from './guiWrite';
+import { connectToNewPoint, insertBlock, patchBlock, removeBlock } from './guiWrite';
 import type { GraphNode } from '../document/graph';
 import { WIDGET_BUILDERS } from '../elements/registry';
 import { useGraphStore } from '../document/store/graphStore';
@@ -59,5 +59,27 @@ describe('the GUI', () => {
     connectToNewPoint('box', 'shows');
     expect(ofType('end').map((node) => node.id)).toEqual(['box', 'box_2']);
     expect(shown()[1].shows).toBe('box_2');
+  });
+
+  it('edits a block in place: a label typed is one undo step, and the end point named after the block follows it -- a renamed one does not', () => {
+    insertBlock(WIDGET_BUILDERS.plot_window.create('chart', 'Chart'));
+    insertBlock(WIDGET_BUILDERS.plot_window.create('second', 'Second'));
+    store().updateNode('second', { label: 'Totals' });
+    const labelOf = (id: string) => nodes().find((node) => node.id === id)!.label;
+    const steps = store().past.length;
+
+    patchBlock('chart', { label: 'Sizes' });
+    expect([shown()[0].label, labelOf('chart')]).toEqual(['Sizes', 'Sizes']);
+    expect(store().past.length).toBe(steps + 1);
+    store().undo();
+    expect([shown()[0].label, labelOf('chart')]).toEqual(['Chart', 'Chart']);
+
+    // An end point somebody named keeps its name.
+    patchBlock('second', { label: 'Sizes 2' });
+    expect([shown()[1].label, labelOf('second')]).toEqual(['Sizes 2', 'Totals']);
+    // A patch that changes nothing is no step.
+    const done = store().past.length;
+    patchBlock('second', { label: 'Sizes 2' });
+    expect(store().past.length).toBe(done);
   });
 });

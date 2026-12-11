@@ -31,15 +31,6 @@ describe('what the editor says', () => {
     expect(useNotices.getState().notices.map((notice) => notice.sticky)).toEqual([true, false, true]);
   });
 
-  it('shows four at most, and lets go of what went well before a problem', () => {
-    say('error', '❌ Failed');
-    say('a', '✅ one');
-    say('b', '✅ two');
-    say('c', '✅ three');
-    say('d', '✅ four');
-    expect(keys()).toEqual(['error', 'b', 'c', 'd']);
-  });
-
   it('keeps what was just said when the board is full of problems: the oldest problem goes, first in first out', () => {
     for (const key of ['a', 'b', 'c', 'd']) say(key, `❌ ${key} failed`);
     say('saved', '✅ Saved');

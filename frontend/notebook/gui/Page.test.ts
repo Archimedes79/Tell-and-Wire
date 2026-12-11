@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { addBlock, pageOf, startPage } from '../../../gui/notebook/page.ts';
+import { pageOf, startPage } from '../../../gui/notebook/page.ts';
 import Page, { spanAt } from './Page';
 import { useNotebook } from '../document/store';
 
@@ -86,14 +86,12 @@ describe('the page, written', () => {
     expect(document.activeElement).toBe(boxes()[1]);
   });
 
-  it('puts a block in with the plus between blocks, and a window with its first cell', async () => {
+  it('puts a block in with the plus between blocks', async () => {
     const plus = screen.querySelector<HTMLElement>('.nb-add.below button.plus')!;
     await act(async () => { plus.click(); });
     const item = [...screen.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((one) => one.textContent === 'Bullets')!;
     await act(async () => { item.click(); });
     expect(kinds()).toEqual(['h1', 'ul', 'window']);
-    await act(async () => { store().edit((doc) => addBlock(doc, 'window')); });
-    expect(store().doc!.windows).toHaveLength(2);
   });
 
   it('is Markdown to type, and the typing is the page when the box is left', async () => {

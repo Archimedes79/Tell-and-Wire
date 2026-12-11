@@ -5,7 +5,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { describe, expect, it } from 'vitest';
 import { VERSION } from './info.ts';
-import { html, serve } from './testServer.ts';
+import { html, reply, serve } from './testServer.ts';
 
 const ROOT = new URL('..', import.meta.url);
 
@@ -30,9 +30,11 @@ function start(env: Record<string, string>) {
   });
   return {
     ask,
+    /** The handshake; resolves to what the server says of itself. */
     async hello() {
-      await ask('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } });
+      const hello = await ask('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } });
       child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`);
+      return hello;
     },
     stop: () => { child.kill(); },
   };
@@ -42,7 +44,7 @@ describe('the server over stdio', () => {
   it('says what it is, and offers one read-only tool that reads the open web', async () => {
     const server = start({});
     try {
-      const hello = await server.ask('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } });
+      const hello = await server.hello();
       expect(hello.result?.serverInfo).toEqual({ name: 'tell-and-wire-web', version: VERSION });
       const { result } = await server.ask('tools/list');
       expect(result?.tools).toHaveLength(1);
@@ -58,10 +60,7 @@ describe('the server over stdio', () => {
   }, 30_000);
 
   it('reads a page, as text for a model and as data for a program', async () => {
-    const site = await serve((_, response) => {
-      response.writeHead(200, { 'content-type': 'text/html' });
-      response.end(html('<article><h1>Hello</h1><p>This is the page a model is meant to read, in a paragraph of its own.</p></article>', 'Hello | Site'));
-    });
+    const site = await serve(reply(html('<article><h1>Hello</h1><p>This is the page a model is meant to read, in a paragraph of its own.</p></article>', 'Hello | Site')));
     const server = start({ TW_WEB_ALLOW_PRIVATE: '1', TW_WEB_IGNORE_ROBOTS: '1' });
     try {
       await server.hello();

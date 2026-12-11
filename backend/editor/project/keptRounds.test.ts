@@ -1,14 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, onTestFinished } from 'vitest';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Graph, GraphNode } from '../../../graph/graph.ts';
+import type { Graph } from '../../../graph/graph.ts';
 import type { Runtime } from '../../../graph/nodes/Runtime.ts';
 import { registry } from '../../../graph/nodes/registry.ts';
 import { Session } from '../../deployment/host/session.ts';
 import { guiHooks } from '../../deployment/gui/hooks.ts';
-import { edge, graphOf, quietRuntime } from '../../deployment/runtime/test/fakes.ts';
+import { edge, graphOf, node, quietRuntime } from '../../deployment/runtime/test/fakes.ts';
 import { keptRound, readKeptRounds, replayRound, writeKeptRound } from './keptRounds.ts';
 import { localCore } from '../../deployment/runtime/localCore.ts';
 
@@ -17,17 +17,6 @@ import { localCore } from '../../deployment/runtime/localCore.ts';
  * before is handed in, everything else runs, and the end points must hand
  * back what they did -- with no model asked.
  */
-
-const port = (id: string, kind: 'input' | 'output', field?: string) =>
-  ({ id, name: id, kind, data_type: 'any' as const, multi: false, required: false, description: '', ...(field ? { field } : {}) });
-
-function node(id: string, type: string, config: Record<string, unknown> = {}, ports: { in?: string[]; out?: string[] } = {}): GraphNode {
-  return {
-    id, node_type: type as GraphNode['node_type'], label: id, description: `The ${id}.`, position: { x: 0, y: 0 }, config,
-    inputs: (ports.in ?? []).map((spec) => port(spec.split(':')[0], 'input', spec.split(':')[1])),
-    outputs: (ports.out ?? []).map((name) => port(name, 'output')),
-  };
-}
 
 /** A start point a call starts, a model that answers, a code node that counts the answer's words, an end point. */
 function asker(count = 'function run(i) { return { n: String(i.text).split(" ").length }; }'): Graph {
@@ -96,6 +85,7 @@ describe('a round, kept', () => {
 
   it('is kept under a file name of its own folder, whatever its start point is called', async () => {
     const folder = await mkdtemp(join(tmpdir(), 'kept-'));
+    onTestFinished(() => rm(folder, { recursive: true, force: true }));
     const name = await writeKeptRound(folder, { event: '../..\\up: a/b', given: {}, outputs: {} });
     expect(name).not.toMatch(/[\\/:]/);
     expect(existsSync(join(folder, 'tests', `${name}.json`))).toBe(true);
@@ -106,6 +96,7 @@ describe('a round, kept', () => {
 
   it('says a file that is no kept round, whatever is in it, under its name -- a null is no object', async () => {
     const folder = await mkdtemp(join(tmpdir(), 'kept-'));
+    onTestFinished(() => rm(folder, { recursive: true, force: true }));
     await mkdir(join(folder, 'tests'));
     await writeFile(join(folder, 'tests', 'empty.json'), '{"given": {}, "outputs": null}', 'utf8');
     await writeFile(join(folder, 'tests', 'nothing.json'), 'null', 'utf8');

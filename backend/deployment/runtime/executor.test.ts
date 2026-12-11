@@ -2,11 +2,12 @@ import { describe, it, expect } from 'vitest';
 import type { Graph, GraphNode } from '../../../graph/graph.ts';
 import { executeGraph, inputsFor, runNodeAlone, stoppable } from './executor.ts';
 import { readingWires, topologicalLevels } from '../../../graph/order.ts';
+import { wiringProblems } from '../../../graph/wiring.ts';
 import { NodeRunner, type Runners } from './nodes/NodeRunner.ts';
 import { runners } from './nodes/registry.ts';
 import { type Runtime } from '../../../graph/nodes/Runtime.ts';
 import { registry } from '../../../graph/nodes/registry.ts';
-import { edge, graphOf, node as nodeWith, quietRuntime } from './test/fakes.ts';
+import { edge, graphOf, inProcessCode, node as nodeWith, quietRuntime } from './test/fakes.ts';
 import { derivePorts } from '../project/folder.ts';
 import { LastOutputs } from './reuse.ts';
 
@@ -109,20 +110,14 @@ describe('a loop', () => {
 });
 
 describe('an input that takes a field', () => {
-  it('is handed a list whole where it names a part of it: a list has no parts, and what a small model meant is the list', async () => {
-    const source = nodeWith('src', 'code', { code: 'SRC' }, { out: ['items'] });
-    const sink = nodeWith('sink', 'code', {}, { in: ['x:src.items'], out: ['x'] });
+  it('is handed a list whole where it names a part of it, also where the field is written loosely: a list has no parts, what a small model meant is the list, and the name of the node or the output is no business of it', async () => {
     const runtime = quietRuntime({ code: { run: async (body, inputs) => (body === 'SRC' ? { items: [1, 2, 3] } : inputs) } });
-    const result = await executeGraph(graphOf([source, sink], [edge('e', 'src', 'items', 'sink', 'x')]), { runtime, registry });
-    expect(result.node_results.find((one) => one.node_id === 'sink')?.outputs).toEqual({ x: [1, 2, 3] });
-  });
-
-  it('is handed the list too where the field is written loosely: the name of the node or the output is no business of a list that has no parts', async () => {
-    const source = nodeWith('src', 'code', { code: 'SRC' }, { out: ['items'] });
-    const loose = nodeWith('loose', 'code', {}, { in: ['x:src.itemz'], out: ['x'] });
-    const runtime = quietRuntime({ code: { run: async (body, inputs) => (body === 'SRC' ? { items: [1, 2, 3] } : inputs) } });
-    const result = await executeGraph(graphOf([source, loose], [edge('e', 'src', 'items', 'loose', 'x')]), { runtime, registry });
-    expect(result.node_results.find((one) => one.node_id === 'loose')?.outputs).toEqual({ x: [1, 2, 3] });
+    for (const field of ['src.items', 'src.itemz']) {
+      const source = nodeWith('src', 'code', { code: 'SRC' }, { out: ['items'] });
+      const sink = nodeWith('sink', 'code', {}, { in: [`x:${field}`], out: ['x'] });
+      const result = await executeGraph(graphOf([source, sink], [edge('e', 'src', 'items', 'sink', 'x')]), { runtime, registry });
+      expect(result.node_results.find((one) => one.node_id === 'sink')?.outputs).toEqual({ x: [1, 2, 3] });
+    }
   });
 });
 
@@ -171,6 +166,19 @@ describe('a failure', () => {
     );
     expect(counter.config.data_value).toEqual({ count: 6 });
     expect(reason.config.data_value).toEqual({ because: 'the body blew up' });
+  });
+
+  it('is said before any node runs when the graph cannot go ahead: an edge that ends at no node, two nodes with one id -- and `check` adds a port the node lacks', async () => {
+    let ran = 0;
+    const counting = quietRuntime({ code: { run: async (_body, inputs) => { ran += 1; return inputs; } } });
+    const memory = nodeWith('a', 'data', { data_value: { value: 'x' } });
+    const toGhost = graphOf([memory, nodeWith('work')], [edge('e', 'a', 'value', 'ghost', 'in')]);
+    await expect(executeGraph(toGhost, { runtime: counting, registry })).rejects.toThrow(/The graph cannot run:.*edge "e".*target is node "ghost", and there is no such node/s);
+    await expect(executeGraph(graphOf([memory, nodeWith('work'), nodeWith('work')]), { runtime: counting, registry })).rejects.toThrow(/More than one node has this id/);
+    expect(ran).toBe(0);
+    // `check` lists more than a run refuses over: a wire from a port the data node does not hold.
+    const strayPort = graphOf([memory, nodeWith('work')], [edge('s', 'a', 'nope', 'work', 'in')]);
+    expect(wiringProblems(strayPort, registry).map((one) => one.problem)).toContain('Its source port "nope" is not an output of node "a".');
   });
 });
 
@@ -249,7 +257,7 @@ describe('a node run once per item', () => {
 
 describe('one node tried by itself', () => {
   const runtime = (ran: string[] = []) => quietRuntime({
-    code: { run: async (body, inputs) => new Function('inputs', `${body}; return run(inputs);`)(inputs) },
+    code: inProcessCode,
     report: (event) => { if (event.type === 'node_start') ran.push(event.node_id); },
   });
 

@@ -1,34 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { type Graph, type GraphNode } from '../../../graph/graph.ts';
+import type { Graph } from '../../../graph/graph.ts';
 import { executeGraph } from './executor.ts';
 import { readingWires } from '../../../graph/order.ts';
 import type { Runtime } from '../../../graph/nodes/Runtime.ts';
 import { registry } from '../../../graph/nodes/registry.ts';
 import { RUN_PORT, guiStarts, startEvents, triggeredNodes } from '../../../graph/triggers.ts';
 import { LastOutputs } from './reuse.ts';
-import { edge, graphOf, quietRuntime } from './test/fakes.ts';
-
-/** A code node needs a body to be allowed to run; the fake runner ignores what it says. */
-const BODY = { code: 'function run(inputs) { return inputs; }' };
-
-/** A port, by name; `name:field` takes that one value of what arrives (`Port.field`). */
-function port(spec: string, kind: 'input' | 'output') {
-  const [name, field] = spec.split(':');
-  return { id: name, name, kind, data_type: 'any' as const, multi: false, required: false, description: '', ...(field ? { field } : {}) };
-}
-
-function node(id: string, type = 'code', given: Record<string, unknown> = {}, ports: { in?: string[]; out?: string[] } = {}): GraphNode {
-  return {
-    id, node_type: type as GraphNode['node_type'], label: id, description: '',
-    position: { x: 0, y: 0 },
-    config: type === 'code' ? { ...BODY, ...given } : given,
-    inputs: (ports.in ?? []).map((name) => port(name, 'input')),
-    outputs: (ports.out ?? []).map((name) => port(name, 'output')),
-  };
-}
-
-/** A start point the GUI starts, holding what the GUI sent it last. */
-const start = (id: string, values: Record<string, unknown> = {}) => node(id, 'start', { started_by: 'gui', values });
+import { edge, graphOf, node, quietRuntime, start } from './test/fakes.ts';
 
 /**
  * Two buttons and a message box on a GUI: two tools in one window. Each

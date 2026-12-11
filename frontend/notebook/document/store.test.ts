@@ -40,13 +40,16 @@ describe('the notebook that is open', () => {
     expect(store().future).toHaveLength(0);
   });
 
-  it('forgets what the windows made when the windows are changed, and keeps it when only the text of the page is', () => {
+  it('keeps what the windows made when only the text of the page, how wide a window is, how tall its boxes are or what it is called changes, and forgets it when what a window asks, does or shows does', () => {
     const id = store().doc!.windows[0].id;
     useNotebook.setState({
       results: { [id]: { outcome: 'done', message: '', shown: {}, nodes: {} } },
       done: { ran: new Set([id]), changed: new Set() },
     });
     store().edit((doc) => addBlock(doc, 'p'));
+    store().edit((doc) => patchWindow(doc, id, { span: 16 }));
+    store().edit((doc) => patchWindow(doc, id, { title: 'Another name' }));
+    store().edit((doc) => ({ ...doc, windows: doc.windows.map((one) => ({ ...one, outputs: one.outputs.map((out) => ({ ...out, rows: out.rows + 2, width: 0.5 })) })) }));
     expect(Object.keys(store().results)).toEqual([id]);
     store().edit((doc) => patchWindow(doc, id, { steps: [{ ...doc.windows[0].steps[0], sentence: 'Say it another way.' }] }));
     expect(store().results).toEqual({});
@@ -166,26 +169,5 @@ describe('the notebook that is open', () => {
     expect(store().busy).toBe('saving');
     written();
     await vi.waitFor(() => expect(store().busy).toBe(''));
-  });
-});
-
-describe('what a window made, when the window is changed', () => {
-  beforeEach(() => { store().start(startPage('Tool')); });
-  const made = () => useNotebook.setState({ results: { [store().doc!.windows[0].id]: { outcome: 'done', message: '', shown: {}, nodes: {} } } });
-
-  it('stands when only how wide it is, how tall its boxes are or what it is called changes', () => {
-    const id = store().doc!.windows[0].id;
-    made();
-    store().edit((doc) => patchWindow(doc, id, { span: 16 }));
-    store().edit((doc) => patchWindow(doc, id, { title: 'Another name' }));
-    store().edit((doc) => ({ ...doc, windows: doc.windows.map((one) => ({ ...one, outputs: one.outputs.map((out) => ({ ...out, rows: out.rows + 2, width: 0.5 })) })) }));
-    expect(Object.keys(store().results)).toEqual([id]);
-  });
-
-  it('goes when what it asks, does or shows changes', () => {
-    const id = store().doc!.windows[0].id;
-    made();
-    store().edit((doc) => patchWindow(doc, id, { steps: [{ ...store().doc!.windows[0].steps[0], sentence: 'Say it differently.' }] }));
-    expect(store().results).toEqual({});
   });
 });

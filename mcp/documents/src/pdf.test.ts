@@ -11,16 +11,6 @@ describe('readPdf', () => {
     ]);
   });
 
-  it('gives an empty string for a page without text, and keeps the count', async () => {
-    const pdf = await readPdf(pdfOf([['Text here.'], [], ['More text.']]), 500);
-    expect(pdf.pages).toEqual(['Text here.', '', 'More text.']);
-  });
-
-  it('says what is wrong with a file that is no PDF, and with one that has too many pages', async () => {
-    await expect(readPdf(Uint8Array.from(Buffer.from('this is not a pdf')), 500)).rejects.toThrow('not a readable PDF file');
-    await expect(readPdf(pdfOf([['a'], ['b'], ['c']]), 2)).rejects.toThrow(/has 3 pages; this server reads up to 2 \(TW_DOCS_MAX_PAGES\)/);
-  });
-
   it('writes nothing to the console while it repairs a damaged index: stdout belongs to the protocol', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

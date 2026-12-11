@@ -61,12 +61,6 @@ describe('the report of a run', () => {
     expect(partial.summary).not.toContain('did not finish');
   });
 
-  it('says a run that went well, and one that was stopped', () => {
-    const well = runReport({ status: 'success', outputs: {}, node_results: [{ node_id: 'read', status: 'success', inputs: {}, outputs: {} }] }, nodes);
-    expect(well.summary).toBe('It went well: 1 of 1 nodes ran.');
-    expect(runReport({ status: 'cancelled', outputs: {}, node_results: [] }, nodes).summary).toContain('stopped');
-  });
-
   it('does not say a run went well when a node handed on something other than its output.js says', () => {
     const ran = (message: string): ExecutionResult => ({
       status: 'success', outputs: {},

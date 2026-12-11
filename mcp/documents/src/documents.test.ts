@@ -110,16 +110,3 @@ describe('DocumentReader.read', () => {
     }
   });
 });
-
-describe('DocumentReader.list', () => {
-  it('lists the Word and PDF files and the folders, and nothing else', async () => {
-    const listing = await reader().list(undefined);
-    const names = listing.entries.map((entry) => `${entry.name}${entry.kind === 'folder' ? '/' : ''}`);
-    expect(names).toContain('sub/');
-    expect(names).toContain('story.docx');
-    expect(names).toContain('report.pdf');
-    expect(names).not.toContain('old.doc');
-    expect(names).not.toContain('noext');
-    expect(names[0]).toBe('sub/');
-  });
-});

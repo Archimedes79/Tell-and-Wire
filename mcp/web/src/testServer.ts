@@ -32,6 +32,16 @@ export async function serve(handler: Handler): Promise<Served> {
   };
 }
 
+/** Serve *handler*, run *run* against the site, and close it whatever happens. */
+export async function withSite(handler: Handler, run: (site: Served) => Promise<void>): Promise<void> {
+  const site = await serve(handler);
+  try {
+    await run(site);
+  } finally {
+    await site.close();
+  }
+}
+
 /** The rules as the public sees them. */
 export const strict: Policy = { allowPrivate: false, timeoutMs: 5000, maxBytes: 1024 * 1024, maxRedirects: 5 };
 /** The same, but this machine may be read: what a test of a page on a server of its own needs. */
@@ -39,3 +49,9 @@ export const open: Policy = { ...strict, allowPrivate: true };
 
 export const html = (body: string, title = 'A page'): string =>
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title></head><body>${body}</body></html>`;
+
+/** A handler that answers 200 with *body*, as a web page unless *headers* say otherwise. */
+export const reply = (body: string | Buffer, headers: Record<string, string> = {}): Handler => (_request, response) => {
+  response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', ...headers });
+  response.end(body);
+};

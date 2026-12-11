@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
-import type { ToolSession } from '../../../../graph/nodes/Runtime.ts';
+import type { Runtime, ToolService, ToolSession } from '../../../../graph/nodes/Runtime.ts';
 import { mcpToolService, type McpServerConfig } from './tools.ts';
 import { executeGraph } from '../executor.ts';
 import { registry } from '../../../../graph/nodes/registry.ts';
@@ -13,11 +13,19 @@ const FIXTURE = join(__dirname, 'fixtures', 'echo-mcp-server.mjs');
 /** The fixture as a machine would configure it: the interpreter already running, and a script. */
 const echo = (...flags: string[]): McpServerConfig => ({ command: process.execPath, args: [FIXTURE, ...flags] });
 
+/** An AI node that asks *prompt* with the tool servers named. */
+const asking = (prompt: string, servers: string[]) => ({
+  id: 'ask', node_type: 'ai' as const, label: 'ask', description: '', position: { x: 0, y: 0 }, inputs: [],
+  outputs: [{ id: 'output', name: 'output', kind: 'output' as const, data_type: 'text' as const, multi: false, required: false, description: '' }],
+  config: { prompt, mcp_servers: servers },
+});
+
 const open: ToolSession[] = [];
 const track = (session: ToolSession): ToolSession => { open.push(session); return session; };
 
 afterEach(async () => {
-  // A test that fails halfway must not leave a child process holding vitest open.
+  // A test that fails halfway must not leave a child process holding vitest open, nor a clock setting for the next ones (0 is no clock: they would hang).
+  delete process.env.TW_MCP_TIMEOUT_MS;
   await Promise.all(open.splice(0).map((session) => session.close()));
 });
 
@@ -76,22 +84,45 @@ describe('a stdio server', () => {
     const stop = new AbortController();
     setTimeout(() => stop.abort(), 100);
     await expect(patient.call('hang', {}, stop.signal)).rejects.toThrow(/Stopped\./);
-    delete process.env.TW_MCP_TIMEOUT_MS;
   });
 
   it("is stopped by the run's Stop while an AI node waits for it to say hello", async () => {
     const tools = mcpToolService({ mute: echo('--mute') });
-    const ask = {
-      id: 'ask', node_type: 'ai' as const, label: 'ask', description: '', position: { x: 0, y: 0 }, inputs: [],
-      outputs: [{ id: 'output', name: 'output', kind: 'output' as const, data_type: 'text' as const, multi: false, required: false, description: '' }],
-      config: { prompt: 'hello', mcp_servers: ['mute'] },
-    };
+    const ask = asking('hello', ['mute']);
     const stop = new AbortController();
     setTimeout(() => stop.abort(), 200);
     const started = Date.now();
     const result = await executeGraph(graphOf([ask]), { runtime: quietRuntime({ tools }), registry, signal: stop.signal });
     expect(result.status).toBe('cancelled');
     expect(Date.now() - started).toBeLessThan(5_000);
+  });
+
+  it('runs a whole question through the servers an AI node names: opened for it, offered to the model, called for real, and closed after it -- also when the model fails', async () => {
+    const service = mcpToolService({ echo: echo() });
+    let closed = 0;
+    const tools: ToolService = {
+      open: async (servers, signal) => {
+        const session = track(await service.open(servers, signal));
+        return { ...session, close: async () => { closed += 1; await session.close(); } };
+      },
+    };
+    const ask = async (complete: Runtime['ai']['complete'], withTools = true) => {
+      const run = await executeGraph(graphOf([asking('add', ['echo'])]), { runtime: quietRuntime({ ...(withTools ? { tools } : {}), ai: { complete } }), registry });
+      return run.node_results.find((one) => one.node_id === 'ask')!;
+    };
+
+    const answered = await ask(async (request) => request.tools!.call('add', { a: 2, b: 3 }));
+    expect(answered).toMatchObject({ status: 'success', outputs: { output: '5' } });
+    expect(closed).toBe(1);
+
+    const failed = await ask(async (request) => { await request.tools!.call('add', { a: 2, b: 3 }); throw new Error('the model is down'); });
+    expect(failed).toMatchObject({ status: 'error', error: expect.stringContaining('the model is down') });
+    expect(closed).toBe(2);
+
+    // Where the machine has no way to reach a server, the node says so rather than asking without its tools.
+    const without = await ask(async () => 'asked anyway', false);
+    expect(without).toMatchObject({ status: 'error', error: expect.stringMatching(/nothing here can reach one/) });
+    expect(closed).toBe(2);
   });
 });
 

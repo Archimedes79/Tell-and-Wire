@@ -33,12 +33,15 @@ describe('a code body', () => {
           return {
             package: tried(() => readFileSync('package.json')),
             settings: tried(() => readFileSync(${JSON.stringify(settings)})),
+            // Outside the working directory nothing is read, a file that is not there included.
+            outside: tried(() => readFileSync(join(tmpdir(), 'tell-and-wire-sandbox-probe.txt'))),
+            parent: tried(() => readFileSync(join(process.cwd(), '..', 'package.json'))),
             beside: tried(() => writeFileSync(${JSON.stringify(beside)}, 'x')),
             own: tried(() => writeFileSync(join(dirname(process.argv[1]), 'probe.txt'), 'x')),
             temp: tried(() => writeFileSync(join(tmpdir(), 'tell-and-wire-sandbox-probe.txt'), 'x')),
           };
         }`;
-      expect(await nodeCode.run(body, {})).toEqual({ package: 'allowed', settings: 'ERR_ACCESS_DENIED', beside: 'ERR_ACCESS_DENIED', own: 'allowed', temp: 'ERR_ACCESS_DENIED' });
+      expect(await nodeCode.run(body, {})).toEqual({ package: 'allowed', settings: 'ERR_ACCESS_DENIED', outside: 'ERR_ACCESS_DENIED', parent: 'ERR_ACCESS_DENIED', beside: 'ERR_ACCESS_DENIED', own: 'allowed', temp: 'ERR_ACCESS_DENIED' });
     } finally {
       delete process.env.TW_SETTINGS;
       rmSync(settings, { force: true });

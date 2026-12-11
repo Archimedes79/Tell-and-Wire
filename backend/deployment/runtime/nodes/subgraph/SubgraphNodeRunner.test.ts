@@ -3,7 +3,7 @@ import { executeGraph } from '../../executor.ts';
 import { registry } from '../../../../../graph/nodes/registry.ts';
 import { parseGraph, type Graph, type GraphEdge, type GraphNode } from '../../../../../graph/graph.ts';
 import type { Runtime } from '../../../../../graph/nodes/Runtime.ts';
-import { edge, quietRuntime } from '../../test/fakes.ts';
+import { edge, node, port, quietRuntime } from '../../test/fakes.ts';
 
 /**
  * A graph inside a node, run by the executor that runs every graph.
@@ -13,21 +13,6 @@ import { edge, quietRuntime } from '../../test/fakes.ts';
  * the same code, and a test that called `execute` directly would be testing
  * something no run does.
  */
-
-const port = (id: string, kind: 'input' | 'output') =>
-  ({ id, name: id, kind, data_type: 'any' as const, multi: false, required: false, description: '' });
-
-function node(id: string, type: string, config: Record<string, unknown> = {}, ports: {
-  inputs?: string[]; outputs?: string[];
-} = {}): GraphNode {
-  return {
-    id, node_type: type as GraphNode['node_type'], label: id, description: '',
-    position: { x: 0, y: 0 },
-    inputs: (ports.inputs ?? []).map((p) => port(p, 'input')),
-    outputs: (ports.outputs ?? []).map((p) => port(p, 'output')),
-    config,
-  };
-}
 
 function graph(nodes: GraphNode[], edges: GraphEdge[] = []): Graph {
   return parseGraph({ metadata: { name: 'test' }, nodes, edges });
@@ -53,8 +38,8 @@ function inner(): unknown {
     metadata: { name: 'inside' },
     nodes: [
       node('subject', 'start', { started_by: 'call', values: { subject: 'from inside' } }),
-      taking(node('shout', 'code', { code: 'x', language: 'js' }, { inputs: ['value'], outputs: ['output'] }), 'value', 'subject'),
-      node('loud', 'end', {}, { inputs: ['value'] }),
+      taking(node('shout', 'code', { code: 'x', language: 'js' }, { in: ['value'], out: ['output'] }), 'value', 'subject'),
+      node('loud', 'end', {}, { in: ['value'] }),
     ],
     edges: [
       edge('a', 'subject', 'data', 'shout', 'value'),
@@ -82,7 +67,7 @@ describe('a node that holds a graph', () => {
     const outer = graph([
       node('source', 'data', { data_value: { value: 'from outside' } }),
       part,
-      node('show', 'end', {}, { inputs: ['value'] }),
+      node('show', 'end', {}, { in: ['value'] }),
     ], [
       edge('in', 'source', 'value', 'part', 'subject'),
       edge('out', 'part', 'loud', 'show', 'value'),
@@ -100,7 +85,7 @@ describe('a node that holds a graph', () => {
       code: { run: async (_body, inputs) => ('value' in inputs ? { output: String(inputs.value).toUpperCase() } : { output: ['one', 'two', 'three'] }) },
     };
     const run = async (part: GraphNode) => {
-      const outer = graph([node('paragraphs', 'code', { code: 'x' }, { outputs: ['output'] }), part, node('show', 'end', {}, { inputs: ['value'] })],
+      const outer = graph([node('paragraphs', 'code', { code: 'x' }, { out: ['output'] }), part, node('show', 'end', {}, { in: ['value'] })],
         [edge('in', 'paragraphs', 'output', 'part', 'subject'), edge('out', 'part', 'loud', 'show', 'value')]);
       const result = await executeGraph(outer, { runtime: listing, registry });
       expect(result.status).toBe('success');

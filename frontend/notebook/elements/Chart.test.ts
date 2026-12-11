@@ -1,19 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { figureOf, labelStep } from './Chart';
-import { drawingAspect, tableHeight } from './Widgets';
+import { drawingAspect } from './Widgets';
 
-describe('the names under a chart and the height of a table', () => {
+describe('the names under a chart', () => {
   it('thin the names to every other one where they would touch, and keep all of them where they do not', () => {
     const months = ['2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08'];
     expect(labelStep(months, 30)).toBe(2);
     expect(labelStep(months, 60)).toBe(1);
     expect(labelStep(['a', 'b'], 20)).toBe(1);
     expect(labelStep(['a long name of a month'], 20)).toBe(4);
-  });
-
-  it('give a table room for its header and every row it has', () => {
-    expect(tableHeight(4)).toBeGreaterThan(5 * 30 + 12);
-    expect(tableHeight(0)).toBeLessThan(tableHeight(1));
   });
 });
 

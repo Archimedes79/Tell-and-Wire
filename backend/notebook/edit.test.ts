@@ -1,10 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
-  addInput, addOutput, addStep, addWindow, blankPage, freshName, kindOfOutput, moveCell, patchOutput, patchStep, removeCell, removeWindow, renameInput, renameStep, renameTool, repoint,
+  addInput, addOutput, addStep, addWindow, freshName, kindOfOutput, moveCell, patchOutput, patchStep, removeCell, removeWindow, renameInput, renameStep, renameTool, repoint, seedCode, setHow,
 } from '../../gui/notebook/edit.ts';
 import { idOf, mentionOf, mentions, spoken, windowProblems, windowsToGraph, type Windows } from '../../gui/notebook/windows.ts';
 import { owns } from '../../gui/windows/owns.ts';
 import { problemsIn } from '../../gui/authoring/check.ts';
+import { Session } from '../deployment/host/session.ts';
+import { guiHooks } from '../deployment/gui/hooks.ts';
+import { quietRuntime } from '../deployment/runtime/test/fakes.ts';
 
 /**
  * The edits of the notebook's buttons: each returns a new document, and the document is still one that
@@ -28,13 +31,6 @@ describe('editing windows', () => {
     expect(patchOutput(doc, 'one', 0, { rows: 4 }).windows[1]).toEqual(doc.windows[1]);
     const talk = patchOutput(addOutput(doc, 'one', 'chat'), 'one', 1, { name: 'Talk' });
     expect(talk.windows[0].outputs[1].name).toBe('Talk');
-  });
-
-  it('starts a page with a window that already works', () => {
-    const doc = blankPage('Tool');
-    expect(doc.windows).toHaveLength(1);
-    expect(windowProblems(doc)).toEqual([]);
-    expect(problemsIn(windowsToGraph(doc))).toEqual([]);
   });
 
   it('adds inputs, cells and outputs under names that do not collide, and every edit leaves its argument alone', () => {
@@ -120,11 +116,6 @@ describe('editing windows', () => {
 
 describe('a cell done by code', () => {
   it('starts with code that runs as it is, keeps what was written when switched to a model and back, and is a problem while it is empty', async () => {
-    const { Session } = await import('../deployment/host/session.ts');
-    const { guiHooks } = await import('../deployment/gui/hooks.ts');
-    const { quietRuntime } = await import('../deployment/runtime/test/fakes.ts');
-    const { setHow, seedCode } = await import('../../gui/notebook/edit.ts');
-
     let doc = addStep(page(), 'summarize', 'code');
     const step = doc.windows[0].steps[1];
     expect(step.how).toBe('code');
@@ -160,7 +151,7 @@ describe('a window that is a chat', () => {
     }],
   };
 
-  it('is a graph that works, with one box that sends and shows, and no button', async () => {
+  it('is a graph that works, with one box that sends and shows, and no button', () => {
     expect(windowProblems(CHAT)).toEqual([]);
     const graph = windowsToGraph(CHAT);
     expect(problemsIn(graph)).toEqual([]);
@@ -172,9 +163,6 @@ describe('a window that is a chat', () => {
   });
 
   it('answers, and the second message is sent with what was said before it', async () => {
-    const { Session } = await import('../deployment/host/session.ts');
-    const { guiHooks } = await import('../deployment/gui/hooks.ts');
-    const { quietRuntime } = await import('../deployment/runtime/test/fakes.ts');
     const asked: string[] = [];
     const runtime = () => quietRuntime({ ai: { complete: async (request) => { asked.push(JSON.stringify(request)); return `answer ${asked.length}`; } } });
     const session = await Session.open(windowsToGraph(CHAT), { runtime, gui: guiHooks });
