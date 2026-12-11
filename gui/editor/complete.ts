@@ -11,7 +11,6 @@
 import type { Graph, GraphNode } from '../../graph/graph.ts';
 import type { Kinds } from '../../graph/nodes/NodeDefinition.ts';
 import { guiBlocks, parseWidget, widgetElement } from '../gui.ts';
-import { RUN_PORT } from '../../graph/triggers.ts';
 import { ERROR_PORT } from '../../graph/wiring.ts';
 import { points } from '../authoring/gui.ts';
 
@@ -43,9 +42,7 @@ const words = (id: string): string => {
  * Points are made unwired and beside the graph; wiring them is the graph's author's.
  */
 export function completeGui(graph: Graph, registry: Kinds, kept: ReadonlySet<string> = new Set()): void {
-  mendPortNames(graph);
   wireNamedOutputs(graph);
-  wireFieldInputs(graph, registry);
   readFilesOfPathInputs(graph, registry, kept);
   for (const stored of guiBlocks(graph)) {
     const widget = parseWidget(stored);
@@ -123,34 +120,10 @@ export function completeGui(graph: Graph, registry: Kinds, kept: ReadonlySet<str
   }
 }
 
-/** A port's name without its number: "categories" and "category" are one word. */
-const oneOrMany = (id: string): string => id.toLowerCase().replace(/ies$/, 'y').replace(/s$/, '');
-
-/**
- * A wire to or from a port its node does not have is pointed at the port it means, where exactly one port of that node is the same
- * word in the other number and is free: a model that declares the inputs "categories" and "urgencies" and wires to "category" and
- * "urgency" hands over a tool with two problems nobody who only says what the nodes do can read. A name that could mean two is left.
- */
-function mendPortNames(graph: Graph): void {
-  for (const edge of graph.edges) {
-    const target = graph.nodes.find((node) => node.id === edge.target_node_id);
-    if (target && !target.inputs.some((port) => port.id === edge.target_port_id)) {
-      const wired = (id: string) => graph.edges.some((other) => other.target_node_id === target.id && other.target_port_id === id);
-      const meant = target.inputs.filter((port) => oneOrMany(port.id) === oneOrMany(edge.target_port_id) && !wired(port.id));
-      if (meant.length === 1) edge.target_port_id = meant[0].id;
-    }
-    const source = graph.nodes.find((node) => node.id === edge.source_node_id);
-    if (source && !source.outputs.some((port) => port.id === edge.source_port_id)) {
-      const meant = source.outputs.filter((port) => oneOrMany(port.id) === oneOrMany(edge.source_port_id));
-      if (meant.length === 1) edge.source_port_id = meant[0].id;
-    }
-  }
-}
-
 /**
  * An input whose `field` names another node's output -- "extract_invoice.supplier" -- and has no wire is wired from that output, and
  * takes the whole of it: a model that writes a node's name where a key of a package belongs means a wire. Left as it was written,
- * the start point was wired to it (`wireFieldInputs`), and the node was handed what the whole tool was started with.
+ * the input has no wire, and the node is handed nothing.
  */
 function wireNamedOutputs(graph: Graph): void {
   for (const node of graph.nodes) {
@@ -202,25 +175,6 @@ function readFilesOfPathInputs(graph: Graph, registry: Kinds, kept: ReadonlySet<
         (node.config as Record<string, unknown>).batch_mode = 'per_item';
         for (const out of node.outputs) if (out.id !== ERROR_PORT) out.multi = true;
       }
-    }
-  }
-}
-
-/**
- * An input that takes a part of a start point's package (`field`) and has no wire is wired from that start point -- the one
- * its node's gate is wired from, else the only one the GUI starts. A model that wires "data" to a node's gate ("start here")
- * and forgets the input leaves the node nothing to read: "nothing is wired to it", and a first tool with a problem.
- */
-function wireFieldInputs(graph: Graph, registry: Kinds): void {
-  const { starts } = points(graph, registry);
-  const guiStarts = [...starts].filter(([, by]) => by === 'gui').map(([name]) => name);
-  for (const node of graph.nodes) {
-    for (const port of node.inputs) {
-      if (!port.field || graph.edges.some((edge) => edge.target_node_id === node.id && edge.target_port_id === port.id)) continue;
-      const gate = graph.edges.find((edge) => edge.target_node_id === node.id && edge.target_port_id === RUN_PORT && starts.has(edge.source_node_id));
-      const from = gate?.source_node_id ?? (guiStarts.length === 1 ? guiStarts[0] : undefined);
-      if (!from) continue;
-      graph.edges.push({ id: `${from}.data -> ${node.id}.${port.id}`, source_node_id: from, source_port_id: 'data', target_node_id: node.id, target_port_id: port.id });
     }
   }
 }

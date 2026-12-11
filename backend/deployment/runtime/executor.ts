@@ -77,7 +77,7 @@ function collectInputs(
       const source = outputs.get(edge.source_node_id);
       if (source === undefined) continue;
       const field = fields.get(port);
-      values.push(field ? fieldOf(source[edge.source_port_id], field, [edge.source_node_id, edge.source_port_id]) : source[edge.source_port_id]);
+      values.push(field ? fieldOf(source[edge.source_port_id], field) : source[edge.source_port_id]);
     }
     if (incoming.length > 1) collected[port] = values;
     else if (values.length) collected[port] = values[0];

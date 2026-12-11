@@ -62,18 +62,6 @@ describe('a GUI written whole', () => {
     expect(there.gui!.blocks.map((block) => block.shows)).toEqual(['total', 'tally.count']);
   });
 
-  it('wires an input that takes a part of the start package from the start point, where a model wired the gate and forgot the input', () => {
-    const graph = parseGraph({
-      nodes: [
-        { id: 'go', node_type: 'start', config: { started_by: 'gui' } },
-        { id: 'sum', node_type: 'ai', inputs: [{ id: 'text', name: 'Text', kind: 'input', data_type: 'text', multi: false, required: false, field: 'file.content' }], outputs: [] },
-      ],
-      edges: [{ id: 'g', source_node_id: 'go', source_port_id: 'data', target_node_id: 'sum', target_port_id: '__run' }],
-    });
-    completeGui(graph, registry);
-    expect(graph.edges.map((edge) => `${edge.source_node_id}.${edge.source_port_id} -> ${edge.target_node_id}.${edge.target_port_id}`)).toEqual(['go.data -> sum.__run', 'go.data -> sum.text']);
-  });
-
   it('types an input that takes the paths a file or folder block sends as paths to read -- a model that names the field forgets the type, and is then sent the names, not the text', () => {
     const graph = parseGraph({
       nodes: [
@@ -139,22 +127,5 @@ describe('a graph a model wired by naming outputs', () => {
     completeGui(graph, registry);
     expect(graph.edges.map((edge) => `${edge.source_node_id}.${edge.source_port_id} -> ${edge.target_node_id}.${edge.target_port_id}`)).toEqual(['read.amount -> sum.amounts']);
     expect(graph.nodes.find((one) => one.id === 'sum')!.inputs[0].field).toBeUndefined();
-  });
-
-  it('points a wire at the port it means where a model named it in the singular and declared it in the plural -- and leaves one that could mean two', () => {
-    const port = (id: string, kind: 'input' | 'output') => ({ id, name: id, kind, data_type: 'any', multi: false, required: false, description: '' });
-    const graph = parseGraph({
-      nodes: [
-        { id: 'read', node_type: 'ai', inputs: [], outputs: [port('category', 'output'), port('urgency', 'output')] },
-        { id: 'count', node_type: 'code', inputs: [port('categories', 'input'), port('urgencies', 'input'), port('note', 'input'), port('notes', 'input')], outputs: [] },
-      ],
-      edges: [
-        { id: 'e1', source_node_id: 'read', source_port_id: 'categories', target_node_id: 'count', target_port_id: 'category' },
-        { id: 'e2', source_node_id: 'read', source_port_id: 'urgency', target_node_id: 'count', target_port_id: 'urgency' },
-        { id: 'e3', source_node_id: 'read', source_port_id: 'urgency', target_node_id: 'count', target_port_id: 'Notes' },
-      ],
-    });
-    completeGui(graph, registry);
-    expect(graph.edges.map((edge) => `${edge.source_port_id} -> ${edge.target_port_id}`)).toEqual(['category -> categories', 'urgency -> urgencies', 'urgency -> Notes']);
   });
 });

@@ -137,9 +137,9 @@ export function untouched(current: Graph | undefined, designed: Graph): Set<stri
 }
 
 /** The problems `check` finds in *document*, as a route hands it over: with its GUI completed. */
-const problemsOf = (document: unknown): Problem[] => {
+const problemsOf = (document: unknown, current?: Graph): Problem[] => {
   const graph = parseGraph(structuredClone(document));
-  completeGui(graph, registry);
+  completeGui(graph, registry, untouched(current, graph));
   return problemsIn(graph);
 };
 
@@ -197,8 +197,8 @@ export async function generateGraph(
   };
 
   const first = await answered(prompt);
-  const had = new Set(current ? problemsOf(current).map(keyOf) : []);
-  const brought = (graph: unknown): Problem[] => problemsOf(graph).filter((one) => !had.has(keyOf(one)));
+  const had = new Set(current ? problemsOf(current, current).map(keyOf) : []);
+  const brought = (graph: unknown): Problem[] => problemsOf(graph, current).filter((one) => !had.has(keyOf(one)));
   const found = brought(first.graph);
   if (found.length) {
     try {

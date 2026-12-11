@@ -18,7 +18,6 @@ import { inProject, inside, reachable, wired } from './confine.ts';
 import { aiSetting, configuredMcpServers, configuredSettings, candidatePaths } from './ai/settings.ts';
 import { messageOf } from '../../../graph/errors.ts';
 import { ASIDE_NAME } from '../../../graph/nodes/code/CodeNodeDefinition.ts';
-import { writeWhole } from '../project/writeWhole.ts';
 
 /** Any character beyond ASCII, but the one that stands for what could not be read. */
 const BEYOND_ASCII = /[\u0080-\uFFFC\uFFFE\uFFFF]/;
@@ -61,8 +60,7 @@ export const nodeFiles: FileService = {
     // to make: one file per value into a folder that is not there yet failed
     // on the first value.
     await mkdir(dirname(reachable(path)), { recursive: true });
-    // Whole or not at all: a run stopped mid-write leaves the file there before, and a synced folder holding it a moment is waited out.
-    await writeWhole(path, mode === 'binary' ? Buffer.from(content, 'base64') : content);
+    await writeFile(path, mode === 'binary' ? Buffer.from(content, 'base64') : content);
   },
   async remove(path: string) {
     await rm(reachable(path), { force: true });
