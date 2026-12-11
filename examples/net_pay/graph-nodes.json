@@ -1,0 +1,34 @@
+{
+  "code": {
+    "kind": "code",
+    "label": "Net pay",
+    "description": "Net pay from gross pay: the tax rule is in tax.js and the bonus in rates.json, which stand beside code.js and are loaded from it.",
+    "inputs": [
+      {
+        "port": "gross",
+        "name": "Gross pay",
+        "type": "text",
+        "description": "Gross pay, before tax, as typed",
+        "field": "gross"
+      }
+    ],
+    "outputs": [
+      {
+        "port": "net",
+        "name": "Net pay",
+        "type": "any",
+        "description": "After tax, with the bonus"
+      }
+    ]
+  },
+  "end": {
+    "kind": "end",
+    "label": "Net pay",
+    "description": "The net pay."
+  },
+  "start": {
+    "kind": "start",
+    "label": "Calculate",
+    "description": "Pressed by the button: sends the gross pay typed above."
+  }
+}

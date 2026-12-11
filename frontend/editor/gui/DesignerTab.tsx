@@ -176,6 +176,8 @@ export default function DesignerTab() {
       const target = event.target as HTMLElement | null;
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
       if (target?.isContentEditable) return;
+      // With a dialog open the keys are the dialog's: Delete there must not take a block off the GUI behind it.
+      if (document.querySelector('[role="dialog"]')) return;
       if (event.key === '/') {
         // After the block in hand, or at the end of the GUI: where the next
         // thing would go if this were a document, which it is.

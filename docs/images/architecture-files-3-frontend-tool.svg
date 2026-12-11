@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1392" viewBox="0 0 1392 1723" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="1392" viewBox="0 0 1392 1746.5" role="img">
 <title>The pages: frontend/ (a delivered tool, the notebook, the build)</title>
-<desc>deployment/ is what a delivered tool's browser loads and is also the kit the editor and notebook build on. 81 rows: each file with what it does.</desc>
+<desc>deployment/ is what a delivered tool's browser loads and is also the kit the editor and notebook build on. 82 rows: each file with what it does.</desc>
 <style>svg{font-family:Segoe UI,Helvetica,Arial,sans-serif}.bg{fill:#ffffff}.h{font-size:19px;font-weight:600;fill:#1f1e1d}.n{font-size:12.5px;fill:#5f5e5a}.d{font-size:13px;font-weight:600;fill:#085041}.f{font-family:Consolas,Menlo,monospace;font-size:11.5px;font-weight:600;fill:#1f1e1d}.r{font-size:11px;fill:#5f5e5a}.box{fill:#E1F5EE;stroke:#0F6E56;stroke-width:.6}.row{stroke:#0F6E56;stroke-opacity:.25}@media (prefers-color-scheme:dark){.bg{fill:#1c1c1a}.h,.f{fill:#e8e6dc}.n,.r{fill:#b4b2a9}.d{fill:#9FE1CB}.box{fill:#262624;stroke:#5DCAA5}.row{stroke:#5DCAA5}}</style>
-<rect class="bg" width="1392" height="1723"/>
+<rect class="bg" width="1392" height="1746.5"/>
 <text class="h" x="20" y="34">The pages: frontend/ (a delivered tool, the notebook, the build)</text>
-<text class="n" x="20" y="54">deployment/ is what a delivered tool's browser loads and is also the kit the editor and notebook build on. (81 rows)</text>
+<text class="n" x="20" y="54">deployment/ is what a delivered tool's browser loads and is also the kit the editor and notebook build on. (82 rows)</text>
 <g>
 <rect class="box" x="20" y="78" width="440" height="379.5" rx="9"/>
 <text class="d" x="34" y="100">frontend/</text>
@@ -246,11 +246,11 @@
 <text class="d" x="490" y="1063">frontend/notebook/</text>
 <text class="f" x="490" y="1088">App.tsx</text>
 <text class="r" x="498" y="1102.5">The notebook: a page to write on and use, and under it the cells of a window, the</text>
-<text class="r" x="498" y="1117">window as a graph, and the debug window</text>
+<text class="r" x="498" y="1117">flow of every window, and the debug window</text>
 <line class="row" x1="490" x2="902" y1="1123.5" y2="1123.5"/>
 <text class="f" x="490" y="1139.5">Start.tsx</text>
-<text class="r" x="498" y="1154">The first page (A1): one sentence about what the tool should do, and the tool is</text>
-<text class="r" x="498" y="1168.5">built from it</text>
+<text class="r" x="498" y="1154">The first page: one sentence about what the tool should do, and the tool is built</text>
+<text class="r" x="498" y="1168.5">from it</text>
 <line class="row" x1="490" x2="902" y1="1175" y2="1175"/>
 <text class="f" x="490" y="1191">index.html</text>
 <text class="r" x="498" y="1205.5">The notebook's page.</text>
@@ -293,51 +293,55 @@
 <text class="r" x="42" y="1435.5">share</text>
 </g>
 <g>
-<rect class="box" x="932" y="1303.5" width="440" height="357" rx="9"/>
+<rect class="box" x="932" y="1303.5" width="440" height="423" rx="9"/>
 <text class="d" x="946" y="1325.5">frontend/notebook/elements/</text>
 <text class="f" x="946" y="1350.5">Boundary.tsx</text>
-<text class="r" x="954" y="1365">A box that shows what a step made and cannot be taken down by it.</text>
-<line class="row" x1="946" x2="1358" y1="1371.5" y2="1371.5"/>
-<text class="f" x="946" y="1387.5">Browse.tsx</text>
-<text class="r" x="954" y="1402">Choosing a file or a folder on the machine the notebook runs on, and where a</text>
-<text class="r" x="954" y="1416.5">project is kept</text>
-<line class="row" x1="946" x2="1358" y1="1423" y2="1423"/>
-<text class="f" x="946" y="1439">Chart.tsx</text>
-<text class="r" x="954" y="1453.5">The notebook's own charts: bars, lines, points, with their labels.</text>
-<line class="row" x1="946" x2="1358" y1="1460" y2="1460"/>
-<text class="f" x="946" y="1476">ModelSaid.tsx</text>
-<text class="r" x="954" y="1490.5">What the model sent back when its answer could not be made into windows, beside</text>
-<text class="r" x="954" y="1505">the error.</text>
-<line class="row" x1="946" x2="1358" y1="1511.5" y2="1511.5"/>
-<text class="f" x="946" y="1527.5">Widgets.tsx</text>
-<text class="r" x="954" y="1542">What a window is made of, drawn the notebook's own way: boxes to put something in</text>
-<text class="r" x="954" y="1556.5">and boxes to show what came out</text>
-<line class="row" x1="946" x2="1358" y1="1563" y2="1563"/>
-<text class="f" x="946" y="1579">figures.ts</text>
-<text class="r" x="954" y="1593.5">How the notebook sets the cells of a table: figures to the right, equal decimals,</text>
-<text class="r" x="954" y="1608">thousands told.</text>
-<line class="row" x1="946" x2="1358" y1="1614.5" y2="1614.5"/>
-<text class="f" x="946" y="1630.5">inline.tsx</text>
-<text class="r" x="954" y="1645">The words of the page as a web page reads them: bold, italic, code and links.</text>
+<text class="r" x="954" y="1365">A part of the notebook that cannot take the rest down with it: what failed is said</text>
+<text class="r" x="954" y="1379.5">in its place, not on a white page.</text>
+<line class="row" x1="946" x2="1358" y1="1386" y2="1386"/>
+<text class="f" x="946" y="1402">Browse.tsx</text>
+<text class="r" x="954" y="1416.5">Choosing a file or a folder on the machine the notebook runs on, and where a</text>
+<text class="r" x="954" y="1431">project is kept</text>
+<line class="row" x1="946" x2="1358" y1="1437.5" y2="1437.5"/>
+<text class="f" x="946" y="1453.5">Chart.tsx</text>
+<text class="r" x="954" y="1468">The notebook's own charts: bars, lines, points, with their labels.</text>
+<line class="row" x1="946" x2="1358" y1="1474.5" y2="1474.5"/>
+<text class="f" x="946" y="1490.5">ModelSaid.tsx</text>
+<text class="r" x="954" y="1505">What the model sent back when its answer could not be made into windows, beside</text>
+<text class="r" x="954" y="1519.5">the error.</text>
+<line class="row" x1="946" x2="1358" y1="1526" y2="1526"/>
+<text class="f" x="946" y="1542">Settings.tsx</text>
+<text class="r" x="954" y="1556.5">⚙ Settings of the notebook: which AI runs the tool, which one builds it, and what</text>
+<text class="r" x="954" y="1571">it takes to ask them -- a key, an address</text>
+<line class="row" x1="946" x2="1358" y1="1577.5" y2="1577.5"/>
+<text class="f" x="946" y="1593.5">Widgets.tsx</text>
+<text class="r" x="954" y="1608">What a window is made of, drawn the notebook's own way: boxes to put something in</text>
+<text class="r" x="954" y="1622.5">and boxes to show what came out</text>
+<line class="row" x1="946" x2="1358" y1="1629" y2="1629"/>
+<text class="f" x="946" y="1645">figures.ts</text>
+<text class="r" x="954" y="1659.5">How the notebook sets the cells of a table: figures to the right, equal decimals,</text>
+<text class="r" x="954" y="1674">thousands told.</text>
+<line class="row" x1="946" x2="1358" y1="1680.5" y2="1680.5"/>
+<text class="f" x="946" y="1696.5">inline.tsx</text>
+<text class="r" x="954" y="1711">The words of the page as a web page reads them: bold, italic, code and links.</text>
 </g>
 <g>
-<rect class="box" x="476" y="1377" width="440" height="246" rx="9"/>
+<rect class="box" x="476" y="1377" width="440" height="231.5" rx="9"/>
 <text class="d" x="490" y="1399">frontend/notebook/graph/</text>
 <text class="f" x="490" y="1424">Cells.tsx</text>
-<text class="r" x="498" y="1438.5">The cells of a window, as the design of the list (A2) has them: Ask, Do, Show, one</text>
-<text class="r" x="498" y="1453">white card each, a sentence in each</text>
-<line class="row" x1="490" x2="902" y1="1459.5" y2="1459.5"/>
-<text class="f" x="490" y="1475.5">Debug.tsx</text>
-<text class="r" x="498" y="1490">The debug window: every round the notebook ran, node by node -- what each got,</text>
-<text class="r" x="498" y="1504.5">what it made, why one did nothing</text>
-<line class="row" x1="490" x2="902" y1="1511" y2="1511"/>
-<text class="f" x="490" y="1527">Dock.tsx</text>
-<text class="r" x="498" y="1541.5">Under the page: the cells of the open window (the list, A2), the window as a</text>
-<text class="r" x="498" y="1556">graph, and the debug window</text>
-<line class="row" x1="490" x2="902" y1="1562.5" y2="1562.5"/>
-<text class="f" x="490" y="1578.5">Haube.tsx</text>
-<text class="r" x="498" y="1593">Under the hood: the window as the graph it is, left to right, with what runs</text>
-<text class="r" x="498" y="1607.5">between written on the wires.</text>
+<text class="r" x="498" y="1438.5">The cells of a window: Ask, Do, Show, one white card each, a sentence in each</text>
+<line class="row" x1="490" x2="902" y1="1445" y2="1445"/>
+<text class="f" x="490" y="1461">Debug.tsx</text>
+<text class="r" x="498" y="1475.5">The debug window: every round the notebook ran, node by node -- what each got,</text>
+<text class="r" x="498" y="1490">what it made, why one did nothing</text>
+<line class="row" x1="490" x2="902" y1="1496.5" y2="1496.5"/>
+<text class="f" x="490" y="1512.5">Dock.tsx</text>
+<text class="r" x="498" y="1527">Under the page: the cells of a window (the list), what every window does (under</text>
+<text class="r" x="498" y="1541.5">the hood), and the debug window</text>
+<line class="row" x1="490" x2="902" y1="1548" y2="1548"/>
+<text class="f" x="490" y="1564">UnderTheHood.tsx</text>
+<text class="r" x="498" y="1578.5">Under the hood: what every window of the page does, left to right, with what runs</text>
+<text class="r" x="498" y="1593">between written on the wires.</text>
 </g>
 <g>
 <rect class="box" x="20" y="1467" width="440" height="143" rx="9"/>
@@ -351,9 +355,9 @@
 <text class="r" x="42" y="1594.5">the size its elements give it</text>
 </g>
 <g>
-<rect class="box" x="20" y="1626" width="440" height="77" rx="9"/>
-<text class="d" x="34" y="1648">frontend/test/</text>
-<text class="f" x="34" y="1673">runAnswers.ts</text>
-<text class="r" x="42" y="1687.5">What the definitions make of a node, as the editor's tests compare it</text>
+<rect class="box" x="476" y="1624.5" width="440" height="77" rx="9"/>
+<text class="d" x="490" y="1646.5">frontend/test/</text>
+<text class="f" x="490" y="1671.5">runAnswers.ts</text>
+<text class="r" x="498" y="1686">What the definitions make of a node, as the editor's tests compare it</text>
 </g>
 </svg>

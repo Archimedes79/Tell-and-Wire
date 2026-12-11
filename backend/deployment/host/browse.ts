@@ -87,8 +87,11 @@ export function expandHome(path: string): string {
  *   deployed tool the folder its graph sits in — in both cases the root of the
  *   thing being used, rather than a home directory full of dot-folders that has
  *   nothing to do with it.
+ * @param examples the folder of examples a product comes with. Offered beside home and the drives
+ *   while it is there: the picker starts in the person's home, and "open an example" is the first
+ *   thing a newcomer is told to do.
  */
-export async function browse(path: string, extensions: string[] = [], home = process.cwd()): Promise<BrowsePage> {
+export async function browse(path: string, extensions: string[] = [], home = process.cwd(), examples?: string): Promise<BrowsePage> {
   let root = path ? resolve(expandHome(path)) : resolve(home);
   const info = await stat(root).catch(() => null);
   if (!info) throw new NotFound(`Directory not found: ${root}`);
@@ -109,11 +112,12 @@ export async function browse(path: string, extensions: string[] = [], home = pro
   files.sort(byName);
 
   const parent = dirname(root);
+  const [own, ...drives] = await filesystemRoots();
   return {
     path: root,
     parent: parent === root ? null : parent,
     entries: [...directories, ...files],
-    roots: await filesystemRoots(),
+    roots: [own, ...(examples && await exists(examples) ? [resolve(examples)] : []), ...drives],
     // The folder shown can be a project itself: a picker opened inside one can open it.
     ...(await isProject(root) ? { project: true } : {}),
     // Inside the program's own folder (its examples, say): a tool saved there is lost with the next update.

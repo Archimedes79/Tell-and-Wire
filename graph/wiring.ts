@@ -18,11 +18,15 @@ import { port } from './nodes/port.ts';
 import { routeProblems, scheduleProblems } from './schedule.ts';
 import { RUN_PORT } from './triggers.ts';
 
-/** One thing to fix: where it is, what it is, and what to do about it. */
+/**
+ * One thing to fix: where it is, what it is, and what to do about it. *plain* is the same for a person who has not read the
+ * guide, in words of the screen -- the editor says it first and keeps the exact words under "Details"; a model reads the exact ones.
+ */
 export interface Problem {
   where: string;
   problem: string;
   fix: string;
+  plain?: string;
 }
 
 export const names = (ids: Iterable<string>): string => [...ids].map((id) => `"${id}"`).join(', ') || '(none)';
@@ -34,12 +38,16 @@ export const NOTHING_ARRIVED = 'Nothing arrived';
  * The value under *field* -- a path, `folder` or `file.content` -- of what
  * arrived: of a start point's package, one of the values its sender sent; of
  * anything else, a key of it. Nothing there is undefined: nothing arrived.
- * A text, a number or a list has no keys, and is itself the part asked for: a model
- * that wires a list on and names "pantry.ingredients" of it means the list.
+ * A text, a number or a list has no keys: it is the part asked for only where
+ * the path names the node and the output it came by (*sources*), as
+ * "pantry.ingredients" names the data node "pantry" and its output "ingredients".
  */
-export function fieldOf(value: unknown, field: string): unknown {
-  const isPackage = !!value && typeof value === 'object' && 'event' in value && 'values' in value;
-  if (!isPackage && (!value || typeof value !== 'object' || Array.isArray(value))) return value;
+export function fieldOf(value: unknown, field: string, sources: readonly string[] = []): unknown {
+  if (value === null || value === undefined) return undefined;
+  const isPackage = typeof value === 'object' && 'event' in value && 'values' in value;
+  if (!isPackage && (typeof value !== 'object' || Array.isArray(value))) {
+    return field.split('.').every((part) => sources.includes(part)) ? value : undefined;
+  }
   let at: unknown = isPackage ? (value as { values: unknown }).values : value;
   for (const key of field.split('.')) {
     if (!at || typeof at !== 'object') return undefined;

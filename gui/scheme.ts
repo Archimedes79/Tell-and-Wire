@@ -36,9 +36,6 @@
 
 export type SchemeId = 'night' | 'paper' | 'white' | 'graphite';
 
-/** What a graph saved with a scheme that is no longer offered shows in: the nearest. */
-const LEGACY: Record<string, SchemeId> = { office: 'white', anthracite: 'graphite' };
-
 export interface Scheme {
   id: SchemeId;
   label: string;
@@ -188,9 +185,9 @@ export function plotColours(id: string | undefined): string[] {
   return [s.accent, ...(s.light ? PLOT_ON_LIGHT : PLOT_ON_DARK)];
 }
 
+/** The scheme called *id*; a name that is none of the four is Night. */
 export function scheme(id: string | undefined): Scheme {
-  const named = LEGACY[id ?? ''] ?? id;
-  return SCHEMES.find((s) => s.id === named) ?? SCHEMES[0];
+  return SCHEMES.find((s) => s.id === id) ?? SCHEMES[0];
 }
 
 /**

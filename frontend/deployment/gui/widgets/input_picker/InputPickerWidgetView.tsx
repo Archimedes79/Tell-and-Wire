@@ -1,6 +1,7 @@
 import type { WidgetViewProps } from '../WidgetView';
 import { asText } from '../../../../../gui/widgets/text_io/text.ts';
 import PathField from '../../kit/dialogs/PathField';
+import Button from '../../kit/ui/Button';
 import { DIMMER, MUTED } from '../../kit/ui/theme';
 
 /**
@@ -15,10 +16,12 @@ export default function InputPickerWidgetView({ widget, value, onChange, onTrigg
   const listed = Array.isArray(value);
   const hasValue = listed ? value.length > 0 : !!value;
   // Filled in already, it starts the graph only when chosen -- which a person
-  // looking at a path that is there does not think of doing again: said.
-  const startsWith = hasValue && !listed && fires === true
-    ? `Press Enter to use this ${isDir ? 'folder' : 'file'}`
-    : '';
+  // looking at a path that is there does not think of doing again: a button
+  // beside it does. A line saying "Press Enter" under a tool that shows
+  // "Waiting for data" was read as a tool that does not load. It stands there
+  // before a path is, not yet to be pressed: a button that came with the first
+  // letter typed moved 📂 Browse… along with it.
+  const starts = !listed && fires === true;
 
   return (
     <div className="flex flex-col gap-2 h-full">
@@ -41,14 +44,25 @@ export default function InputPickerWidgetView({ widget, value, onChange, onTrigg
         onPicked={(picked) => onTrigger(picked)}
         onClear={hasValue ? () => onChange('') : undefined}
         clearLabel={`Clear ${widget.label || widget.id}`}
-      />
+      >
+        {starts && (
+          <Button
+            variant="primary"
+            size="sm"
+            className="shrink-0"
+            disabled={busy === true || !hasValue}
+            onClick={() => onTrigger(asText(value))}
+            title={`Start with this ${isDir ? 'folder' : 'file'} -- or press Enter in the path`}
+          >
+            ▶ Start
+          </Button>
+        )}
+      </PathField>
       {listed && (
         <span className="text-xs" style={{ color: MUTED }}>{`${value.length} file(s) selected`}</span>
       )}
-      {((widget.extensions && !isDir) || startsWith) && (
-        <span className="text-xs" style={{ color: DIMMER }}>
-          {[widget.extensions && !isDir ? `Allowed: ${widget.extensions}` : '', startsWith].filter(Boolean).join(' · ')}
-        </span>
+      {widget.extensions && !isDir && (
+        <span className="text-xs" style={{ color: DIMMER }}>{`Allowed: ${widget.extensions}`}</span>
       )}
     </div>
   );

@@ -9,7 +9,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "vitest run --testTimeout=30000",
+    "test": "vitest run --pool=forks --testTimeout=30000",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

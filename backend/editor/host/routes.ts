@@ -7,37 +7,37 @@
 // Each handler takes the request the table promises and returns its response;
 // a refusal is thrown as a `Refusal` with its status. What the handlers do is
 // done elsewhere: running by the executor, files by `files.ts`, the project by
-// `backend/deployment/project/folder.ts`, generation by `generate.ts`, settings by `settings.ts`.
+// `backend/deployment/project/folder.ts`, generation by `generate.ts`, settings by `backend/authoring/settings.ts`.
 
 import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseGraph } from '../../../graph/graph.ts';
-import { chosenCore } from '../../deployment/runtime/stdio.ts';
+import { hostCore } from '../../deployment/host/room.ts';
 import type { GraphCore } from '../../deployment/runtime/protocol.ts';
 import { withoutWriting } from '../../../graph/authoring/handedOn.ts';
 import { registry } from '../../../graph/nodes/registry.ts';
 import { startFromGui } from '../../../gui/gui.ts';
 import { completeGui } from '../../../gui/editor/complete.ts';
 import { CannotBundle, filesIn, writeBundle } from '../project/deploy/bundle.ts';
-import { builtGui } from '../../deployment/project/layout.ts';
+import { builtGui, installFolder } from '../../deployment/project/layout.ts';
 import { expandHome } from '../../deployment/host/browse.ts';
 import { zipMode } from '../project/deploy/launchers.ts';
 import { nodeRuntime } from '../../deployment/runtime/services.ts';
-import { aiSetting, settingsPath } from '../../deployment/runtime/ai/settings.ts';
+import { aiSetting } from '../../deployment/runtime/ai/settings.ts';
 import { Download, Refusal, type HandlersOf } from '../../deployment/host/http.ts';
 import { EDITOR_API, type AICall, type GraphFile } from './api.ts';
 import { holderOf, type SessionHolder } from '../../deployment/host/session.ts';
 import * as files from '../project/files.ts';
 import { NotAGraph, NotFound, messageOf } from '../../../graph/errors.ts';
-import * as settings from '../settings/settings.ts';
+import { settingsRoutes } from '../../authoring/settings.ts';
 import * as servers from '../settings/mcpServers.ts';
 import * as project from '../../deployment/project/folder.ts';
 import * as write from '../../authoring/write.ts';
 import { keptRound, writeKeptRound, TESTS_DIR } from '../project/keptRounds.ts';
 import * as gen from '../graph/generate.ts';
-import { generateGraph } from '../graph/generateGraph.ts';
+import { generateGraph, untouched, withoutUnreadableDefinitions, withoutWrittenFiles } from '../graph/generateGraph.ts';
 import { zip } from '../project/deploy/zip.ts';
 import { productRoutes } from '../../authoring/product.ts';
 import { searchedIn } from '../../deployment/host/find.ts';
@@ -52,7 +52,7 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
   // editor's life, so asking what arrives at a node again and again while
   // writing it need not ask the model upstream again when nothing there changed.
   let tried: GraphCore | null = null;
-  const tries = (): GraphCore => (tried ??= chosenCore());
+  const tries = (): GraphCore => (tried ??= hostCore());
   /**
    * Transcripts of generations still in flight, by the id the page sent.
    *
@@ -185,8 +185,11 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
       const current = asked.graph ? parseGraph(asked.graph) : undefined;
       const { graph, explanation } = await generateGraph(asked.description ?? '', { ai: nodeRuntime().ai, target, calls }, current);
       const designed = parseGraph(graph);
-      completeGui(designed, registry);
-      return { graph: designed, explanation };
+      completeGui(designed, registry, untouched(current, designed));
+      // A tool built from nothing is its spec: ✨ writes its files, in order, from what each node really hands on.
+      if (!current?.nodes.length) withoutWrittenFiles(designed);
+      const left = withoutUnreadableDefinitions(designed, current);
+      return { graph: designed, explanation: [explanation, ...left].filter(Boolean).join('\n') };
     }),
 
     async bundle(asked) {
@@ -227,19 +230,7 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
       return { stopped: true };
     },
 
-    aiSettings: () => settings.status(),
-
-    async saveAiSettings(asked) {
-      try {
-        return await settings.save(asked);
-      } catch (error) {
-        // A refusal is already said as it should be ("cannot be read ... fix it by hand"), with the file in it.
-        if (error instanceof Refusal) throw error;
-        throw new Refusal(500, `Could not write ${settingsPath()}: ${messageOf(error)}`);
-      }
-    },
-
-    providers: () => settings.providerStatus(),
+    ...settingsRoutes(),
 
     mcpServers: () => servers.list(),
     saveMcpServer: (asked) => servers.save(String(asked.name ?? ''), asked.values ?? {}),
@@ -274,5 +265,5 @@ async function takeAlong(from: string, to: string): Promise<void> {
 
 /** The editor as a part of a server (`serve`): the page it serves, the routes it adds, and what answers them. */
 export function editorPart(dist: string) {
-  return { dist, api: EDITOR_API, handlers: (held?: SessionHolder) => ({ ...productRoutes('editor'), ...editorRoutes(held) }) };
+  return { dist, api: EDITOR_API, handlers: (held?: SessionHolder) => ({ ...productRoutes('editor'), ...editorRoutes(held) }), examples: join(installFolder(), 'examples') };
 }

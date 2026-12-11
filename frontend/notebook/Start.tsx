@@ -11,7 +11,12 @@ const EXAMPLES = [
   'Summarize every text file of a folder, one entry for each',
 ];
 
-export default function Start({ onOpen }: { onOpen: () => void }) {
+export default function Start({ onOpen, trouble, onSettings }: {
+  onOpen: () => void;
+  /** Why the AI that builds the page cannot answer yet; empty when nothing is in the way. */
+  trouble: string;
+  onSettings: () => void;
+}) {
   const [said, setSaid] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
   // The cursor is in the box from the start, and the page stays where it is: the question above it is read first (autoFocus scrolled it away).
@@ -28,6 +33,12 @@ export default function Start({ onOpen }: { onOpen: () => void }) {
           <h1>What should the tool do?</h1>
           <p style={{ margin: 0, fontSize: 19, color: 'var(--muted)' }}>Describe it in a sentence. A page is built from it, with the windows to use it; every cell stays yours to change.</p>
         </div>
+        {trouble && (
+          <div className="nb-banner warn" role="status" style={{ borderRadius: 10 }}>
+            <span>{trouble}</span>
+            <button className="nb-btn small" onClick={onSettings}>⚙ Settings</button>
+          </div>
+        )}
         <div className="nb-ask">
           <textarea
             ref={box} aria-label="What should the tool do?" value={said} disabled={making}

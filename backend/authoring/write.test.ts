@@ -13,7 +13,7 @@ import { folderName } from '../../graph/files/names.ts';
 import { RUN_ON_ITS_OWN } from '../../graph/nodes/code/CodeNodeDefinition.ts';
 import { registry } from '../../graph/nodes/registry.ts';
 import { FileChanged, forgetSeen, isProjectFolder, loadGraph, readProject } from '../deployment/project/folder.ts';
-import { changesOnDisk, graphAt, saveGraph, writeProject } from './write.ts';
+import { changesOnDisk, graphAt, nodeFileOf, saveGraph, writeProject } from './write.ts';
 import { writeWhole } from '../deployment/project/writeWhole.ts';
 
 const port = (id: string, kind: 'input' | 'output') => ({ id, name: id, kind, data_type: 'any', multi: false, required: false, description: '' });
@@ -133,6 +133,24 @@ describe('a project folder', () => {
     // ... they follow the fields again when it is read, with that choice kept.
     expect(again.nodes[1].outputs.map((one) => one.id)).toEqual(['text']);
     expect(again.nodes[0].inputs.map((one) => [one.id, one.data_type, one.field])).toEqual([['count', 'any', 'chat.message'], ['names', 'any', undefined]]);
+  });
+
+  it('writes an end point without its standard ports, and with the ports of one changed; both are read back as they were', async () => {
+    const standard = registry.node('end')!.defaultPorts()!;
+    const end = (id: string, inputs: unknown[]) => ({ id, node_type: 'end', label: id, inputs, outputs: [], config: {} });
+    const ends = join(dir, 'ends');
+    await writeProject(ends, parseGraph({
+      metadata: { name: 'Ends' },
+      nodes: [end('plain', standard), end('value_only', standard.slice(0, 1)), end('none', [])],
+      edges: [],
+    }));
+    const listed = JSON.parse(await readFile(join(ends, 'graph-nodes.json'), 'utf8'));
+    expect(listed.plain).toEqual({ kind: 'end', label: 'plain' });
+    expect(listed.value_only.inputs).toEqual([{ port: 'value', name: 'Value', type: 'any' }]);
+    expect(listed.none.inputs).toEqual([]);
+    forgetSeen();
+    const again = await readProject(ends);
+    expect(again.nodes.map((node) => node.inputs.map((one) => one.id))).toEqual([['value', 'path'], ['value'], []]);
   });
 
   it('reads back exactly what was written', async () => {
@@ -287,6 +305,16 @@ describe('a project folder', () => {
   });
 });
 
+describe('a file added beside a node while it is open', () => {
+  it('is reported as a change, as an edited one is', async () => {
+    await writeProject(dir, sample());
+    await writeFile(join(dir, 'nodes/count/round.js'), 'module.exports = Math.round;\n');
+    // As every text is read: without the line end at its end.
+    expect(await changesOnDisk(dir)).toEqual([{ node_id: 'count', field: 'file:round.js', value: 'module.exports = Math.round;' }]);
+    expect(await changesOnDisk(dir)).toEqual([]);
+  });
+});
+
 describe('a file somebody holds for a moment', () => {
   it('is written once it is free, and left whole, with nothing beside it, if it stays held', async () => {
     const path = join(dir, 'held.json');
@@ -417,5 +445,56 @@ describe('a graph inside a node', () => {
     await rename(join(dir, 'nodes/spelled'), join(dir, 'nodes/Count'));
     await writeProject(dir, await readProject(dir));
     expect(existsSync(join(dir, 'nodes/count/code.js'))).toBe(true);
+  });
+});
+
+describe('files beside a code node\'s code.js', () => {
+  it('come into the node when its folder is read, go to its folder when it is saved, leave with the node\'s setting, and are no file when emptied', async () => {
+    const graph = sample();
+    await writeProject(dir, graph);
+    await writeFile(join(dir, 'nodes/count/tax.js'), 'module.exports = {};\n');
+    await writeFile(join(dir, 'nodes/count/rates.json'), '{ "a": 1 }\n');
+    await writeFile(join(dir, 'nodes/count/notes.md'), 'mine, and not a file a body loads');
+    forgetSeen();
+
+    const read = await readProject(dir);
+    const count = read.nodes.find((node) => node.id === 'count')!;
+    expect(count.config['file:tax.js']).toBe('module.exports = {};');
+    expect(count.config['file:rates.json']).toBe('{ "a": 1 }');
+    expect(Object.keys(count.config).some((key) => key.includes('notes'))).toBe(false);
+
+    // One of them is handed to the person's own editor like code.js is; a file that is none of the node's is not.
+    expect(await nodeFileOf(dir, 'count', 'tax.js')).toBe('nodes/count/tax.js');
+    await expect(nodeFileOf(dir, 'count', 'notes.md')).rejects.toThrow(/not one of the files/);
+
+    // Saved, they are files again and not settings in graph-nodes.json.
+    count.config['file:more.js'] = 'module.exports = 1;';
+    // A name that leaves the node's folder is no file: a graph file from elsewhere writes nothing outside it.
+    count.config['file:../../outside.json'] = '{}';
+    await writeProject(dir, read);
+    expect(await text('nodes/count/more.js')).toBe('module.exports = 1;\n');
+    expect(existsSync(join(dir, 'outside.json'))).toBe(false);
+    expect(await text('graph-nodes.json')).not.toMatch(/file:[a-z]|tax\.js/);
+
+    // Taken out of the node, a file goes; one that is left empty is no file; a file of the person's, however named, stays.
+    const again = await readProject(dir);
+    const node = again.nodes.find((candidate) => candidate.id === 'count')!;
+    delete node.config['file:rates.json'];
+    node.config['file:tax.js'] = '';
+    await writeProject(dir, again);
+    expect(existsSync(join(dir, 'nodes/count/rates.json'))).toBe(false);
+    expect(existsSync(join(dir, 'nodes/count/tax.js'))).toBe(false);
+    expect(existsSync(join(dir, 'nodes/count/more.js'))).toBe(true);
+    expect(await text('nodes/count/notes.md')).toBe('mine, and not a file a body loads');
+  });
+
+  it('are not kept by a node that is not a code node, and are named by no code node but the one whose folder holds them', async () => {
+    const graph = sample();
+    const say = graph.nodes.find((node) => node.id === 'say')!;
+    await writeProject(dir, graph);
+    await writeFile(join(dir, 'nodes/say/tax.js'), '// not an ai node\'s');
+    const read = await readProject(dir);
+    expect(Object.keys(read.nodes.find((node) => node.id === 'say')!.config).filter((key) => key.startsWith('file:'))).toEqual([]);
+    expect(say.node_type).toBe('ai');
   });
 });

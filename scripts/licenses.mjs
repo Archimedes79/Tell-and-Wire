@@ -7,9 +7,9 @@
 // What the gui is built from goes with every copy of it, so those packages
 // must be permissive: their one condition is that their notice travels along,
 // which `licenses.txt` in the built gui sees to (frontend/vite.config.ts). A
-// development tool goes no further than the container image, where npm puts it
-// in a folder of its own with its own licence file, so it may also come under
-// terms that ask no more than that -- the browser data a CSS tool reads
+// development tool is in no copy of this: npm fetches it for whoever builds from
+// source, into a folder of its own with its own licence file, so it may also come
+// under terms that ask no more than that -- the browser data a CSS tool reads
 // (CC-BY-4.0), the Python licence of an argument parser.
 
 import { readFileSync } from 'node:fs';

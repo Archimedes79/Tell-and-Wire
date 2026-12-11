@@ -28,6 +28,13 @@ export interface FileService {
    */
   inProject(path: string): string;
   /**
+   * *path* as it arrived on a wire, resolved; an error saying why when a graph may not follow it. What a node made of
+   * its own -- code, a model, a memory -- names a place below the folder the tool runs in; elsewhere only where the
+   * person pointed when the tool was started (*named*: what its start points were sent, which a run says once): at that
+   * path, below it when it is a folder, beside it when it is a file.
+   */
+  wired(path: string, named?: readonly string[]): string;
+  /**
    * How many bytes the file at *path* holds, without reading it: what is too
    * large is refused unread.
    */
@@ -54,6 +61,8 @@ interface BodyContext {
   facts?: Record<string, unknown>;
   /** `node.windows`: the blocks of the GUI that show what the body hands on. */
   windows?: BlockWindow[];
+  /** The files beside the body, by name: it may `require`, `import` and read them. */
+  files?: Record<string, string>;
 }
 
 /**

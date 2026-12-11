@@ -1,10 +1,20 @@
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { call, type McpSaved, type McpServerView, type McpServersView } from '../../../api/client';
 import { errorText } from '../../../../deployment/gui/kit/api/errorText';
 import Button from '../../../../deployment/gui/kit/ui/Button';
 import Modal from '../../../../deployment/gui/kit/ui/Modal';
 import { DANGER_FILL, DANGER_TEXT, DIMMER, FIELD, LINE, MUTED, SUCCESS_TEXT, SUNKEN, TEXT } from '../../../../deployment/gui/kit/ui/theme';
 import ServerPage from './ServerPage';
+
+/**
+ * Whether the dialog is still there. Setting a server up takes a while (its packages are installed), and Cancel is live meanwhile:
+ * a dialog closed by then adds nothing to the node -- with the list of servers it was opened on, over one added since.
+ */
+function useOpen(): () => boolean {
+  const open = useRef(true);
+  useEffect(() => { open.current = true; return () => { open.current = false; }; }, []);
+  return () => open.current;
+}
 
 /** How a server stands, as the line under its name in the list. */
 function standing(server: McpServerView): string {
@@ -39,6 +49,7 @@ export function AddServerDialog({ view, failure, taken, refresh, onAdd, onClose 
   const [first, setFirst] = useState<McpSaved | undefined>();
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState('');
+  const open = useOpen();
   const available = (view?.servers ?? []).filter((server) => !taken.includes(server.name));
   const server = view?.servers.find((one) => one.name === chosen);
 
@@ -53,6 +64,7 @@ export function AddServerDialog({ view, failure, taken, refresh, onAdd, onClose 
       try {
         const saved = await call('saveMcpServer', { name: one.name, values: one.values ?? {} });
         await refresh();
+        if (!open()) return;
         if (!saved.problem) {
           onAdd(one.name);
           return;
@@ -158,6 +170,7 @@ export function ServerDialog({ server, delimiter, mode, first, refresh, onAdded,
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [saved, setSaved] = useState<McpSaved | null>(first ?? null);
+  const open = useOpen();
   const change = useCallback((next: Record<string, string>, ok: boolean) => { setValues(next); setValid(ok); }, []);
 
   const save = async () => {
@@ -167,6 +180,7 @@ export function ServerDialog({ server, delimiter, mode, first, refresh, onAdded,
     try {
       const result = await call('saveMcpServer', { name: server.name, values });
       await refresh();
+      if (!open()) return;
       setSaved(result);
       if (mode === 'add' && !result.problem) onAdded?.(server.name);
     } catch (error) {

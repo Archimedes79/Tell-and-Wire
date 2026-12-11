@@ -150,6 +150,36 @@ describe('what stood still is not news', () => {
     expect(result(again, 'answer')).toMatchObject({ held: true });
     expect(result(again, 'shown')).toBeUndefined();
   });
+
+  it('is not kept by a memory again: only what arrived in the round is, and that is what the memory hands on', async () => {
+    // A router opens one of two writers of one field; the other stands still on what it made in an earlier round.
+    const graph = graphOf(
+      [
+        start('go', { which: 'five' }),
+        node('router', 'code', { code: 'function run(i) { return { five: i.go.values.which === "five", zero: i.go.values.which === "zero" }; }' }, { in: ['go'], out: ['five', 'zero'] }),
+        node('five', 'code', { code: 'function run() { return { v: 5 }; }' }, { out: ['v'] }),
+        node('zero', 'code', { code: 'function run() { return { v: 0 }; }' }, { out: ['v'] }),
+        node('memory', 'data', { data_value: { count: 1 } }, { in: ['count'], out: ['count'] }),
+      ],
+      [
+        edge('r', 'go', 'data', 'router', 'go'),
+        edge('g5', 'router', 'five', 'five', RUN_PORT), edge('g0', 'router', 'zero', 'zero', RUN_PORT),
+        edge('w5', 'five', 'v', 'memory', 'count'), edge('w0', 'zero', 'v', 'memory', 'count'),
+      ],
+    );
+    const latch = new Latch();
+    const round = async (which: string) => {
+      graph.nodes[0].config.values = { which };
+      return result(await executeGraph(graph, { runtime, registry, trigger: { node_id: 'go', port_id: 'data' }, latch }), 'memory')!.outputs;
+    };
+    const kept = () => graph.nodes[4].config.data_value;
+
+    expect([await round('five'), kept()]).toEqual([{ count: 5 }, { count: 5 }]);
+    expect([await round('zero'), kept()]).toEqual([{ count: 0 }, { count: 0 }]);
+    // Filled from outside (a state loaded): a round in which no writer ran leaves it.
+    graph.nodes[4].config.data_value = { count: 99 };
+    expect([await round('neither'), kept()]).toEqual([{ count: 99 }, { count: 99 }]);
+  });
 });
 
 describe('what a node holds belongs to its own graph', () => {

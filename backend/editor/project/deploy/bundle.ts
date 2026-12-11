@@ -6,7 +6,7 @@
 // generated: the code is copied verbatim, so what a recipient runs is what was tested here, byte
 // for byte.
 //
-// What a recipient needs installed: Node. That is the whole list -- every
+// What a recipient needs installed: Node, unless the bundle carries it (`node/`). That is the whole list -- every
 // written body is JavaScript, so the interpreter that runs the graph runs
 // them too.
 
@@ -26,6 +26,7 @@ import { writeProject } from '../../../authoring/write.ts';
 import { SETTINGS_FILENAME, candidatePaths } from '../../../deployment/runtime/ai/settings.ts';
 import { WEB_DIR, installFolder } from '../../../deployment/project/layout.ts';
 import { NODE_MAJOR, runCmd, runSh, zipMode } from './launchers.ts';
+import { paramsOf, usageOf } from '../../../../graph/nodes/start/params.ts';
 
 /** The checkout's root: a bundle copies the folders of `CARRIED` from it, at the same paths. This file sits in `backend/editor/project/deploy/`. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -33,20 +34,22 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 /**
  * What this particular graph needs to run somewhere else.
  *
- * Two things, and both are about the recipient rather than the graph: every
- * body is JavaScript, so no interpreter and no packages travel with it.
+ * All of it about the recipient rather than the graph: every body is
+ * JavaScript, so no interpreter and no packages travel with it.
  */
 interface BundleNeeds {
   /** The graph has an interface, so a bundle without a GUI is only half of it. */
   interface: boolean;
   /** It asks a model, so the recipient needs a provider configured. */
   ai: boolean;
+  /** The tool servers its model calls, by name: not carried, so the recipient sets them up. */
+  tools: Set<string>;
 }
 
 function bundleNeeds(graph: Graph, top = true): BundleNeeds {
   // A GUI with blocks is the GUI a person uses the tool through; a start
   // point the GUI starts says the same of a graph whose gui is still to come.
-  const needs: BundleNeeds = { interface: guiBlocks(graph).length > 0, ai: false };
+  const needs: BundleNeeds = { interface: guiBlocks(graph).length > 0, ai: false, tools: new Set() };
 
   for (const node of graph.nodes) {
     const element = registry.node(node.node_type);
@@ -59,6 +62,7 @@ function bundleNeeds(graph: Graph, top = true): BundleNeeds {
     // holds, the graph above is what calls it.
     if (top && element.startedBy(node) === 'call') needs.interface = true;
     if (asked.asksAi) needs.ai = true;
+    for (const server of element.toolServers(node)) needs.tools.add(server);
 
     // A graph inside a node runs in the bundle like everything else, so what
     // it needs the recipient has to have: a model it calls is a model they
@@ -67,6 +71,7 @@ function bundleNeeds(graph: Graph, top = true): BundleNeeds {
     if (!held) continue;
     const inner = bundleNeeds(held, false);
     if (inner.ai) needs.ai = true;
+    for (const server of inner.tools) needs.tools.add(server);
     // A GUI in there is a check problem rather than a thing to carry, and a
     // bundle is not the place to find out: it is followed all the same, so a
     // graph that somehow has one is not shipped without its GUI.
@@ -278,6 +283,8 @@ export async function writeBundle(
     dataFrom?: string;
     /** The project's own GUI, written by hand (`frontendOf`): carried whole, and served in place of the built one. */
     frontend?: string | null;
+    /** The folder holding Node.js and its LICENSE, where it is not `node/` beside the code (a test). */
+    nodeFrom?: string;
   } = {},
 ): Promise<string[]> {
   // A bundle is something handed to someone else. One of a graph with no nodes
@@ -344,6 +351,15 @@ export async function writeBundle(
     servesGui = true;
   }
 
+  // Node itself, where the editor was downloaded with one (`node/`, with its licence): a tool is handed on with the
+  // program that runs it, and its recipient installs nothing. For the system this was made on -- elsewhere the
+  // launchers find the computer's Node, as they do for a bundle that carries none.
+  const node = await carriedNode(options.nodeFrom ?? join(installFolder(), 'node'));
+  if (node) {
+    await copy(node.binary, `node/${basename(node.binary)}`);
+    await copy(node.license, 'node/LICENSE');
+  }
+
   // The same pair the downloadable package ships (see launchers.ts): from its
   // own folder, with Node checked before it is needed and a window that stays
   // open long enough to read a failure.
@@ -353,7 +369,7 @@ export async function writeBundle(
   // A no-op on Windows; on a Mac or Linux box it is the difference between
   // `./run.sh` and "Permission denied".
   await chmod(resolve(target, 'run.sh'), zipMode('run.sh')!);
-  await put('README.md', readme(name, needs, servesGui, data));
+  await put('README.md', readme(name, needs, servesGui, data, !!node, commandLines(graph)));
 
   // What this is and what is in it: which Tell & Wire it was made by, and every file, so a copy
   // that was saved, moved or unpacked can be checked against it.
@@ -364,7 +380,34 @@ export async function writeBundle(
   return written;
 }
 
-function readme(name: string, needs: BundleNeeds, servesGui: boolean, data: Carried[]): string {
+/**
+ * The Node.js in *folder* -- its binary and the licence that goes with every copy of it -- or nothing, where there is
+ * no folder, or no licence beside the binary: a copy without its terms is not made.
+ */
+async function carriedNode(folder: string): Promise<{ binary: string; license: string } | undefined> {
+  const license = join(folder, 'LICENSE');
+  if (!existsSync(license)) return undefined;
+  const binary = ['node.exe', 'node'].map((file) => join(folder, file)).find((path) => existsSync(path));
+  return binary ? { binary, license } : undefined;
+}
+
+/**
+ * What `--help` says of each command line the graph declares (`graph/nodes/start/params.ts`): one block for a start point that a call starts
+ * and that names what it takes -- `./run.sh --text "…"`, run by the launchers as they are.
+ */
+function commandLines(graph: Graph): string[] {
+  return graph.nodes.flatMap((node) => {
+    const params = paramsOf(node);
+    if (!params.length || registry.node(node.node_type)?.startedBy(node) !== 'call') return [];
+    const several = graph.nodes.filter((one) => paramsOf(one).length).length > 1;
+    return [usageOf({
+      name: graph.metadata.name || 'This tool', description: node.description || graph.metadata.description,
+      command: `./run.sh${several ? ` --event ${node.id}` : ''}`, params,
+    })];
+  });
+}
+
+function readme(name: string, needs: BundleNeeds, servesGui: boolean, data: Carried[], carriesNode = false, usage: string[] = []): string {
   const lines = [
     `# ${name}`,
     '',
@@ -397,11 +440,19 @@ function readme(name: string, needs: BundleNeeds, servesGui: boolean, data: Carr
         'stderr, so `./run.sh | jq` works. `--every 5m` runs it again after each',
         'run finishes.',
       ]),
+    ...(usage.length
+      ? ['', '## The command line', '', 'This tool takes its values as options (`run.cmd` on Windows):', '', ...usage.flatMap((one) => ['```', one, '```', ''])]
+      : []),
     '',
     '## What you need',
     '',
     // What the launchers check before they start: one number, said once.
-    `- **Node ${NODE_MAJOR} or newer.** Nothing to install and nothing to build.`,
+    ...(carriesNode
+      ? [
+        '- **Nothing.** Node.js, which runs it, is in `node/` with its licence (`node/LICENSE`), and the launchers use it.',
+        `  It is the Node of the system this was made on: on another one, install Node ${NODE_MAJOR} or newer, and the launchers use that.`,
+      ]
+      : [`- **Node ${NODE_MAJOR} or newer.** Nothing to install and nothing to build.`]),
     '- Nothing else. Every code node in this graph is JavaScript, so the',
     '  interpreter that runs the graph runs them too.',
   ];
@@ -421,6 +472,18 @@ function readme(name: string, needs: BundleNeeds, servesGui: boolean, data: Carr
       'Hosted providers also want a key — `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,',
       '`GOOGLE_API_KEY` — and a self-hosted endpoint wants',
       '`OPENAI_COMPATIBLE_BASE_URL`. A local Ollama or LM Studio needs neither.',
+    );
+  }
+
+  if (needs.tools.size) {
+    lines.push(
+      '',
+      '## Tool servers',
+      '',
+      `This graph's model uses tool servers, which do not come with it: ${[...needs.tools].map((server) => `\`${server}\``).join(', ')}.`,
+      'On the machine that runs it, name each under "mcp_servers" in `~/.tell-and-wire/settings.json`',
+      '(or the file `TW_SETTINGS` names), with the command that starts it or its URL. Without that, the',
+      'node that asks for one fails.',
     );
   }
 

@@ -53,8 +53,11 @@ export interface ServeOptions {
   host?: string;
   /** The GUI the tool has: what its blocks do around a round, and the route that tells what it was designed as. None: a tool with no GUI, or a page of its own. */
   gui?: GuiPart;
-  /** Serve the editor instead of a deployed gui: `dist` is the built editor, `api` its routes and `handlers` what answers them. */
-  editor?: { dist: string; api: Routes; handlers: (held: SessionHolder) => Handlers };
+  /**
+   * Serve the editor instead of a deployed gui: `dist` is the built editor, `api` its routes and `handlers` what answers them.
+   * `examples` is the folder of examples it comes with, which its file picker offers (`browse`).
+   */
+  editor?: { dist: string; api: Routes; handlers: (held: SessionHolder) => Handlers; examples?: string };
 }
 
 /** What answers routes, by the name each is called by: the tables of several modules at once, so not typed by one. */
@@ -110,7 +113,7 @@ export async function serve(options: ServeOptions): Promise<Served> {
     // person's home, when that is the program's own folder (`startFolder`).
     ...toolRoutes(held, options.gui, gui, options.editor || !options.graphPath
       ? await startFolder()
-      : (projectFolderOf(options.graphPath) ?? dirname(resolve(options.graphPath)))),
+      : (projectFolderOf(options.graphPath) ?? dirname(resolve(options.graphPath))), options.editor?.examples),
     // `held` goes in so the editor can hand this server the graph it is
     // editing and then open `gui.html` against it: the delivered gui, in
     // its own window, served by the same route a bundle serves.
@@ -239,6 +242,8 @@ function toolRoutes(
   gui: GuiHooks,
   /** Where the file picker opens: the folder a tool's graph sits in, or where the editor was started. */
   toolRoot: string,
+  /** The examples the file picker offers: a product's, none for a tool. */
+  examples?: string,
 ): HandlersOf<typeof API & typeof GUI_API> {
   const sessionAsked = (asked: { session?: string }): Session => held.asked(asked.session);
 
@@ -384,7 +389,7 @@ function toolRoutes(
         // Empty path means the tool's own folder -- where its graph and the
         // data beside it live -- rather than wherever it happened to be
         // started; for the editor, where it was started (`toolRoot`).
-        return await browse(asked.path ?? '', extensionFilter(asked.extensions ?? ''), toolRoot);
+        return await browse(asked.path ?? '', extensionFilter(asked.extensions ?? ''), toolRoot, examples);
       } catch (error) {
         throw new Refusal(error instanceof NotFound ? 404 : 400, messageOf(error));
       }

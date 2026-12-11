@@ -1,7 +1,7 @@
 // A window on the page, to be used: its inputs, a button, and what came out -- at the size its elements give it.
 //
 // It never grows. An output has the height of its rows whatever arrives in it; a message about a run that came to
-// nothing stands in the first output's place, not under it.
+// nothing stands in the place of the first output that did not come to something, not under it.
 
 import { NO_CHAT, chatsOf, numbering, inBlock, inputValue, outEnd } from '../document/values';
 import { runOnChange, runWindow, stopRuns } from '../document/runs';
@@ -24,12 +24,19 @@ export default function WindowBox({ window, writing }: { window: Window; writing
   const result = useNotebook((s) => s.results[window.id]);
   const hot = useNotebook((s) => s.hot);
   const titles = useNotebook((s) => s.doc?.windows);
-  const open = useNotebook((s) => s.window === window.id);
+  // The window whose cells the list under the page shows: the one a person is in, else the first.
+  const open = useNotebook((s) => s.dockOpen && s.tab === 'cells' && (s.window ?? s.doc?.windows[0]?.id) === window.id);
   const going = useNotebook((s) => s.going.length > 0);
   const { setValue, show, edit } = useNotebook.getState();
   const numbers = writing && open ? numbering(window) : null;
+  /** Clicking or typing in a window makes it the one the list under the page shows: no button for it. */
+  const enter = (): void => { if (writing && useNotebook.getState().window !== window.id) show({ window: window.id }); };
   const trigger = window.trigger ?? {};
   const failed = result && (result.outcome === 'failed' || result.outcome === 'empty') ? result : undefined;
+  // An output whose end point came to something in this round is shown as it is; the message of the round stands in the first one that did not,
+  // and in the first output where nothing is known of the ends (a round that did not get as far as running them).
+  const ran = (end: string): boolean => result?.nodes[end]?.status === 'success';
+  const home = failed ? Math.max(0, window.outputs.findIndex((out) => out.kind !== 'chat' && !ran(outEnd(window, out)))) : -1;
 
   const set = (blockId: string, value: unknown): void => {
     setValue(blockId, value);
@@ -48,21 +55,12 @@ export default function WindowBox({ window, writing }: { window: Window; writing
   const pointing = (blockId: string) => (numbers ? { onMouseEnter: () => show({ hot: blockId }), onMouseLeave: () => show({ hot: null }) } : {});
 
   return (
-    <section className={`nb-win${open && writing ? ' open' : ''}`} aria-label={window.title} data-window={window.id}>
+    <section className={`nb-win${open && writing ? ' open' : ''}`} aria-label={window.title} data-window={window.id} onPointerDownCapture={enter} onFocusCapture={enter}>
       <div className="nb-win-head">
         {writing
           ? <input className="nb-name nb-win-title" aria-label="Window title" value={window.title} onChange={(event) => edit((doc) => ({ ...doc, windows: doc.windows.map((one) => (one.id === window.id ? { ...one, title: event.target.value } : one)) }), `title-${window.id}`)} />
           : <h3>{window.title}</h3>}
         <span className={`nb-chip ${chipClass(state)}`} role="status">{STATE_WORDS[state]}</span>
-        {writing && (
-          <button className="nb-btn small" aria-pressed={open} onClick={() => {
-              show(open ? { window: null, dockOpen: false } : { window: window.id, tab: 'cells', dockOpen: true });
-              // The dock takes room from the page: the window stays in sight above it.
-              setTimeout(() => document.querySelector(`[data-window="${window.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
-            }} title="Open the cells of this window under the page">
-            {open ? 'Close cells' : 'Cells'}
-          </button>
-        )}
       </div>
 
       {window.inputs.length > 0 && (
@@ -95,7 +93,7 @@ export default function WindowBox({ window, writing }: { window: Window; writing
             const shown = result?.shown[id];
             const height = Math.max(1, out.rows) * 30 + 12;
             return (
-              <div key={id} className={`nb-field res${lit(id)}${failed && at > 0 && out.kind !== 'chat' ? ' old' : ''}`} style={basis(out.width)} {...pointing(id)}>
+              <div key={id} className={`nb-field res${lit(id)}${failed && at !== home && out.kind !== 'chat' && !ran(id) ? ' old' : ''}`} style={basis(out.width)} {...pointing(id)}>
                 <span className="nb-label">{out.name}</span>
                 {out.kind === 'chat'
                   ? (
@@ -105,7 +103,7 @@ export default function WindowBox({ window, writing }: { window: Window; writing
                     </>
                   )
                   // Said even where an earlier answer still stands in the box (the host holds it): a window that failed does not show it as if it were new.
-                  : failed && at === 0
+                  : failed && at === home
                   ? (
                     <div className={`nb-out msg ${failed.outcome}`} style={{ height }}>
                       <div>{failed.message}</div>

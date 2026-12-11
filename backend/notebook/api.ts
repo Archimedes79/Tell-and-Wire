@@ -7,6 +7,9 @@ import type { Graph } from '../../graph/graph.ts';
 import type { Windows } from '../../gui/notebook/windows.ts';
 import { route } from '../deployment/host/api.ts';
 import { PRODUCT_API } from '../authoring/productApi.ts';
+import { SETTINGS_API, type ProviderStatus, type SettingsPatch, type SettingsStatus } from '../authoring/settingsApi.ts';
+
+export type { ProviderStatus, SettingsPatch, SettingsStatus };
 
 /** The page being made, handed to the server's session: what its rounds run (`holdGraph`). */
 interface HeldGraph {
@@ -35,6 +38,9 @@ export interface WindowsFile {
 export const NOTEBOOK_API = {
   /** Who this is, and the way to the editor (`backend/authoring/productApi.ts`). */
   ...PRODUCT_API,
+
+  /** The AI settings and which providers answer (`backend/authoring/settingsApi.ts`). */
+  ...SETTINGS_API,
 
   /** A project folder, with the windows it was made from. */
   openWindows: route<{ path: string }, WindowsFile>('POST', '/api/windows/load'),

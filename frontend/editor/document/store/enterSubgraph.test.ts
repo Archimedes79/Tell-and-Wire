@@ -4,8 +4,8 @@ import { useGraphStore } from './graphStore';
 import { NODE_KINDS } from '../model/nodeKinds';
 import { nodePanel } from '../../graph/node/nodePanel';
 import { enterGraphOf } from '../../graph/nodes/subgraph/SubgraphNodePanel';
-import { registry } from '../../../../graph/nodes/registry.ts';
 import { ONCE } from '../../graph/nodes/NodeGuiBuilder';
+import { registry } from '../../../../graph/nodes/registry.ts';
 
 // Held here, beside the store it goes in and out of, because the rule is its
 // own: what a node's panel still holds is written into the graph the panel

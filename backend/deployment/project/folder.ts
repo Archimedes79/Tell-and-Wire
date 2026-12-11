@@ -36,11 +36,11 @@
 
 import { isUtf8 } from 'node:buffer';
 import { existsSync, realpathSync, statSync } from 'node:fs';
-import { readFile, stat } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { platform } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 
-import { parseGraph, type Graph, type GraphNode } from '../../../graph/graph.ts';
+import { parseGraph, type Graph, type GraphNode, type Port } from '../../../graph/graph.ts';
 import { registry } from '../../../graph/nodes/registry.ts';
 import { keepingFields } from '../../../graph/nodes/port.ts';
 import { NODES_FILE } from '../../../graph/files/nodesFile.ts';
@@ -180,6 +180,28 @@ export function projectTexts(graph: Graph): ProjectText[] {
     }
   }
   return found;
+}
+
+/**
+ * Give every node the files its folder holds beside the ones it names (`NodeDefinition.fieldOfFile`: the files beside a code
+ * node's code.js), as settings with nothing in them yet, so that `projectTexts` knows them and the reading fills them.
+ * A file a person put there is part of the node from then on -- and goes when the node does not hold it any more.
+ */
+export async function addFilesBeside(folder: string, graph: Graph): Promise<void> {
+  for (const node of graph.nodes) {
+    const element = registry.node(node.node_type);
+    if (!element) continue;
+    let entries;
+    try {
+      entries = await readdir(join(folder, nodeFolder(node.id)), { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      const field = entry.isFile() ? element.fieldOfFile(entry.name) : undefined;
+      if (field !== undefined && !(field in node.config)) node.config[field] = '';
+    }
+  }
 }
 
 /** *graph* without the GUI `projectTexts` gave it a place for, when nothing was put there: a GUI is its blocks. */
@@ -455,7 +477,7 @@ export async function readStructure(folder: string, guard?: Guard): Promise<{ gr
   };
   const flow = await read(FLOW_FILE, 'flow');
   const list = await read(NODES_FILE, 'list of nodes');
-  return { graph: graphFrom(flow.json, list.json, flow.path, list.path), files };
+  return { graph: graphFrom(flow.json, list.json, flow.path, list.path, defaultPortsOf), files };
 }
 
 /**
@@ -475,6 +497,11 @@ export function derivePorts(graph: Graph): Set<string> {
   return derived;
 }
 
+/** The standard ports of a node's kind, when it has a set of its own: what a list that leaves a node's inputs out is read with. */
+export function defaultPortsOf(kind: string): readonly Port[] | null {
+  return registry.node(kind)?.defaultPorts() ?? null;
+}
+
 /** A project folder, with every piece of writing read in from its file. */
 export async function readProject(folder: string, guard?: Guard): Promise<Graph> {
   const { graph, files } = await readStructure(folder, guard);
@@ -484,6 +511,7 @@ export async function readProject(folder: string, guard?: Guard): Promise<Graph>
   // Remembered like any other file: a save must not overwrite a node's
   // settings or ports that someone changed since.
   for (const [path, signed] of files) seen.set(path, signed);
+  await addFilesBeside(folder, graph);
   for (const text of projectTexts(graph)) {
     const path = join(folder, text.path);
     const signed = await signature(path);

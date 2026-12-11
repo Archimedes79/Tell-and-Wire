@@ -53,7 +53,7 @@ export default function RequirementsDialog({ requirements, onSubmit, onCancel }:
             </span>
           )}
           <Button onClick={onCancel}>Cancel</Button>
-          <Button variant="primary" onClick={() => onSubmit(values)} disabled={!canSubmit}>▶ Run the tool</Button>
+          <Button variant="primary" onClick={() => onSubmit(values)} disabled={!canSubmit}>▶ Run</Button>
         </>
       }
     >

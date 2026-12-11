@@ -93,6 +93,15 @@ export default function Page({ doc, writing }: { doc: Windows; writing: boolean 
     }
   }, [source, writing, draft, edit]);
 
+  // Markdown typed and not yet the page is not saved either, and the page itself may be: leaving asks here (`main.tsx` asks for the page).
+  const drafting = draft !== null;
+  useEffect(() => {
+    if (!drafting) return undefined;
+    const ask = (event: BeforeUnloadEvent): void => event.preventDefault();
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [drafting]);
+
   // After a block is made or taken away, the cursor goes where the person is writing.
   useEffect(() => {
     const want = focus.current;

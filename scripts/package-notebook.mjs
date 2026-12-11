@@ -67,8 +67,8 @@ Unzip, then:
     ./run.sh          (Linux, macOS)
 
 The notebook opens in your browser, on http://127.0.0.1:8100 or, if something is already there, the next free port -- the address is printed
-either way. Set PORT to insist on one. It needs ${node ? 'nothing else: Node.js is in node/, with its licence' : `Node ${NODE_MAJOR} or newer (node --version)`}, and a model for the windows that ask one
-(ai-settings.json beside run.cmd, or the environment: see the user guide of the full version).
+either way. Set PORT to insist on one. It needs ${node ? 'nothing else: Node.js is in node/, with its licence' : `Node ${NODE_MAJOR} or newer (node --version)`}, and a model for the windows that ask one:
+set it up with ⚙ Settings in the notebook (saved in ai-settings.json; environment variables work too).
 
 Open the examples with Open... : notebook-examples/ holds five pages. They name their files relative to this folder, so start the notebook from here.
 

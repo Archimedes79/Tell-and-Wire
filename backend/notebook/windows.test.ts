@@ -6,8 +6,6 @@ import { join } from 'node:path';
 import type { Windows } from '../../gui/notebook/windows.ts';
 import { Refusal } from '../deployment/host/http.ts';
 import { windowsRoutes } from './routes.ts';
-import { loadGraph } from '../deployment/project/folder.ts';
-import { WINDOWS_FILE, signatureOf } from './files.ts';
 
 /**
  * The notebook's routes: a project of windows is saved, opened, found changed when something else
@@ -50,7 +48,7 @@ describe('a notebook on disk', () => {
     expect(saved.stale).toBe(false);
     expect(saved.graph.nodes.map((node) => node.id)).toEqual(['summarize', 'summarize_summary', 'summarize_out_summary']);
     // The windows are the graph's and the gui's: no file of their own.
-    expect(existsSync(join(path, WINDOWS_FILE))).toBe(false);
+    expect(existsSync(join(path, 'graph-windows.json'))).toBe(false);
 
     const again = await openWindows({ path });
     expect(again.windows).toEqual(DOC);
@@ -79,38 +77,6 @@ describe('a notebook on disk', () => {
     expect(extra.stale).toBe(true);
   });
 
-  it('opens a project of an earlier version by the file it kept, as it always did, and saves it without', async () => {
-    const path = await tmp();
-    const { saveWindows, openWindows } = routes();
-    await saveWindows({ path, windows: { ...DOC, scheme: 'office' } });
-    const graph = await loadGraph(path);
-    const keep = async (signature: string, windows: Windows = DOC) => writeFile(join(path, WINDOWS_FILE), JSON.stringify({ signature, windows }), 'utf8');
-
-    await keep(signatureOf(graph));
-    expect((await openWindows({ path })).stale).toBe(false);
-
-    // Saved by another version, which made its files a little differently: the signature it kept is not the one of today,
-    // nobody changed anything, and the notebook does not say so.
-    await keep('0000000000000000', { ...DOC, scheme: 'office' });
-    expect((await openWindows({ path })).stale).toBe(false);
-
-    // A graph that is neither is found changed, and the page is the one that was kept.
-    const nodes = join(path, 'graph-nodes.json');
-    await writeFile(nodes, (await readFile(nodes, 'utf8')).replace('Summarize \\"Text\\".', 'Sum up \\"Text\\".'), 'utf8');
-    const changed = await openWindows({ path });
-    expect(changed.stale).toBe(true);
-    expect(changed.windows!.windows[0].steps[0].sentence).toBe('Summarize @Text.');
-
-    // Saving writes the project as it is now made, without the file.
-    await saveWindows({ path, windows: changed.windows!, replace: true });
-    expect(existsSync(join(path, WINDOWS_FILE))).toBe(false);
-    expect((await openWindows({ path })).windows).toEqual(changed.windows);
-
-    // A file that cannot be read says nothing; the graph does.
-    await writeFile(join(path, WINDOWS_FILE), '{ not json', 'utf8');
-    expect((await openWindows({ path })).windows).toEqual(changed.windows);
-  });
-
   it('has no windows in a project the notebook did not make', async () => {
     const path = await tmp();
     const { saveWindows, openWindows } = routes();
@@ -137,6 +103,31 @@ describe('a notebook on disk', () => {
     const renamed: Windows = { ...reworded, windows: [{ ...reworded.windows[0], steps: [{ ...reworded.windows[0].steps[0], name: 'Gist' }] }] };
     await saveWindows({ path: copy, from: copy, windows: renamed, replace: true });
     expect(await readFile(join(copy, 'nodes', 'summarize_gist', 'prompt.md'), 'utf8')).toContain('Summarize the text, faithfully.');
+  });
+
+  it('keeps what the graph editor set on a node, and asks before writing over code changed outside', async () => {
+    const path = await tmp();
+    const { saveWindows, openWindows } = routes();
+    const coded: Windows = { ...DOC, windows: [{ ...DOC.windows[0], steps: [{ name: 'Summary', sentence: 'Shorten @Text.', how: 'code', code: 'function run(i) { return { summary: i.text }; }' }] }] };
+    await saveWindows({ path, windows: coded });
+
+    // A setting of the node's own and a file beside its code, as the graph editor writes them.
+    const nodes = join(path, 'graph-nodes.json');
+    const kept = JSON.parse(await readFile(nodes, 'utf8'));
+    kept.summarize_out_summary.config = { write_mode: 'file', path: 'summary.md' };
+    await writeFile(nodes, JSON.stringify(kept, null, 2), 'utf8');
+    await writeFile(join(path, 'nodes', 'summarize_summary', 'helper.js'), 'module.exports = 1;\n', 'utf8');
+    const opened = await openWindows({ path });
+    expect(opened.stale).toBe(false);
+    await saveWindows({ path, from: path, windows: opened.windows, replace: true });
+    expect(await readFile(nodes, 'utf8')).toContain('summary.md');
+    expect(existsSync(join(path, 'nodes', 'summarize_summary', 'helper.js'))).toBe(true);
+
+    // The cell's code edited outside while the page still holds the old: asked once, then written.
+    await writeFile(join(path, 'nodes', 'summarize_summary', 'code.js'), 'function run(i) { return { summary: "outside" }; }\n', 'utf8');
+    await expect(saveWindows({ path, from: path, windows: opened.windows, replace: true })).rejects.toMatchObject({ status: 409, extra: { changed: true } });
+    await saveWindows({ path, from: path, windows: opened.windows, replace: true });
+    expect(await readFile(join(path, 'nodes', 'summarize_summary', 'code.js'), 'utf8')).not.toContain('outside');
   });
 
   it('refuses windows that cannot be made into a tool, and a file where a folder is meant', async () => {

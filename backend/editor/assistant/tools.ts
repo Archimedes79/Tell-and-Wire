@@ -21,7 +21,7 @@ import { NotOffered, outputsOf, sendFromOutside } from '../../../graph/interface
 import { interfaceWithGui } from '../../../gui/interface.ts';
 import { startFromGui } from '../../../gui/gui.ts';
 import { clip } from '../graph/brief.ts';
-import { generateGraph } from '../graph/generateGraph.ts';
+import { generateGraph, untouched } from '../graph/generateGraph.ts';
 import { WRITING_KEYS, withoutWriting } from '../../../graph/authoring/handedOn.ts';
 import {
   FileChanged, SCHEDULE_FILE, NODES_DIR, GUI_FILE, STATE_FILE, isProjectFolder, loadGraph as loadProject, looksLikeGraph, nestedGraphs,
@@ -48,7 +48,7 @@ interface GraphToolsOptions {
   ai: AiService;
   /** What a run runs on; asked for per run, so a settings change is picked up. */
   runtime: () => Runtime;
-  /** What runs graphs, one per call; the JavaScript core on *runtime* when none is said (`runMcpServer` says `chosenCore`). */
+  /** What runs graphs, one per call; the JavaScript core on *runtime* when none is said (`runMcpServer` says `hostCore`). */
   core?: () => GraphCore;
   /** Which model generation uses. Empty provider or model means none is configured. */
   target: () => Promise<{ provider: string; model: string }>;
@@ -276,7 +276,7 @@ export function createGraphTools(options: GraphToolsOptions): GraphTools {
       }
 
       const graph = graphFrom(generated.graph, 'the generated document');
-      completeGui(graph, registry);
+      completeGui(graph, registry, untouched(current, graph));
       // The table the project had (`keptFrom`) is made to hold for the nodes the answer has: one it added comes in at the left, one it removed leaves.
       if (graph.schedule) graph.schedule = tableLines(tableFor(graph.nodes, graph.edges, registry, graph.schedule));
       const report: Record<string, unknown> = { model: `${target.provider} / ${target.model}` };

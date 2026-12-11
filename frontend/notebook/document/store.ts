@@ -114,6 +114,8 @@ export interface NotebookState {
 
 const NOTHING_RAN: Done = { ran: new Set<string>(), changed: new Set<string>() };
 let coalescing: { name: string; at: number } | null = null;
+/** Whether a model is building now: what a save that was written meanwhile goes back to, and not to what it found when it began. */
+let describing = false;
 
 /**
  * What a window makes depends on what it asks, does and shows -- not on how wide it is, how tall its boxes are, or what it is called on the
@@ -231,17 +233,20 @@ export const useNotebook = create<NotebookState>((set, get) => ({
       return true;
     } catch (error) {
       if (error instanceof CallFailed && error.body.taken) set({ taken: path });
+      // Changed outside while it was open here: asked as a project found changed when it was opened is.
+      else if (error instanceof CallFailed && error.body.changed) set({ stale: true });
       else set({ error: wordsOf(error, 'It could not be saved.') });
       return false;
     } finally {
-      // A model may be building meanwhile (Ctrl+S): it is still building.
-      set((state) => ({ busy: state.busy === 'saving' ? busy : state.busy }));
+      // A model may be building meanwhile (Ctrl+S): it is still building -- unless it ended while this was written.
+      set((state) => ({ busy: state.busy === 'saving' ? (describing ? 'describing' : '') : state.busy }));
     }
   },
 
   describe: async (description) => {
     const { doc, epoch } = get();
     set({ busy: 'describing', error: '', explanation: '', said: '' });
+    describing = true;
     try {
       // The model is told the windows, not the text around them; it answers with windows, and the text stays.
       const made = await call('describeWindows', { description, ...(doc ? { windows: { ...doc, page: undefined } } : {}) });
@@ -259,6 +264,7 @@ export const useNotebook = create<NotebookState>((set, get) => ({
       set({ error: wordsOf(error, 'The model could not make windows of that.'), said: modelSaid(error) });
       return false;
     } finally {
+      describing = false;
       // A save may be writing meanwhile (Ctrl+S): it is still writing.
       set((state) => ({ busy: state.busy === 'describing' ? '' : state.busy }));
     }

@@ -42,7 +42,6 @@ import { ERROR_PORT, NESTING_LIMIT, NOTHING_ARRIVED, fatalProblems, fieldOf, unr
 import { runners as realRunners } from './nodes/registry.ts';
 import type { NodeRunner, Runners } from './nodes/NodeRunner.ts';
 import { messageOf } from '../../../graph/errors.ts';
-import { windowsOf } from '../../../gui/room.ts';
 
 /**
  * Gather what the wires deliver to *nodeId*.
@@ -78,7 +77,7 @@ function collectInputs(
       const source = outputs.get(edge.source_node_id);
       if (source === undefined) continue;
       const field = fields.get(port);
-      values.push(field ? fieldOf(source[edge.source_port_id], field) : source[edge.source_port_id]);
+      values.push(field ? fieldOf(source[edge.source_port_id], field, [edge.source_node_id, edge.source_port_id]) : source[edge.source_port_id]);
     }
     if (incoming.length > 1) collected[port] = values;
     else if (values.length) collected[port] = values[0];
@@ -129,6 +128,11 @@ interface RunOptions {
   latch?: Latch;
   /** How many graphs this run is already inside. Set by the executor, for itself. */
   depth?: number;
+  /**
+   * The blocks of the GUI that show what each node hands on, by node id (`Runtime.windows`): the host asks the GUI and
+   * tells the core, which is handed no GUI. A node with none is not in it.
+   */
+  windows?: Record<string, BlockWindow[]>;
 }
 
 /**
@@ -136,7 +140,7 @@ interface RunOptions {
  * it already is. No event, no slice of the graph, nothing held or reused: it
  * is one node, asked directly.
  */
-type NodeRunOptions = Pick<RunOptions, 'runtime' | 'registry' | 'runners' | 'signal' | 'depth'>;
+type NodeRunOptions = Pick<RunOptions, 'runtime' | 'registry' | 'runners' | 'signal' | 'depth' | 'windows'>;
 
 /**
  * Run the graph once.
@@ -156,7 +160,8 @@ export async function executeGraph(graph: Graph, options: RunOptions): Promise<E
   if (broken.length) throw new Error(unrunnable(broken));
   const { signal } = options;
   const depth = options.depth ?? 0;
-  const runtime = stoppable(options.runtime, signal);
+  // Said for the graph the person started: a graph inside a node runs on the same runtime, and what it is handed is not the person's.
+  const runtime = stoppable(depth ? options.runtime : namingPaths(options.runtime, graph, registry), signal);
   const { nodes, edges } = graph;
   const byId = new Map(nodes.map((n) => [n.id, n]));
 
@@ -303,14 +308,14 @@ export async function executeGraph(graph: Graph, options: RunOptions): Promise<E
         continue;
       }
 
-      // What a node that remembers is not handed: the nulls of a source that failed and caught it -- "nothing arrived", not a value to keep.
-      const inputs = collectInputs(nodeId, edges, outputs, node.inputs,
-        (e) => !(element.isMemory && caught.has(e.source_node_id) && e.source_port_id !== ERROR_PORT));
-      // What it keeps is what arrived on wires whose source made something for the port, as it arrived now.
-      if (element.isMemory) {
-        handed.set(nodeId, collectInputs(nodeId, edges, outputs, node.inputs,
-          (e) => e.source_port_id in (outputs.get(e.source_node_id) ?? {}) && !(caught.has(e.source_node_id) && e.source_port_id !== ERROR_PORT)));
-      }
+      // What a node that remembers is handed is what it keeps, and hands on: what arrived now on wires whose source made something
+      // for the port in this round. Not the nulls of a source that failed and caught it -- "nothing arrived", not a value to keep --
+      // and not what a source that stood still was left holding, which is a round that has passed: kept again, it would put back
+      // what the memory was filled with since, or stand in a list beside the one value that did arrive.
+      const inputs = collectInputs(nodeId, edges, outputs, node.inputs, element.isMemory
+        ? (e) => !held.has(e.source_node_id) && e.source_port_id in (outputs.get(e.source_node_id) ?? {}) && !(caught.has(e.source_node_id) && e.source_port_id !== ERROR_PORT)
+        : undefined);
+      if (element.isMemory) handed.set(nodeId, inputs);
 
       // The ◆ is a gate. Wired, it must be opened by this round: by the event
       // the round began with, or by a `true` some node computed in it. Shut,
@@ -355,7 +360,7 @@ export async function executeGraph(graph: Graph, options: RunOptions): Promise<E
         const arrived = await readInputs(element, node, inputs, runtime, registry);
         // An event is a moment: a package handed back from an earlier round
         // would say an event happened that is over.
-        const windows = windowsOf(graph, node, registry);
+        const windows = options.windows?.[nodeId] ?? [];
         const key = element.eventPorts(node).length ? undefined : options.reuse?.key(node, arrived, setting, windows);
         const kept = key && context(nodeId) ? options.reuse!.get(key) : undefined;
         if (kept) {
@@ -376,7 +381,7 @@ export async function executeGraph(graph: Graph, options: RunOptions): Promise<E
         if (!failures.length) options.latch?.set(latchKey(node), produced);
         // Kept only when it went through whole: a partial result is not one to hand back.
         if (key && !failures.length) options.reuse!.set(key, produced);
-        const result = ranTo(element, node, inputs, produced, failures, notes);
+        const result = ranTo(element, node, inputs, arrived, produced, failures, notes);
         if (result.status === 'partial') partial.add(nodeId);
         finish({ ...result, took_ms: Date.now() - began });
       } catch (error) {
@@ -439,6 +444,24 @@ export function stoppable(runtime: Runtime, signal: AbortSignal | undefined): Ru
 }
 
 /**
+ * *runtime* whose files know where the person pointed (`FileService.wired`): every short line among what the start points of
+ * *graph* were sent -- a file chosen on the GUI, a call's values, the command line. A path a node makes of its own is held to
+ * that and to the tool's folder; one written in a tool's files to fill its GUI in counts as chosen, as the person sees it there.
+ */
+function namingPaths(runtime: Runtime, graph: Graph, registry: Kinds): Runtime {
+  const named: string[] = [];
+  const look = (value: unknown): void => {
+    if (typeof value === 'string') {
+      // A path, not what a file says: a text of pages is no place.
+      if (value.length <= 1024 && !value.includes('\n')) named.push(value);
+    } else if (Array.isArray(value)) value.forEach(look);
+    else if (value && typeof value === 'object') Object.values(value).forEach(look);
+  };
+  for (const node of graph.nodes) if (registry.node(node.node_type)?.takesPackage) look(node.config.values);
+  return { ...runtime, files: { ...runtime.files, wired: (path) => runtime.files.wired(path, named) } };
+}
+
+/**
  * The runtime a node is handed: the same one, plus the way to run the graph
  * it holds, if it holds one, and the blocks of the GUI that show what it hands on.
  *
@@ -475,6 +498,8 @@ function withSubgraph(runtime: Runtime, options: NodeRunOptions, node: GraphNode
           // asked at the level they were asked at, and mean nothing here.
           trigger: null,
           only: undefined,
+          // The GUI shows what the outer graph hands on: the ids in there are another graph's.
+          windows: undefined,
           // Nothing is held in there: the same inner graph may sit in two
           // nodes, or run once per item, and one's last value is not another's.
           latch: undefined,
@@ -578,13 +603,13 @@ export async function executeNode(
   }
   const why = nothingToDo(element, node, inputs, graph.edges);
   if (why) return { node_id: nodeId, status: 'skipped', inputs, outputs: {}, error: null, messages: [why] };
-  const runtime = stoppable(options.runtime, options.signal);
+  const runtime = stoppable(options.depth ? options.runtime : namingPaths(options.runtime, graph, options.registry), options.signal);
   try {
     const arrived = await readInputs(element, node, inputs, runtime, options.registry);
     const { produced, failures, notes } = await runNode(
-      runner, node, arrived, withSubgraph(runtime, options, node, options.depth ?? 0, windowsOf(graph, node, options.registry)), options.signal,
+      runner, node, arrived, withSubgraph(runtime, options, node, options.depth ?? 0, options.windows?.[nodeId] ?? []), options.signal,
     );
-    return ranTo(element, node, inputs, produced, failures, notes);
+    return ranTo(element, node, inputs, arrived, produced, failures, notes);
   } catch (error) {
     return failedWith(element, node, inputs, error);
   }
@@ -610,7 +635,7 @@ export async function callNode(
     return { node_id: nodeId, status: 'error', inputs, outputs: {}, error: `No such node: ${nodeId}` };
   }
   try {
-    const runtime = withSubgraph(stoppable(options.runtime, options.signal), options, node, options.depth ?? 0, windowsOf(graph, node, options.registry));
+    const runtime = withSubgraph(stoppable(options.runtime, options.signal), options, node, options.depth ?? 0, options.windows?.[nodeId] ?? []);
     const outputs = reconcileOutputs(node, await runner.execute(node, inputs, runtime));
     return { node_id: nodeId, status: 'success', inputs, outputs, error: null };
   } catch (error) {
@@ -623,19 +648,25 @@ export async function callNode(
  * partial, and said, rather than a success whose gaps are nulls nobody
  * explains. What does not fit its output definition is said, not enforced:
  * the values are what they are, but a node that broke it is named here rather
- * than blamed three nodes later by whatever read the wrong shape.
+ * than blamed three nodes later by whatever read the wrong shape. And what it
+ * was handed (*arrived*: its inputs, the files among them read) is held to its
+ * input definition the same way: a node written for `items[].output` and handed
+ * items without one runs through, and makes an empty table.
  */
 function ranTo(
   element: NodeDefinition,
   node: GraphNode,
   inputs: Record<string, unknown>,
+  arrived: Record<string, unknown>,
   produced: Record<string, unknown>,
   failures: string[] & { total: number },
   notes: string[] = [],
 ): NodeResult {
+  const taken = element.inputInterface(node, arrived);
+  const handed = taken ? mismatches(arrived, taken, [], [], 'input') : [];
   const iface = element.outputInterface(node);
   const broken = iface ? mismatches(produced, iface) : [];
-  const said = [...notes, ...broken.map((line) => `Does not fit its output.js: ${line}`)];
+  const said = [...notes, ...handed.map((line) => `Does not fit its input_example.js: ${line}`), ...broken.map((line) => `Does not fit its output.js: ${line}`)];
   return {
     node_id: node.id, status: failures.length ? 'partial' : 'success', inputs, outputs: produced,
     error: failures.length ? itemFailures(failures) : null,

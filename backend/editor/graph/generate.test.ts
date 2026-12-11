@@ -3,7 +3,7 @@ import type { AiRequest, AiService, CodeService } from '../../../graph/nodes/Run
 import { registry } from '../../../graph/nodes/registry.ts';
 import { parseGraph, type GraphNode } from '../../../graph/graph.ts';
 import { GenerationFailed, GenerationRefused, firstBlock, generate } from './generate.ts';
-import { generateGraph } from './generateGraph.ts';
+import { generateGraph, withoutUnreadableDefinitions, withoutWrittenFiles } from './generateGraph.ts';
 import { nodeCode } from '../../deployment/runtime/services.ts';
 import type { GenerateRequest } from '../host/api.ts';
 
@@ -68,6 +68,19 @@ describe('✨ writes a node\'s files', () => {
     expect(ai.asked[1].prompt).toContain('- output "lines" is text; output.js says a number');
     expect(reply.result).toContain('i.text.split("\\n").length }');
     expect(reply.calls).toHaveLength(2);
+  }, 30_000);
+
+  it('tries code that draws with the blocks that show it, and code that loads a file beside it with that file', async () => {
+    const window = { port: 'lines', block: 'chart', kind: 'plot_window', label: '', w: 4, h: 2, width: 266, height: 126 };
+    const ai = scripted([js('function run(i, node) { return { lines: node.windows[0].width + require("./n.json").more }; }')]);
+    const reply = await generate({
+      node: node('code', { input_definition: INPUT, output_definition: 'module.exports = { "lines": 1 };', 'file:n.json': '{ "more": 1 }' }),
+      windows: [window],
+    }, deps(ai, nodeCode));
+    // Not told the room, nor given the file, it would fail where it runs: it ran here as it runs in the graph.
+    expect(reply.probe.status).toBe('ok');
+    expect(ai.asked).toHaveLength(1);
+    expect(ai.asked[0].prompt).toContain('### n.json');
   }, 30_000);
 
   it('changes a body as said, from the function there is, and restates the node\'s text', async () => {
@@ -159,7 +172,7 @@ describe('a whole graph', () => {
 });
 
 describe('a whole graph the check finds problems in', () => {
-  /** A graph whose one wire goes to *to*: a port of "count" only as "categories". */
+  /** A graph whose one wire goes to *to*: "count" has the input "categories", and "kinds" is no way of writing that (which the route would mend itself). */
   const written = (to: string) => ({
     metadata: { name: 'Count', description: 'Counts the categories of a text.' },
     nodes: [
@@ -177,26 +190,26 @@ describe('a whole graph the check finds problems in', () => {
   const wiredTo = (reply: { graph: unknown }) => (reply.graph as ReturnType<typeof written>).edges[0].target_port_id;
 
   it('is put to the model once more with what the check says, and the second answer is taken where it has fewer', async () => {
-    const ai = scripted([fenced(written('category')), fenced(written('categories'))]);
+    const ai = scripted([fenced(written('kinds')), fenced(written('categories'))]);
     const reply = await generateGraph('Count the categories of a text.', { ai, target });
     expect(ai.asked).toHaveLength(2);
     expect(ai.asked[1].prompt).toContain('Your answer was:');
-    expect(ai.asked[1].prompt).toContain('port "category" is not an input of node "count"');
+    expect(ai.asked[1].prompt).toContain('port "kinds" is not an input of node "count"');
     expect(wiredTo(reply)).toBe('categories');
     expect(reply.calls).toHaveLength(2);
   });
 
   it('stays as it was written where the second answer cannot be read or has no fewer problems', async () => {
-    const unreadable = scripted([fenced(written('category')), 'I could not.']);
-    expect(wiredTo(await generateGraph('x', { ai: unreadable, target }))).toBe('category');
-    const same = scripted([fenced(written('category')), fenced(written('category'))]);
-    expect(wiredTo(await generateGraph('x', { ai: same, target }))).toBe('category');
+    const unreadable = scripted([fenced(written('kinds')), 'I could not.']);
+    expect(wiredTo(await generateGraph('x', { ai: unreadable, target }))).toBe('kinds');
+    const same = scripted([fenced(written('kinds')), fenced(written('kinds'))]);
+    expect(wiredTo(await generateGraph('x', { ai: same, target }))).toBe('kinds');
     expect(same.asked).toHaveLength(2);
   });
 
   it('is not sent back for a problem the graph already had: a change answers for what it brought', async () => {
-    const ai = scripted([fenced(written('category'))]);
-    await generateGraph('Say it another way.', { ai, target }, parseGraph(written('category')));
+    const ai = scripted([fenced(written('kinds'))]);
+    await generateGraph('Say it another way.', { ai, target }, parseGraph(written('kinds')));
     expect(ai.asked).toHaveLength(1);
   });
 });
@@ -278,5 +291,38 @@ describe('a whole graph, changed as said', () => {
     // Touched: the exchange at the end of its history, as after every ✨; new: its history begins with it.
     expect(String(say.config.history)).toMatch(/^## 2026-09-27 11:00 · ✨ Prompt\n\nNothing was sent\.\n\n## \d{4}-\d\d-\d\d \d\d:\d\d · Change of the graph: Say it kindly/);
     expect(String(note.config.history)).toMatch(/^## \d{4}-\d\d-\d\d \d\d:\d\d · Change of the graph: Say it kindly/);
+  });
+});
+
+describe('a graph a model wrote whole', () => {
+  it('has the definitions taken out that cannot be read, and says which -- a node starts with no file rather than a broken one', () => {
+    const graph = parseGraph({
+      nodes: [{ id: 'ex', node_type: 'ai', label: 'Extract', config: {
+        input_definition: 'module.exports = { "text": "a" };',
+        output_definition: 'module.exports = { "supplier": "Acme", // the name\n};',
+      } }],
+    });
+    const said = withoutUnreadableDefinitions(graph);
+    expect(said).toEqual(['output.js of "Extract" could not be read and was left empty: Auto generate writes it.']);
+    expect(graph.nodes[0].config.output_definition).toBeUndefined();
+    expect(graph.nodes[0].config.input_definition).toContain('"text"');
+  });
+});
+
+describe('a tool built from a sentence', () => {
+  it('is its spec: what each node does and how they are wired -- the code, the instructions and the definitions are taken out for ✨ to write in order; a memory keeps its fields', () => {
+    const graph = parseGraph({
+      nodes: [
+        { id: 'ex', node_type: 'ai', label: 'Extract', description: 'Take out the supplier.', config: { prompt: 'Say it.', input_definition: 'module.exports = { "t": 1 };', output_definition: 'module.exports = { "supplier": "A" };' } },
+        { id: 'sum', node_type: 'code', label: 'Sum', description: 'Add up.', config: { code: 'function run() { return {}; }', output_definition: 'module.exports = { "total": 1 };' } },
+        { id: 'keep', node_type: 'data', label: 'Memory', config: { data: { total: 0 } } },
+      ],
+    });
+    withoutWrittenFiles(graph);
+    const [ex, sum, keep] = graph.nodes;
+    expect(ex.description).toBe('Take out the supplier.');
+    expect([ex.config.prompt, ex.config.input_definition, ex.config.output_definition]).toEqual([undefined, undefined, undefined]);
+    expect([sum.config.code, sum.config.output_definition]).toEqual([undefined, undefined]);
+    expect(keep.config.data).toEqual({ total: 0 });
   });
 });

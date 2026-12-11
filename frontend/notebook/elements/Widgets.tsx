@@ -149,7 +149,7 @@ function Table({ value }: { value: unknown }) {
   }
   const columns = [...new Set(rows.flatMap((row) => (row && typeof row === 'object' ? Object.keys(row) : [])))];
   if (!columns.length) return <>{asText(value)}</>;
-  // Set as its cells say (`tableFormat.ts`): figures to the right and even, a rise or a fall in colour, a Total row apart.
+  // Set as its cells say (`figures.ts`): figures to the right and even, a rise or a fall in colour, a Total row apart.
   // A row that is nothing (a code step may hand on a null among the rows) is an empty one.
   const objects = rows.map((row) => (row && typeof row === 'object' ? row : {})) as Record<string, unknown>[];
   const set = columnsOf(objects, columns);

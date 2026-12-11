@@ -9,6 +9,7 @@ import { API, GUI_API, pathFor } from './api.ts';
 import { EDITOR_API } from '../../editor/host/api.ts';
 import { editorPart } from '../../editor/host/routes.ts';
 import { guiPart } from '../gui/hooks.ts';
+import { installFolder } from '../project/layout.ts';
 
 /**
  * The endpoints a deployed gui calls, and the rules about them.
@@ -189,6 +190,9 @@ describe('the server as the front door of the editor', () => {
     const page = await fetch(`${url}/some/route`);
     expect([page.headers.get('x-frame-options'), page.headers.get('content-security-policy')]).toEqual(['DENY', "frame-ancestors 'none'"]);
     expect(await status(url, '/api/nothing/here', { Host: host })).toBe(404);
+    // The file picker offers the examples the editor comes with, beside home and the drives.
+    const picked = await asJson(await fetch(`${url}/api/files/browse`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"path":""}' }));
+    expect(picked.roots).toContain(join(installFolder(), 'examples'));
 
     // "Open as tool": the editor hands its session the graph it is editing, and the runtime page then
     // asks for its GUI over the ordinary route. Before that there is nothing to serve.

@@ -3,37 +3,7 @@ import type { AIProvider } from '../document/graph';
 import { call, type ProviderStatus } from '../api/client';
 import { FIELD, MUTED } from '../../deployment/gui/kit/ui/theme';
 import { lent } from '../../../graph/nodes/Runtime.ts';
-
-// The provider dropdown's labels, once.
-export const AI_PROVIDER_LABELS: Record<AIProvider, string> = {
-  // Shown only where the caller names it (`defaultLabel`): on a node it is the
-  // one AI setting, in ⚙ Settings it is that setting left unset.
-  default: 'Default',
-  ollama: 'Ollama (local)',
-  lmstudio: 'LM Studio (local)',
-  openai: 'OpenAI',
-  openai_compatible: 'OpenAI-compatible endpoint',
-  anthropic: 'Anthropic',
-  google: 'Google Gemini',
-  github_copilot: 'GitHub Models',
-};
-
-/**
- * What each provider costs to use, shown in the picker: the tool is usable for
- * nothing -- a local model, or a hosted free tier --, and the one question a
- * newcomer has is "which of these will bill me?". Deliberately no numbers:
- * free-tier limits change, and a stale figure in a dropdown is worse than none.
- */
-const AI_PROVIDER_COST: Record<AIProvider, string> = {
-  default: '',
-  ollama: 'free, local',
-  lmstudio: 'free, local',
-  openai: 'paid',
-  openai_compatible: 'depends on the endpoint',
-  anthropic: 'paid',
-  google: 'free tier',
-  github_copilot: 'free tier',
-};
+import { AI_PROVIDER_LABELS, providerOption } from '../../../graph/authoring/providers.ts';
 
 // One probe shared by every mounted picker: the status answers "which local
 // providers run, which models do they serve, what is the one AI setting now"
@@ -127,16 +97,9 @@ export default function ProviderModelSelect({
   const id = useId();
   const listId = `${id}-models`;
 
-  const annotate = (value: AIProvider, label: string) => {
-    const cost = AI_PROVIDER_COST[value];
-    const local = status?.local?.[value];
-    // For a local provider, whether it is actually up is the more useful half.
-    const detail = local ? (local.reachable ? '✓ running' : 'not running') : cost;
-    return detail ? `${label} — ${detail}` : label;
-  };
-  const options = (Object.entries(AI_PROVIDER_LABELS) as [AIProvider, string][])
-    .filter(([value]) => value !== 'default' || defaultLabel)
-    .map(([value, label]) => [value, value === 'default' ? defaultLabel!(nowText(status, purpose)) : annotate(value, label)] as const);
+  const options = (Object.keys(AI_PROVIDER_LABELS) as AIProvider[])
+    .filter((value) => value !== 'default' || defaultLabel)
+    .map((value) => [value, value === 'default' ? defaultLabel!(nowText(status, purpose)) : providerOption(value, status?.local?.[value])] as const);
 
   // Models actually served by the selected local provider (or, for `default`,
   // by whatever it resolves to): pick-or-type via a datalist, because typing

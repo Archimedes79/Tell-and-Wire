@@ -17,7 +17,7 @@ import { FLOW_FILE, flowOf } from '../../graph/files/flow.ts';
 import { tableFor, tableLines } from '../../graph/schedule.ts';
 import { NotAGraph, NotFound } from '../../graph/errors.ts';
 import {
-  ABSENT, FileChanged, SCHEDULE_FILE, NODES_DIR, derivePorts, fileFor, heldIn, isProjectFolder, keyOf, looksLikeGraph, nestedGraphs, nodeFolder, projectFolderOf,
+  ABSENT, FileChanged, addFilesBeside, SCHEDULE_FILE, NODES_DIR, defaultPortsOf, derivePorts, fileFor, heldIn, isProjectFolder, keyOf, looksLikeGraph, nestedGraphs, nodeFolder, projectFolderOf,
   projectText, projectTexts, readProject, readStructure, remember, seen, signature, textFields, toFile, withoutEmptyGui, type Guard,
 } from '../deployment/project/folder.ts';
 import { writeWhole } from '../deployment/project/writeWhole.ts';
@@ -113,7 +113,7 @@ function planProject(folder: string, copy: Graph): Plan[] {
   // and its folder -- refuses the save instead of being written over, and the
   // new node's files tidied away. The list last: the writing is out of the settings by now.
   files.set(join(folder, FLOW_FILE), toFile(flow, true));
-  files.set(join(folder, NODES_FILE), toFile(describeNodes(copy.nodes, derived), true));
+  files.set(join(folder, NODES_FILE), toFile(describeNodes(copy.nodes, derived, defaultPortsOf), true));
   files.set(join(folder, SCHEDULE_FILE), toFile(schedule, true));
 
   // Deepest first, so a level is only written once everything it holds is.
@@ -269,6 +269,7 @@ export async function nodeFileOf(folder: string, nodeId: string, file?: string, 
   const { graph } = await readStructure(here);
   const node = graph.nodes.find((candidate) => candidate.id === nodeId);
   if (!node) throw new NotFound(`No node "${nodeId}" in ${here}. Save the graph first.`);
+  await addFilesBeside(here, graph);
   const texts = projectTexts(graph).filter((text) => text.node_id === nodeId);
   withoutEmptyGui(graph);
   const generation = designs.node(node.node_type)?.generation();
@@ -311,13 +312,19 @@ export async function nodeFileOf(folder: string, nodeId: string, file?: string, 
  */
 export async function changesOnDisk(folder: string, unsaved = false): Promise<TextChange[]> {
   const { graph } = await readStructure(folder);
+  await addFilesBeside(folder, graph);
   const changes: TextChange[] = [];
   const looked = new Map<string, string>();
-  for (const text of projectTexts(graph)) {
+  const texts = projectTexts(graph);
+  for (const text of texts) {
     const path = join(folder, text.path);
     const known = seen.get(path);
     const now = await signature(path);
-    if (known === undefined || known === now) continue;
+    // A file put beside a node's since it was read -- a helper added by hand -- is a change too: never seen, in a node whose other
+    // files were.
+    const added = known === undefined && now !== ABSENT && text.field.startsWith('file:')
+      && texts.some((other) => other.node_id === text.node_id && seen.has(join(folder, other.path)));
+    if (known === now || (known === undefined && !added)) continue;
     const held = now === ABSENT ? undefined : heldIn(await projectText(path), text, text.path);
     const value = held ? held.value : text.json ? null : '';
     looked.set(path, now);
@@ -365,6 +372,7 @@ async function changedUnder(folder: string): Promise<boolean> {
   };
 
   const { graph, files } = await readStructure(folder);
+  await addFilesBeside(folder, graph);
   for (const path of files.keys()) await look(path);
   await look(join(folder, SCHEDULE_FILE));
   for (const text of projectTexts(graph)) await look(join(folder, text.path));

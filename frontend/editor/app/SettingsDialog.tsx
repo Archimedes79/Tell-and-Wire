@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import type { AIProvider } from '../document/graph';
 import { call, type SettingsPatch, type SettingsStatus } from '../api/client';
 import { errorText } from '../../deployment/gui/kit/api/errorText';
-import ProviderModelSelect, { AI_PROVIDER_LABELS, nowText, refreshProviderStatus, useProviderStatus, type Purpose } from '../fields/ProviderModelSelect';
+import ProviderModelSelect, { nowText, refreshProviderStatus, useProviderStatus, type Purpose } from '../fields/ProviderModelSelect';
+import { AI_PROVIDER_LABELS, KEY_HINTS, modelFor, NETWORK_PROVIDERS, PROVIDER_HELP } from '../../../graph/authoring/providers.ts';
 import Modal from '../../deployment/gui/kit/ui/Modal';
 import Button from '../../deployment/gui/kit/ui/Button';
 import { DEFAULT_ENDPOINTS } from '../../../graph/endpoints.ts';
@@ -10,27 +11,7 @@ import { SCHEMES } from '../../deployment/gui/kit/ui/scheme';
 import { useEditorScheme, type EditorSchemeChoice } from '../document/store/editorScheme';
 import { ACCENT_FILL, ACCENT_TEXT, DANGER_TEXT, DIM, DIMMER, FIELD, LINE, MUTED, SUCCESS, TEXT } from '../../deployment/gui/kit/ui/theme';
 
-/** Where each provider's key comes from, said where the key is typed. */
-const KEY_HINTS: Record<string, string> = {
-  openai: 'From platform.openai.com',
-  anthropic: 'From console.anthropic.com',
-  google: 'Free key from aistudio.google.com/apikey',
-  github_copilot: 'A GitHub token with the models:read scope',
-  openai_compatible: 'Whatever your endpoint expects',
-};
-
 const label = (id: string): string => AI_PROVIDER_LABELS[id as AIProvider] ?? id;
-
-/** Where an AI comes from and what it takes, said under the provider that is chosen: the first question of someone who has none yet. */
-const PROVIDER_HELP: Partial<Record<AIProvider, string>> = {
-  ollama: 'Free, on your computer or another one: install Ollama (ollama.com), then run `ollama pull llama3` in a terminal.',
-  lmstudio: 'Free, on your computer: load a model in LM Studio and start its local server.',
-  google: 'Free tier: get a key at aistudio.google.com/apikey and paste it below.',
-  github_copilot: 'Free tier: a GitHub token with the models:read scope, pasted below.',
-  openai: 'Paid: paste a key below.',
-  anthropic: 'Paid: paste a key below.',
-  openai_compatible: 'Any server that speaks the OpenAI API: its address below.',
-};
 
 /**
  * What a chosen AI comes to and what is wrong with it: where it comes from and what it takes, what
@@ -59,17 +40,6 @@ function Chosen({ purpose, provider, saved, probe, children }: {
       )}
     </>
   );
-}
-
-/** The providers a model may run on another computer: the hint about an address is for these, not for a cloud service. */
-const NETWORK_MODELS = new Set(['ollama', 'lmstudio', 'openai_compatible']);
-
-/**
- * The model a provider chosen starts with: the one saved, where it is the provider saved -- else none, and
- * the box names what to expect. A model name belongs to the provider it was typed for: "llama3" under Gemini is a mistake.
- */
-function modelFor(provider: string, saved: { provider: string; model: string } | undefined): string {
-  return saved && provider === (saved.provider || 'default') ? saved.model : '';
 }
 
 /**
@@ -201,12 +171,20 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
   /** What provider *id* needs to be asked at all, under the choice of it: where its server is, and its key. */
   const connection = (id: string | undefined) => {
     if (!saved || !id) return null;
-    const rows = [addressRow(id), keyRow(id)].filter(Boolean);
+    // A cloud service is asked at its usual address, which is shown as the value to change. The hint below says what that address is,
+    // and that it is not the website a key is made on: a web page pasted there answers every call with a page.
+    const elsewhere = NETWORK_PROVIDERS.has(id);
+    const rows = (elsewhere ? [addressRow(id), keyRow(id)] : [keyRow(id), addressRow(id)]).filter(Boolean);
     if (!rows.length) return null;
     return (
       <div className="mt-3 space-y-2">
         {rows}
-        {NETWORK_MODELS.has(id) && id in saved.endpoints && (
+        {!elsewhere && (
+          <p className="text-xs" style={{ color: DIM }}>
+            Leave the address as it is unless you go through a proxy: it is the API&apos;s address (<code>{DEFAULT_ENDPOINTS[id]}</code>), not the website a key is made on.
+          </p>
+        )}
+        {elsewhere && id in saved.endpoints && (
           <p className="text-xs" style={{ color: DIM }}>
             A model on another computer works too: enter its address, for example <code>http://192.168.1.20:11434</code>. The computer that runs the editor must reach it.
           </p>
@@ -223,7 +201,8 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
       dismissOnBackdrop={false}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          {/* Cancel takes back what Save would write. The colours are not among it: with nothing else changed, the dialog is closed. */}
+          <Button onClick={onClose}>{changed ? 'Cancel' : 'Close'}</Button>
           <Button variant="primary" onClick={() => { void save(); }} disabled={!changed || saving}>{saving ? '…' : 'Save'}</Button>
         </>
       }
@@ -232,7 +211,7 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
         <section>
           <h3 className="text-sm font-semibold mb-1" style={{ color: TEXT }}>Appearance</h3>
           <p className="text-xs mb-3" style={{ color: DIM }}>
-            The colours of this editor, kept in this browser. A tool's own colours -- its GUI tab and what it is delivered as -- are chosen on the GUI tab.
+            The colours of this editor, applied as you choose and kept in this browser. A tool's own colours -- its GUI tab and what it is delivered as -- are chosen on the GUI tab.
           </p>
           <label htmlFor="editor-colours" className="sr-only">Colour scheme of the editor</label>
           <select
@@ -268,7 +247,7 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
         <section>
           <h3 className="text-sm font-semibold mb-1" style={{ color: TEXT }}>AI that writes</h3>
           <p className="text-xs mb-3" style={{ color: DIM }}>
-            What Auto generate, Generate all, Describe a graph and the bar under the canvas call. A larger model than the nodes need may be worth it here.
+            What Auto generate, Generate all and the bar under the canvas call. A larger model than the nodes need may be worth it here.
           </p>
           <ProviderModelSelect
             provider={writingProvider}

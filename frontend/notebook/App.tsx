@@ -1,4 +1,4 @@
-// The notebook: a page to write on and use, and under it the cells of a window, the window as a graph, and the debug window.
+// The notebook: a page to write on and use, and under it the cells of a window, the flow of every window, and the debug window.
 //
 // Served by the notebook's own server (`backend/notebook/main.ts`), on a port of its own. What it opens and saves is a project folder the graph
 // editor opens too; what it runs goes through the same host.
@@ -9,6 +9,7 @@ import Browse from './elements/Browse';
 import Dock from './graph/Dock';
 import Page from './gui/Page';
 import Start from './Start';
+import Settings from './elements/Settings';
 import ModelSaid from './elements/ModelSaid';
 import Boundary from './elements/Boundary';
 import { runAll, stopRuns } from './document/runs';
@@ -44,6 +45,7 @@ export default function App() {
   const canRedo = useNotebook((s) => s.future.length > 0);
   const { edit, undo, redo, open, save, clearError, start, show } = useNotebook.getState();
   const [browsing, setBrowsing] = useState<'open' | 'save' | null>(null);
+  const [settings, setSettings] = useState(false);
   const [look, setLook] = useState<Look>(savedLook);
   const changeLook = (next: Look): void => { applyLook(next); setLook(next); };
   const problems = doc ? windowProblems(doc) : [];
@@ -71,6 +73,12 @@ export default function App() {
   useEffect(() => {
     call('product').then((who) => { setCanSwitch(who.can_switch); }, () => undefined);
   }, []);
+
+  // What is in the way of the AI that writes: said on the first page, before someone presses Build and waits for a failure.
+  const [aiTrouble, setAiTrouble] = useState('');
+  useEffect(() => {
+    if (!settings) call('providers').then((found) => { setAiTrouble(found.writing_problem); }, () => undefined);
+  }, [settings]);
 
   // Ctrl+S saves; Ctrl+Z and Ctrl+Shift+Z step through what was done, outside the boxes whose own undo is the browser's.
   useEffect(() => {
@@ -140,6 +148,7 @@ export default function App() {
         >
           {look === 'dark' ? '☀ Light' : '☾ Dark'}
         </button>
+        <button className="nb-btn quiet" onClick={() => setSettings(true)} title="Which AI runs the tool, which builds it, and their keys">⚙ Settings</button>
         {doc && (going
           ? <button className="nb-btn" onClick={() => { void stopRuns(); }}>■ Stop</button>
           : <button className="nb-btn primary" disabled={problems.length > 0} onClick={() => { void runAll(); }} title="Run every window that is not current, in order">▶ Run all</button>)}
@@ -188,7 +197,9 @@ export default function App() {
           <div className="nb-doc"><Boundary value={doc} what="The page could not be shown. Undo takes back the last change"><Page doc={doc} writing={writing} /></Boundary></div>
           {writing && <Dock doc={doc} />}
         </>
-      ) : <Start onOpen={() => setBrowsing('open')} />}
+      ) : <Start onOpen={() => setBrowsing('open')} trouble={aiTrouble} onSettings={() => setSettings(true)} />}
+
+      {settings && <Settings onClose={() => setSettings(false)} />}
 
       {browsing && (
         <Browse

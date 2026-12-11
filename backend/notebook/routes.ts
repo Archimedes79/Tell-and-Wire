@@ -4,7 +4,7 @@
 // has. What they do is done elsewhere: the windows and what they make by `gui/notebook`, their file by `files.ts`, the words to a
 // model by `describe.ts`, and the project by the layers every other save goes through (`backend/authoring`).
 
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { NotAGraph, NotFound, messageOf } from '../../graph/errors.ts';
 import { parseGraph, type Graph } from '../../graph/graph.ts';
 import { registry } from '../../graph/nodes/registry.ts';
@@ -16,16 +16,18 @@ import { windowProblems, windowsToGraph, type Windows } from '../../gui/notebook
 import { expandHome } from '../deployment/host/browse.ts';
 import { Refusal, type HandlersOf } from '../deployment/host/http.ts';
 import * as project from '../deployment/project/folder.ts';
+import { installFolder } from '../deployment/project/layout.ts';
 import { GenerationFailed, GenerationRefused, type AICall, type Target } from '../authoring/ask.ts';
 import type { AiService } from '../../graph/nodes/Runtime.ts';
 import { NOTEBOOK_API, type WindowsFile } from './api.ts';
 import * as write from '../authoring/write.ts';
 import { productRoutes } from '../authoring/product.ts';
+import { settingsRoutes } from '../authoring/settings.ts';
 import { nodeRuntime } from '../deployment/runtime/services.ts';
 import { aiSetting } from '../deployment/runtime/ai/settings.ts';
 import { holderOf, type SessionHolder } from '../deployment/host/session.ts';
 import { describeWindows } from './describe.ts';
-import { forgetKept, readKept, signatureOf } from './files.ts';
+import { signatureOf } from './files.ts';
 
 /** What the routes need of the server that answers them. */
 export interface WindowsDeps {
@@ -49,16 +51,6 @@ async function onProject<T>(action: string, work: () => Promise<T>): Promise<T> 
 }
 
 /**
- * Whether the graph on disk is no longer what the windows made: it is neither what they were saved with nor what they make today.
- * The second reading is for a project saved by another version, whose files this version would make a little differently
- * (a scheme named another way, a block with one more key): nobody changed anything, so saving it loses nothing.
- */
-function changedOutside(kept: { windows: Windows; signature: string }, graph: Graph): boolean {
-  const now = signatureOf(graph);
-  return kept.signature !== now && signatureOf(windowsToGraph(kept.windows, graph)) !== now;
-}
-
-/**
  * The windows a graph says, and whether it is what they make. A graph that has no window at all and no words of a page is none of the
  * notebook's (a graph made in the graph editor): it has no windows. One that is a notebook's and has been changed into something the
  * windows cannot say -- a node added in the graph editor -- has the windows it says and is `stale`, so that saving them, which would
@@ -70,22 +62,11 @@ function windowsOf(graph: Graph): { windows: Windows | null; stale: boolean } {
   return { windows, stale: signatureOf(windowsToGraph(windows, graph)) !== signatureOf(graph) };
 }
 
-/**
- * The project at *full*, with its windows and whether the graph is still what they make.
- *
- * The windows are read from the graph and the gui. A project saved before that has a file of its own, which is read as it always was
- * for as long as it is there (`files.ts`): it says the windows, and whether the graph beside them was changed since.
- */
+/** The project at *full*, with its windows -- read from the graph and the gui -- and whether the graph is still what they make. */
 async function opened(full: string): Promise<WindowsFile> {
   const graph = await project.loadGraph(full);
   const folder = project.projectFolderOf(full);
-  const kept = folder ? await readKept(folder) : null;
-  if (!kept) return { path: folder ?? full, project: folder !== null, graph: graph as never, ...windowsOf(graph) };
-  return {
-    path: folder ?? full, project: folder !== null, graph: graph as never,
-    windows: kept?.windows ?? null,
-    stale: !!kept && changedOutside(kept, graph),
-  };
+  return { path: folder ?? full, project: folder !== null, graph: graph as never, ...windowsOf(graph) };
 }
 
 export function windowsRoutes(deps: WindowsDeps) {
@@ -110,18 +91,25 @@ export function windowsRoutes(deps: WindowsDeps) {
         }
         // What was written for the steps is the open project's, wherever it is saved to: a "Save as…" takes it along.
         const source = (asked.from ? write.graphAt(resolve(expandHome(asked.from))) : null) ?? there;
+        // What changed outside since it was read here, asked before the read below takes it as seen.
+        const folder = source && source === there ? project.projectFolderOf(source) : null;
+        const outside = folder ? await write.changesOnDisk(folder) : [];
         // Read it or refuse: a project that could not be read just now (a lock, a half-written file) is not one with no code, and saved over, would lose it.
         const before: Graph | undefined = source ? await project.loadGraph(source) : undefined;
         const graph = windowsToGraph(windows, before);
+        // A text changed outside that the page has another of -- a cell's code, edited in the graph editor meanwhile -- is not written
+        // over without a word: the page asks, and the next save writes (the change was reported once).
+        const over = outside.filter((change) => typeof change.value === 'string' && change.value
+          && graph.nodes.some((node) => node.id === change.node_id && node.config[change.field] !== change.value));
+        if (over.length) {
+          throw new Refusal(409, `Changed outside the notebook since it was opened: ${over.map((change) => change.node_id).join(', ')}. Saving would write over that.`, { changed: true });
+        }
         // The page finds an end point by its id, and two windows may each show a "Result": checked with every end point called by its
         // id, so that one name in two windows is not taken for a fault.
         const unfit = problemsIn({ ...graph, nodes: graph.nodes.map((node) => (registry.node(node.node_type)?.isResult ? { ...node, label: node.id } : node)) });
         if (unfit.length) throw new Refusal(422, `The windows make a graph that cannot run: ${unfit.slice(0, 3).map((one) => `${one.where}: ${one.problem}`).join(' ')}`);
         await write.saveGraph(full, parseGraph(graph));
-        // The windows are in the graph and the gui now: a file a project of an earlier version kept them in is no longer the truth.
-        const folder = project.projectFolderOf(full) ?? full;
-        await forgetKept(folder);
-        return opened(folder);
+        return opened(project.projectFolderOf(full) ?? full);
       });
     },
 
@@ -171,5 +159,5 @@ export function notebookRoutes(held: SessionHolder = holderOf()): HandlersOf<typ
 
 /** The notebook as a part of a server (`serve`): the page it serves, the routes it adds, and what answers them. */
 export function notebookPart(dist: string) {
-  return { dist, api: NOTEBOOK_API, handlers: (held?: SessionHolder) => ({ ...productRoutes('notebook'), ...notebookRoutes(held) }) };
+  return { dist, api: NOTEBOOK_API, handlers: (held?: SessionHolder) => ({ ...productRoutes('notebook'), ...settingsRoutes(), ...notebookRoutes(held) }), examples: join(installFolder(), 'notebook-examples') };
 }

@@ -9,7 +9,7 @@
 
 import { join } from 'node:path';
 import { messageOf } from '../../graph/errors.ts';
-import { aiSetting } from '../deployment/runtime/ai/settings.ts';
+import { setupLines } from '../authoring/settings.ts';
 import { installFolder } from '../deployment/project/layout.ts';
 import { parseArgs, runServer } from '../cli/cli.ts';
 import { notebookPart } from './routes.ts';
@@ -17,19 +17,11 @@ import { notebookPart } from './routes.ts';
 /** Where a free port is looked for first: not 8000, which the editor takes, so that both can be open. */
 const NOTEBOOK_PORT = 8100;
 
-/** What the notebook says of the model setup once it is up: which AI runs the windows, and which writes them. */
-async function setupLines(): Promise<string[]> {
-  const line = (what: string, chosen: { provider: string; model: string }) => `${what}: ${chosen.provider}/${chosen.model || '(no model)'}`;
-  const [runs, writes] = await Promise.all([aiSetting(process.cwd(), process.env, 'run'), aiSetting(process.cwd(), process.env, 'write')]);
-  const apart = runs.provider !== writes.provider || runs.model !== writes.model;
-  return [line(apart ? 'AI that runs the windows' : 'AI', runs), ...(apart ? [line('AI that writes the windows', writes)] : [])];
-}
-
 runServer(parseArgs(process.argv.slice(2)), {
   part: notebookPart(join(installFolder(), 'frontend', 'notebook', 'dist')),
   name: 'notebook',
   port: NOTEBOOK_PORT,
-  setup: setupLines,
+  setup: () => setupLines(),
 })
   .then((code) => { process.exitCode = code; })
   .catch((error: unknown) => {

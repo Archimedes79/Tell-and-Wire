@@ -7,6 +7,7 @@
 //     node backend/cli/main.ts run-node my_project/ count     one node, on its input_example.js (or '{"input": …}')
 //     node backend/cli/main.ts graph.json --event go          the round one start point starts
 //     node backend/cli/main.ts graph.json --event go --value name=text   ...sent a value, by name
+//     node backend/cli/main.ts graph.json --text "…" --words 20           the options its start point declares (--help says them)
 //     node backend/cli/main.ts my_project/ --event go --keep  ...and keep the round as a test, in tests/
 //     node backend/cli/main.ts graph.json --every 5m           again, after each run
 //     node backend/cli/main.ts graph.json --every 5m --limit 3 ...and stop after three runs
@@ -24,7 +25,7 @@
 import type { Graph } from '../../graph/graph.ts';
 import { loadGraph, projectFolderOf } from '../deployment/project/folder.ts';
 import { nodeName } from '../../graph/order.ts';
-import { chosenCore } from '../deployment/runtime/stdio.ts';
+import { hostCore } from '../deployment/host/room.ts';
 import type { GraphCore } from '../deployment/runtime/protocol.ts';
 import { registry } from '../../graph/nodes/registry.ts';
 import { nodeRuntime } from '../deployment/runtime/services.ts';
@@ -36,9 +37,10 @@ import { isLoopbackHost, portTaken, serve, type ServeOptions } from '../deployme
 import { untilStopped } from '../deployment/host/lifecycle.ts';
 import { dirname, join, resolve } from 'node:path';
 import { existsSync } from 'node:fs';
-import { spawn } from 'node:child_process';
 import { after, graphTriggers, parseInterval, type Trigger } from '../../graph/triggers.ts';
 import { messageOf } from '../../graph/errors.ts';
+import { paramsOf, usageOf, valuesFromFlags, type Flags } from '../../graph/nodes/start/params.ts';
+import { show } from './appWindow.ts';
 
 interface CliOptions {
   graphPath: string;
@@ -50,8 +52,15 @@ interface CliOptions {
    * an input that takes `file.content` reads it.
    */
   values: Record<string, unknown>;
-  /** The event a round is started by, by name; none, the whole graph. */
+  /** The event a round is started by, by name; none, the whole graph -- or the one start point that declares a command line. */
   event?: string;
+  /**
+   * What was typed that this command does not know -- `--text "…"`, `--words=20` -- by name: the parameters of a start
+   * point that declares them (`resolveCommandLine`), or a mistake to say.
+   */
+  flags: Flags;
+  /** `--help`: say what the tool takes, and run nothing. */
+  help?: boolean;
   /** Seconds between the end of one run and the start of the next. */
   every?: number;
   /** Stop after this many runs. Undefined means keep going. */
@@ -110,7 +119,7 @@ function put(values: Record<string, unknown>, name: string, value: string): void
 }
 
 export function parseArgs(argv: string[]): CliOptions {
-  const options: CliOptions = { graphPath: '', graphNamed: false, values: {} };
+  const options: CliOptions = { graphPath: '', graphNamed: false, values: {}, flags: {} };
   let i = 0;
   /** What follows the option, taken -- unless it is the next option, which `--editor --port 9000` has there. */
   const followed = (): string | undefined => {
@@ -121,16 +130,20 @@ export function parseArgs(argv: string[]): CliOptions {
   };
   const required = (arg: string, what: string): string => {
     const value = followed();
-    if (value === undefined) throw new Error(`${arg} wants ${what}.`);
+    // Nothing, or an empty word: a script's "$EVENT" that was never set.
+    if (!value?.trim()) throw new Error(`${arg} wants ${what}.`);
     return value;
   };
   for (; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--value') {
-      const [name, ...rest] = (argv[++i] ?? '').split('=');
-      if (name) put(options.values, name, rest.join('='));
+      // Said when nothing follows: a value left out was dropped without a word, and an `--event` with no name ran every start point.
+      const given = required(arg, 'name=text');
+      const [name, ...rest] = given.split('=');
+      if (!name) throw new Error(`--value wants name=text, not "${given}".`);
+      put(options.values, name, rest.join('='));
     } else if (arg === '--event') {
-      options.event = argv[++i] ?? '';
+      options.event = required(arg, 'the name of a start point');
     } else if (arg === '--every') {
       options.every = parseInterval(argv[++i] ?? '');
     } else if (arg === '--limit') {
@@ -162,13 +175,13 @@ export function parseArgs(argv: string[]): CliOptions {
       options.mcp = true;
     } else if (arg === '--mcp-root') {
       options.mcpRoot = required(arg, 'a folder');
+    } else if (arg === '--help' || arg === '-h') {
+      options.help = true;
     } else if (arg.startsWith('--')) {
-      // A flag this command does not know is a mistake to say, not a graph to
-      // look for.
-      throw new Error(
-        `Unknown option "${arg}". This command knows --value, --event, --keep, --every, --limit, --bundle, `
-          + '--serve, --port, --editor, --host, --mcp and --mcp-root.',
-      );
+      // Not this command's: a parameter of the tool, if its start point declares one (`resolveCommandLine`), else a
+      // mistake to say there -- not a graph to look for. `--name=value`, `--name value`, or `--name` alone.
+      const [name, ...rest] = arg.slice(2).split('=');
+      options.flags[name] = rest.length ? rest.join('=') : (followed() ?? true);
     } else if (!options.graphPath) {
       options.graphPath = arg;
     }
@@ -194,7 +207,9 @@ async function runOnce(graph: Graph, trigger: Trigger | null, options: CliOption
   for (const node of graph.nodes) registry.node(node.node_type)?.setState(node, nodes[node.id] ?? {});
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   if (options.keep) await (await editorCommands()).keepRun(graph, result, trigger, options.graphPath, before);
-  return result.status === 'error' ? 1 : 0;
+  // A node that failed is a run that failed, for whatever is chained after the command: `error` alone is only a run in which
+  // every node failed, and a start point does not.
+  return result.error ? 1 : 0;
 }
 
 /**
@@ -254,8 +269,8 @@ export async function runServer(options: CliOptions, given?: Product): Promise<n
 
   // The editor opens, saves and runs code at any path, and keeps the keys, for
   // whoever reaches it, asking nobody who they are: beyond this machine that is
-  // said out loud, not left to a flag typed in passing. A container opts in
-  // (its loopback is its own); a tool the editor is not serving needs no opt-in.
+  // said out loud, not left to a flag typed in passing. A tool the editor is
+  // not serving needs no opt-in.
   if (product && options.host && !isLoopbackHost(options.host) && process.env.TW_EDITOR_ON_NETWORK !== '1') {
     throw new Error(
       `The ${product.name} runs code, writes files and keeps keys for whoever reaches it, so it is not offered on ${options.host}.`
@@ -317,7 +332,8 @@ export async function runServer(options: CliOptions, given?: Product): Promise<n
   for (const line of await product?.setup?.() ?? []) process.stderr.write(`${line}\n`);
   // Opening a browser is for something a person starts -- a tool they were
   // handed, or the editor -- not for a helper another process started.
-  if (hasGraph || product) await open(url);
+  // A tool is shown as a program of its own, the editor as a page.
+  if (hasGraph || product) await show(url, !product);
   // The server holds the process open until someone asks it to stop. Then the
   // runs in flight are ended rather than abandoned, and the code is returned so
   // the process ends by itself (see main.ts). Should something still hold it
@@ -332,21 +348,8 @@ async function editorProduct(dist: string): Promise<Product> {
   return {
     part: (await import('../editor/host/routes.ts')).editorPart(dist),
     name: 'editor',
-    setup: async () => (await import('../editor/settings/settings.ts')).setupLines(),
+    setup: async () => (await import('../authoring/settings.ts')).setupLines(),
   };
-}
-
-/** Show the tool, if this machine has something to show it in. */
-async function open(url: string): Promise<void> {
-  // For CI, a container, and a helper another process started: nothing to
-  // open a browser in, and the attempt is only noise.
-  if (process.env.TW_NO_BROWSER) return;
-  const command = process.platform === 'win32' ? 'cmd' : process.platform === 'darwin' ? 'open' : 'xdg-open';
-  const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url];
-  // A headless machine is a fine place to serve from; the URL is printed. A
-  // missing opener is not thrown but said as an 'error' event, and unheard that
-  // event ended the process -- a container's, which has no xdg-open, at start.
-  spawn(command, args, { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
 }
 
 /**
@@ -371,10 +374,21 @@ export async function main(argv: string[]): Promise<number> {
   const options = parseArgs(argv);
   // First, and needing no graph: nothing below may get the chance to write a
   // line to stdout, which from here on belongs to the protocol.
+  // A mistyped option is said, never passed over: "--mcp-rot ./project" served the whole current folder.
+  if (options.mcp || options.bundle || options.editor) refuseFlags(options.flags);
   if (options.mcp) return (await editorCommands()).runMcp(options.mcpRoot || undefined);
   if (options.bundle) return (await editorCommands()).makeBundle(options.graphPath, options.bundle);
-  if (options.serve || options.editor) return runServer(options);
+  // A package with a GUI starts with --serve. What is typed for the tool's command line after it -- or --help -- means it
+  // is to be run from there, not served: the words would otherwise be dropped, and a window opened instead.
+  const called = options.help || Object.keys(options.flags).length > 0;
+  if (options.editor || (options.serve && !called)) return runServer(options);
+  if (options.help) {
+    process.stdout.write(`${await helpFor(options)}
+`);
+    return 0;
+  }
   const graph = await loadGraph(options.graphPath);
+  await resolveCommandLine(graph, options);
   // The graph's own clock, when the command line names none: a graph saved as
   // "every 5 minutes" is that on any machine, not only where someone remembers
   // the flag. `--every` still wins, which is how one run is made of it; and an
@@ -392,9 +406,82 @@ export async function main(argv: string[]): Promise<number> {
   return withCore((core) => (options.every ? runEvery(graph, trigger, options, core) : runOnce(graph, trigger, options, core)));
 }
 
+/** Refuse what no option of this command is, where there is no tool whose parameter it could be. */
+function refuseFlags(flags: Flags): void {
+  const [first] = Object.keys(flags);
+  if (first !== undefined) throw new Error(`Unknown option "--${first}". ${KNOWN_OPTIONS}.`);
+}
+
+const KNOWN_OPTIONS = 'This command knows --value, --event, --keep, --every, --limit, --bundle, --serve, --port, --editor, --host, --mcp, --mcp-root and --help';
+
+/** The start points a call starts that declare parameters: the tool's command line, by start point. */
+function commandLines(graph: Graph): { node: Graph['nodes'][number]; params: ReturnType<typeof paramsOf> }[] {
+  return graph.nodes
+    .filter((node) => registry.node(node.node_type)?.startedBy(node) === 'call')
+    .map((node) => ({ node, params: paramsOf(node) }))
+    .filter((line) => line.params.length);
+}
+
+/**
+ * The tool's command line, as its start point declares it (`graph/nodes/start/params.ts`): what was typed after the
+ * tool's name -- `--text "…" --words 20` -- becomes the package the start point is sent, typed, with the defaults filled
+ * in, and a run that names no event runs that start point. A text of `-` is read from standard input.
+ *
+ * One start point declares it, or the event says which. A tool that declares none takes no such options: what is typed
+ * is a mistake, said as one.
+ */
+async function resolveCommandLine(graph: Graph, options: CliOptions): Promise<void> {
+  const typed = Object.keys(options.flags);
+  const lines = commandLines(graph);
+  const line = options.event ? lines.find((one) => one.node.id === options.event) : lines.length === 1 ? lines[0] : undefined;
+  if (!line) {
+    if (!typed.length) return;
+    if (!options.event && lines.length > 1) {
+      throw new Error(`This tool has more than one command line, so say which with --event: ${lines.map((one) => one.node.id).join(', ')}.`);
+    }
+    throw new Error(`Unknown option "--${typed[0]}". ${KNOWN_OPTIONS}; and this tool's start point declares no parameters of its own.`);
+  }
+  // Nothing typed and no event named: a tool that starts itself, by a clock above all, is run as that -- picking its
+  // command line then ran the call's branch on every tick, and the clock's branch never.
+  if (!typed.length && !options.event && graphTriggers(graph, registry).length) return;
+  const flags: Flags = { ...options.flags };
+  let stdin: Promise<string> | undefined;
+  for (const [name, given] of Object.entries(flags)) {
+    if (given === '-' && line.params.some((param) => param.name === name && param.type === 'text')) {
+      stdin ??= new Promise((done, fail) => {
+        let text = '';
+        process.stdin.setEncoding('utf8').on('data', (chunk) => { text += chunk; }).on('end', () => done(text)).on('error', fail);
+      });
+      // One line end that the shell added is not part of the text.
+      flags[name] = (await stdin).replace(/\r?\n$/, '');
+    }
+  }
+  options.event = line.node.id;
+  // What was said with --value still wins: it names exactly what it means -- and a required parameter given that way is given.
+  options.values = { ...valuesFromFlags(line.params, flags, new Set(Object.keys(options.values ?? {}))), ...options.values };
+}
+
+/** What `--help` prints: the tool's own command line where it declares one, else what this command takes. */
+async function helpFor(options: CliOptions): Promise<string> {
+  const command = `node backend/cli/main.ts ${options.graphPath}`;
+  try {
+    const graph = await loadGraph(options.graphPath);
+    const lines = commandLines(graph);
+    const line = options.event ? lines.find((one) => one.node.id === options.event) : lines.length === 1 ? lines[0] : undefined;
+    const said = lines.length > 1 && !line ? `\n\nThis tool has more than one command line: --help --event NAME for one of ${lines.map((one) => one.node.id).join(', ')}.` : '';
+    return usageOf({
+      name: graph.metadata.name || 'This tool', description: line?.node.description || graph.metadata.description, command, params: line?.params ?? [],
+    }) + said;
+  } catch {
+    return 'Usage: node backend/cli/main.ts <tool> [--event NAME] [--value name=text] [--every 5m] [--limit N] [--keep] [--serve] [--bundle DIR]\n'
+      + '       node backend/cli/main.ts check|test|run-node <project> ...   --editor DIR [--port N] [--host ADDRESS]   --mcp [--mcp-root DIR]\n'
+      + 'A tool whose start point declares parameters takes them as --name value; --help with the tool says which.';
+  }
+}
+
 /** *work* with the graph core this command runs graphs with, let go once it is done: a core of its own process ends. */
 async function withCore<T>(work: (core: GraphCore) => Promise<T>): Promise<T> {
-  const core = chosenCore();
+  const core = hostCore();
   try {
     return await work(core);
   } finally {

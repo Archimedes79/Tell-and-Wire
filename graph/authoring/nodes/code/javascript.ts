@@ -60,8 +60,8 @@ export const JAVASCRIPT: Language = {
   skeleton: renderSkeleton,
   // `run` declared, however: what is called with the inputs. Prose, a question asked back or a snippet of something else declares none.
   isBody: (text) => /\bfunction\s*\*?\s*run\b|\b(?:const|let|var)\s+(?:run\b|\{[^}]*\brun\b[^}]*\})/.test(text),
-  limits: 'Use only what Node has built in. There is no package manager and no `npm install`: `require` '
-    + "and `import` of anything outside Node's own standard library will fail at run time. "
+  limits: 'Use only what Node has built in, and the files beside code.js where the node has them. There is no package manager '
+    + "and no `npm install`: `require` and `import` of anything else outside Node's own standard library will fail at run time. "
     // Without a locale, toLocaleString() takes the machine's: "1.831 characters"
     // on a German one, in a tool whose every other word is English.
     + "Numbers and dates are read in English: format them with the 'en' locale -- `n.toLocaleString('en')` -- "

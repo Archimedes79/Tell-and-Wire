@@ -68,7 +68,7 @@
 <text class="nb-s" x="1225" y="116">list, under the hood, debug</text>
 <text class="pth" x="1225" y="135">frontend/notebook/graph/</text>
 <text class="fil" x="1225" y="151">Cells.tsx</text><text class="rol" x="1293.3" y="151">Ask, Do, Show of a window</text>
-<text class="fil" x="1225" y="166">Haube.tsx</text><text class="rol" x="1293.3" y="166">the window as its graph</text>
+<text class="fil" x="1225" y="166">UnderTheHood.tsx</text><text class="rol" x="1340.2" y="166">the window as its graph</text>
 <text class="fil" x="1225" y="181">Debug.tsx, Dock.tsx</text><text class="rol" x="1360.3" y="181">every round; under the page</text>
 <rect class="edit" x="50" y="250" width="672" height="148" rx="8"/>
 <text class="t" x="61" y="277">their shell</text>

@@ -58,21 +58,23 @@ describe('an end point', () => {
     expect([...files]).toEqual([
       ['/tmp/out/notes.md', 'mine'],
       ['/tmp/out/value_x.txt', 'mine too'],
-      ['/tmp/values/summary.txt', 'alpha'],
-      ['/tmp/values/table.json', JSON.stringify({ rows: 2 }, null, 2)],
+      ['/tmp/values/out.summary.txt', 'alpha'],
+      ['/tmp/values/out.table.json', JSON.stringify({ rows: 2 }, null, 2)],
     ]);
-    expect(result.written_paths).toEqual(['/tmp/values/summary.txt', '/tmp/values/table.json']);
+    expect(result.written_paths).toEqual(['/tmp/values/out.summary.txt', '/tmp/values/out.table.json']);
     // Still a passthrough: the run's result says what arrived.
     expect(result).toMatchObject({ summary: 'alpha', table: { rows: 2 } });
 
     // What a node run once per item hands on; a failed item is a null that writes nothing.
     const node = outputNode({ write_mode: 'directory', path: '/tmp/out' });
     await element.execute(node, { value: Array.from({ length: 10 }, (_, index) => `old ${index + 1}`) }, runtime);
-    expect(files.has('/tmp/out/value_01.txt') && files.has('/tmp/out/value_10.txt')).toBe(true);
+    expect(files.has('/tmp/out/out.01.txt') && files.has('/tmp/out/out.10.txt')).toBe(true);
 
-    // The next run leaves its own values and no earlier run's; nothing else of the folder's goes.
+    // The next run leaves its own values and no earlier run's; nothing else of the folder's goes -- another end point's
+    // files in the same folder among them, even one whose id reads like a number of this one's.
+    await element.execute({ ...node, id: 'out_2' }, { value: 'the other' }, runtime);
     await element.execute(node, { value: ['new 1', null, 'new 3'] }, runtime);
-    const there = ['/tmp/out/notes.md', '/tmp/out/value_1.txt', '/tmp/out/value_3.txt', '/tmp/out/value_x.txt'];
+    const there = ['/tmp/out/notes.md', '/tmp/out/out.1.txt', '/tmp/out/out.3.txt', '/tmp/out/out_2.txt', '/tmp/out/value_x.txt'];
     expect([...files.keys()].filter((path) => path.startsWith('/tmp/out/')).sort()).toEqual(there);
 
     // Nothing arrived -- a node before failed and caught it: nothing is written over, nothing removed.
@@ -84,6 +86,6 @@ describe('an end point', () => {
     // A port called "../../x" stays in the folder.
     const strange = withFiles();
     const stays = await element.execute(outputNode({ write_mode: 'directory', path: 'out' }), { '../../x': 'a' }, strange.runtime);
-    expect(stays.written_paths).toEqual(['out/____x.txt']);
+    expect(stays.written_paths).toEqual(['out/out.____x.txt']);
   });
 });

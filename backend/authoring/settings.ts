@@ -1,4 +1,4 @@
-// The editor's settings dialog, and the one file behind it.
+// The AI settings as a person sets them -- the ⚙ Settings of both products -- and the one file behind them.
 //
 // Two questions live here. Which endpoints and keys are configured, and which
 // AI the one setting names. The file is the same one the graph's code reads at run
@@ -6,25 +6,25 @@
 // run uses; the dialog never reads a key back, only whether one is set and
 // where it came from.
 //
-// Editor-only: a deployed tool is configured through its environment, and a
+// Authoring only: a deployed tool is configured through its environment, and a
 // gui that could write credentials into a file nobody asked for is not a GUI
-// a recipient should be handed. Hence `backend/editor/`.
+// a recipient should be handed. Hence `backend/authoring/`.
 
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import {
   aiSetting, configuredSettings, LOCAL_PROVIDERS, parseSettingsFile, probeLocal, readSettingsFile, settingsPath, type SettingsFile,
-} from '../../deployment/runtime/ai/settings.ts';
-import { Refusal } from '../../deployment/host/http.ts';
-import { writeWhole } from '../../deployment/project/writeWhole.ts';
-import { CREDENTIALS, DEFAULT_SETTINGS, ENDPOINT_ENV, needsKey } from '../../deployment/runtime/ai/providers.ts';
-import type { ProviderStatus, SettingsPatch, SettingsStatus, Target } from '../host/api.ts';
-import { messageOf } from '../../../graph/errors.ts';
+} from '../deployment/runtime/ai/settings.ts';
+import { Refusal, type HandlersOf } from '../deployment/host/http.ts';
+import { writeWhole } from '../deployment/project/writeWhole.ts';
+import { CREDENTIALS, DEFAULT_SETTINGS, needsKey } from '../deployment/runtime/ai/providers.ts';
+import type { ProviderStatus, SETTINGS_API, SettingsPatch, SettingsStatus, Target } from './settingsApi.ts';
+import { messageOf } from '../../graph/errors.ts';
 
 type Env = Record<string, string | undefined>;
 
-/** The providers whose base URL a person may point somewhere else: the ones the environment can point, too. */
-const ENDPOINT_PROVIDERS = Object.keys(ENDPOINT_ENV);
+/** The providers whose address the dialog shows and saves: each one with a usual address to start from. */
+const ENDPOINT_PROVIDERS = Object.keys(DEFAULT_SETTINGS.endpoints);
 
 /** The variables that are the two AI settings on a machine without the dialog: the nodes' and the writing one. */
 const AI_ENV = ['TW_AI_PROVIDER', 'TW_AI_MODEL'];
@@ -35,7 +35,8 @@ export function status(cwd = process.cwd(), env: Env = process.env): SettingsSta
   const path = settingsPath(cwd, env);
   const file = readSettingsFile(path);
   const endpoints: Record<string, string> = {};
-  for (const provider of ENDPOINT_PROVIDERS) endpoints[provider] = file.endpoints?.[provider] ?? '';
+  // Each provider's address as a run would use it: the one saved, else its own. Shown, so that it can be changed.
+  for (const provider of ENDPOINT_PROVIDERS) endpoints[provider] = file.endpoints?.[provider] || DEFAULT_SETTINGS.endpoints[provider] || '';
   const credentials: Record<string, { configured: boolean; source: string }> = {};
   for (const [provider, { key, env: variable }] of Object.entries(CREDENTIALS)) {
     const fromEnv = Boolean(env[variable]?.trim());
@@ -110,9 +111,9 @@ export async function save(patch: SettingsPatch, cwd = process.cwd(), env: Env =
 
     for (const [provider, value] of Object.entries(patch.endpoints ?? {})) {
       if (!ENDPOINT_PROVIDERS.includes(provider)) continue;
-      // Left blank, the provider's own address stands: a blank one is not written.
+      // Left blank, or as the provider's own address is, nothing is written: the file keeps only an address that differs from it.
       const url = String(value ?? '').trim();
-      if (url) endpoints[provider] = url;
+      if (url && url !== DEFAULT_SETTINGS.endpoints[provider]) endpoints[provider] = url;
       else delete endpoints[provider];
     }
     for (const [provider, value] of Object.entries(patch.api_keys ?? {})) {
@@ -156,7 +157,7 @@ export async function setupLines(cwd = process.cwd(), env: Env = process.env): P
   const { target, problem, writing, writing_problem } = await providerStatus(cwd, env);
   const line = (what: string, chosen: Target, trouble: string) => `${what}: ${chosen.provider}/${chosen.model || '(no model)'}${trouble ? ` -- ${trouble}` : ''}`;
   const apart = writing.provider !== target.provider || writing.model !== target.model;
-  return [line(apart ? 'AI that runs the nodes' : 'AI (writing, ▶ Try, runs)', target, problem), ...(apart ? [line('AI that writes', writing, writing_problem)] : [])];
+  return [line(apart ? 'AI that runs' : 'AI', target, problem), ...(apart ? [line('AI that writes', writing, writing_problem)] : [])];
 }
 
 /** What a person calls each provider, in a sentence. */
@@ -208,4 +209,21 @@ export async function providerStatus(cwd = process.cwd(), env: Env = process.env
   const target = await aiSetting(cwd, env);
   const writing = await aiSetting(cwd, env, 'write');
   return { local, target, problem: troubleWith(target, local, cwd, env), writing, writing_problem: troubleWith(writing, local, cwd, env) };
+}
+
+/** The routes of `SETTINGS_API`, as either product's server answers them. */
+export function settingsRoutes(): HandlersOf<typeof SETTINGS_API> {
+  return {
+    aiSettings: () => status(),
+    async saveAiSettings(asked) {
+      try {
+        return await save(asked);
+      } catch (error) {
+        // A refusal is already said as it should be ("cannot be read ... fix it by hand"), with the file in it.
+        if (error instanceof Refusal) throw error;
+        throw new Refusal(500, `Could not write ${settingsPath()}: ${messageOf(error)}`);
+      }
+    },
+    providers: () => providerStatus(),
+  };
 }

@@ -9,6 +9,7 @@
 import type { PromptKind } from '../../../graph/editor/prompts.ts';
 import type { Language } from '../../../graph/authoring/generation.ts';
 import { textOutput, type Definitions } from '../../../graph/files/definition.ts';
+import type { BlockWindow } from '../../../graph/nodes/Runtime.ts';
 import { names, type Problem } from '../../../graph/wiring.ts';
 import { RUN_PORT } from '../../../graph/triggers.ts';
 import type { Graph } from '../../../graph/graph.ts';
@@ -58,7 +59,14 @@ export interface Shape {
   json: boolean;
   /** For a body of code, the language the node declares it is written in. */
   language?: Language;
+  /** The files beside the code, by name: it may load them. */
+  aside?: Record<string, string>;
+  /** The blocks that show what the node hands on, as the code is told them when it is tried (`node.windows`). */
+  windows?: BlockWindow[];
 }
+
+/** How much of a file beside the code a model is shown: the head of a long table says what it is. */
+const ASIDE_SHOWN = 4000;
 
 /** Said of every definition's example: what Tell & Wire reads without running it. */
 const PLAIN_JSON = 'plain JSON: double-quoted keys and strings, no comments, no trailing commas';
@@ -151,6 +159,11 @@ export function frame(kind: PromptKind, shape: Shape, restating: boolean, asked:
       if (perItem) lines.push('`run` is called once per item: `inputs` holds one item, as in the example; what the calls return is collected into lists by themselves.');
       if (inputs.length) lines.push(EMPTY_INPUT);
       lines.push(language.limits);
+      const aside = Object.entries(shape.aside ?? {});
+      if (aside.length) {
+        lines.push('', "These files stand beside it in the node's folder. Load what the function needs from them -- `require('./name')` or `import` -- and do not write their content again:");
+        for (const [name, text] of aside) lines.push('', `### ${name}`, '```', text.length > ASIDE_SHOWN ? `${text.slice(0, ASIDE_SHOWN)}\n…` : text, '```');
+      }
       break;
     }
     case 'prompt': {

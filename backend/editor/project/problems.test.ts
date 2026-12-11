@@ -73,6 +73,33 @@ describe('what check finds', () => {
     const codeless = graph();
     codeless.nodes[0].config.code = '';
     expect(where(codeless)).toEqual([['node "count"', 'Its code.js holds no code yet: it fails the moment it runs.']]);
+
+    // A file it loads from beside it must stand there -- by its name, or without its .js or .json.
+    const loading = graph();
+    loading.nodes[0].config.code = "const tax = require('./tax'); const r = require('./rates.json'); import('./input_example.js'); const t = require('./table.csv');\nfunction run() { return {}; }";
+    loading.nodes[0].config['file:tax.js'] = 'module.exports = {};';
+    loading.nodes[0].config['file:rates.json'] = '{}';
+    expect(where(loading)).toEqual([['node "count"', 'Its code loads ./table.csv, and no such file stands beside code.js.']]);
+  });
+
+  it('in end points set to write to one place: one file, or one name in one folder -- not another name in it', () => {
+    // "show" and a second end point, both set to write the way *mode* says, the second to *path*, with the one value *port*.
+    const together = (mode: 'file' | 'directory', first: string, second: { path: string; port?: string }): Graph => {
+      const made = graph();
+      Object.assign(made.nodes[2].config, { write_mode: mode, path: first });
+      const again = structuredClone(made.nodes[2]);
+      made.nodes.push({ ...again, id: 'again', label: 'Again', inputs: again.inputs.map((one) => ({ ...one, id: second.port ?? 'value' })), config: { write_mode: mode, path: second.path } });
+      return made;
+    };
+    const shared = (made: Graph) => problemsIn(made).filter((p) => p.problem.includes('same place')).map((p) => [p.where, p.problem]);
+    expect(shared(together('directory', 'out', { path: './out/' }))).toEqual([
+      ['nodes "show", "again"', 'These end points write to the same place, "out/value": what one writes, the other writes over.'],
+    ]);
+    expect(shared(together('directory', 'out', { path: 'out', port: 'total' }))).toEqual([]);
+    expect(shared(together('file', 'result.txt', { path: 'result.txt' }))).toHaveLength(1);
+    expect(shared(together('file', 'result.txt', { path: 'other.txt' }))).toEqual([]);
+    // Where a path comes with a run, or nothing is written, there is nothing to compare.
+    expect(shared(graph())).toEqual([]);
   });
 
   it('in end points set to write to one place: one file, or one name in one folder -- not another name in it', () => {
@@ -194,6 +221,8 @@ describe('what check finds', () => {
     await mkdir(join(dir, 'nodes', 'old_step'));
     await writeFile(join(dir, 'nodes', 'old_step', 'code.js'), '');
     await writeFile(join(dir, 'nodes', 'say', 'instructions.md'), 'Written, never sent.');
+    // A file beside a code node's code.js is read by it; the same file beside an AI node is read by nobody.
+    await writeFile(join(dir, 'nodes', 'count', 'tax.js'), 'module.exports = {};');
     const { problems } = await checkPath(dir);
     expect(problems.map((p) => [p.where, p.problem])).toEqual([
       ['nodes/old_step', 'This folder belongs to no node in graph-nodes.json.'],

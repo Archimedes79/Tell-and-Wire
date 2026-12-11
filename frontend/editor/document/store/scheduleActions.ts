@@ -20,6 +20,12 @@ type RFNode = Node<RFNodeData>;
 /** The id a card being brought in from the palette is held under. */
 export const NEW = '_new';
 
+/**
+ * The column that is open in the places the cards stand: for a card of the canvas held in the space between two
+ * columns. A card from the palette opens none: it only marks the space (`aimCard`), and the cards stay where they are.
+ */
+export const slidOpen = (aim: GraphStore['aim']): number | null => (aim && aim.id !== NEW ? aim.opens : null);
+
 export const nodesOf = (s: Pick<GraphStore, 'rfNodes'>): GraphNode[] => s.rfNodes.map((node) => node.data.graphNode);
 export const edgesOf = (s: Pick<GraphStore, 'rfEdges'>): GraphEdge[] => s.rfEdges.map((edge) => graphEdge(edge));
 
@@ -93,13 +99,16 @@ export function scheduleActions(
       const s = get();
       const nodes = nodesOf(s);
       const reach = id === NEW ? ANYWHERE : reachOf(s.table, id, ...limits(s, nodes));
-      const was = s.aim?.id === id ? s.aim.opens : null;
+      // A card from the palette moves nothing while it is held: its column opens when it is let go. Cards that slid
+      // aside under a hand that had not decided yet looked like a group being dragged.
+      const slides = id !== NEW;
+      const was = slides && s.aim?.id === id ? s.aim.opens : null;
       const next = aim(s.table, sizesOf(nodes), reach, id === NEW ? null : id, centre, was);
       if (s.aim?.id === id && s.aim.opens === next.opens && JSON.stringify(s.aim.target) === JSON.stringify(next.target)) return;
       set((state) => {
         state.aim = { id, reach, opens: next.opens, target: next.target };
         // The columns after the one that opens slide over; the card in the hand is the hand's.
-        if (next.opens !== was) moveCards(state, placed(s.table, nodes, { column: next.opens }), id);
+        if (slides && next.opens !== was) moveCards(state, placed(s.table, nodes, { column: next.opens }), id);
       });
     },
 

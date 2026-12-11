@@ -95,6 +95,15 @@ export abstract class NodeDefinition<C = unknown> extends ElementDefinition<Grap
   }
 
   /**
+   * The config key a file of this name in the node's folder is kept under, for a node that keeps more files than
+   * `texts` names -- the files beside a code node's code.js -- or undefined where the name is none of its files.
+   * Asked of a folder being read, which is how files a person added there come in.
+   */
+  fieldOfFile(_name: string): string | undefined {
+    return undefined;
+  }
+
+  /**
    * The code this node runs, if its body is code: the body and where it is
    * kept. `undefined` for any other node -- an ai node's instructions are sent
    * to a model, not run, and an end point holds settings, not something
@@ -121,6 +130,17 @@ export abstract class NodeDefinition<C = unknown> extends ElementDefinition<Grap
    * visible in the first place.
    */
   derivedPorts(_node: GraphNode, _kinds: Kinds): { inputs: Port[]; outputs: Port[] } | null {
+    return null;
+  }
+
+  /**
+   * The standard ports of a kind whose ports a person names, but who starts
+   * from a set of its own -- an end point's value, and the path it may write
+   * to. A file writes them only where they were changed: a node with these as
+   * they are is written without its ports, and read back with them. Null: the
+   * kind has no standard set.
+   */
+  defaultPorts(): Port[] | null {
     return null;
   }
 
@@ -224,6 +244,24 @@ export abstract class NodeDefinition<C = unknown> extends ElementDefinition<Grap
     if (!shape || mode !== 'per_item') return shape;
     const lists = new Set(node.outputs.filter((port) => port.multi).map((port) => port.id));
     return collectedInterface(shape, lists, runsPerItem(node, mode));
+  }
+
+  /**
+   * What this node's inputs are held to in a run: for each input its input definition's example has a value for, the shape of
+   * that value -- as a list of it, where the node runs once per item and a list arrived on that input (*arrived*). An input
+   * the example leaves empty, or that nothing arrived on, is held to nothing: whether a node has what it needs is asked
+   * elsewhere (`required`). None while it has no input definition.
+   */
+  inputInterface(node: GraphNode, arrived: Record<string, unknown>): Schema | undefined {
+    const input = this.definitions(node)?.input;
+    const shape = input?.trim() ? definitionShape(input) : undefined;
+    if (!shape?.properties) return undefined;
+    const over = new Set(runsPerItem(node, this.batchMode(node)) ? node.inputs.filter((port) => port.multi).map((port) => port.id) : []);
+    return {
+      type: 'object',
+      properties: Object.fromEntries(Object.entries(shape.properties).map(([port, one]) => (
+        [port, over.has(port) && Array.isArray(arrived[port]) && one.type ? { type: 'array', items: one } : one]))),
+    };
   }
 
   /**
@@ -332,6 +370,11 @@ export abstract class NodeDefinition<C = unknown> extends ElementDefinition<Grap
    */
   callsModel(_node: GraphNode, _kinds: Kinds): boolean {
     return false;
+  }
+
+  /** The tool servers this node asks for, by name: what the machine it runs on must have set up. */
+  toolServers(_node: GraphNode): string[] {
+    return [];
   }
 
   /**

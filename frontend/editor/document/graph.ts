@@ -17,6 +17,7 @@ import type {
 } from '../../../graph/graph.ts';
 
 import type { GuiWidget } from '../../deployment/gui/kit/guiWidget';
+import type { AIProvider } from '../../../graph/authoring/providers.ts';
 
 export type { DataType, FormatGraph, ExecutionResult, GraphEdge, GuiWidget, NodeResult, NodeType, Port, WidgetKind };
 
@@ -27,8 +28,7 @@ export type { DataType, FormatGraph, ExecutionResult, GraphEdge, GuiWidget, Node
  */
 export type Wire = { source: string; target: string; sourceHandle?: string | null; targetHandle?: string | null; data?: { via?: string[] } };
 
-export type AIProvider =
-  'default' | 'ollama' | 'openai' | 'openai_compatible' | 'anthropic' | 'lmstudio' | 'google' | 'github_copilot';
+export type { AIProvider };
 
 /** What a run said: about one node, or about the whole run. */
 export type ExecutionStatus = NodeResult['status'] | ExecutionResult['status'];
@@ -97,6 +97,8 @@ export type NodeConfig = {
   started_by: 'gui' | 'call' | 'itself';
   /** A start point: what it is sent when nobody sends it anything -- a run of it on its own, ▶ Try -- as a caller would name it. */
   values?: Record<string, unknown>;
+  /** A start point a call starts: what the command line takes -- `tool --name value` -- by name, typed, with a default or required (`graph/nodes/start/params.ts`). */
+  params?: { name: string; type: 'text' | 'number' | 'flag'; default?: string; required?: boolean; description?: string }[];
   on_start: boolean;
   every: string;
   /** A start point that starts itself: what it sends -- one file, the files of a folder (`path`, `extensions`, `recursive`) -- or nothing. */

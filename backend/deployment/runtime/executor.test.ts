@@ -109,20 +109,17 @@ describe('a loop', () => {
 });
 
 describe('an input that takes a field', () => {
-  it('is handed a list whole where it names a part of it: a list has no parts, and what a small model meant is the list', async () => {
+  it('is handed a list whole where the field names the node and output it came by, and nothing where it names neither', async () => {
     const source = nodeWith('src', 'code', { code: 'SRC' }, { out: ['items'] });
-    const sink = nodeWith('sink', 'code', {}, { in: ['x:src.items'], out: ['x'] });
+    const named = nodeWith('named', 'code', {}, { in: ['x:src.items'], out: ['x'] });
+    const misnamed = nodeWith('misnamed', 'code', {}, { in: ['x:src.itemz'], out: ['x'] });
     const runtime = quietRuntime({ code: { run: async (body, inputs) => (body === 'SRC' ? { items: [1, 2, 3] } : inputs) } });
-    const result = await executeGraph(graphOf([source, sink], [edge('e', 'src', 'items', 'sink', 'x')]), { runtime, registry });
-    expect(result.node_results.find((one) => one.node_id === 'sink')?.outputs).toEqual({ x: [1, 2, 3] });
-  });
-
-  it('is handed the list too where the field is written loosely: the name of the node or the output is no business of a list that has no parts', async () => {
-    const source = nodeWith('src', 'code', { code: 'SRC' }, { out: ['items'] });
-    const loose = nodeWith('loose', 'code', {}, { in: ['x:src.itemz'], out: ['x'] });
-    const runtime = quietRuntime({ code: { run: async (body, inputs) => (body === 'SRC' ? { items: [1, 2, 3] } : inputs) } });
-    const result = await executeGraph(graphOf([source, loose], [edge('e', 'src', 'items', 'loose', 'x')]), { runtime, registry });
-    expect(result.node_results.find((one) => one.node_id === 'loose')?.outputs).toEqual({ x: [1, 2, 3] });
+    const result = await executeGraph(graphOf([source, named, misnamed], [
+      edge('e1', 'src', 'items', 'named', 'x'),
+      edge('e2', 'src', 'items', 'misnamed', 'x'),
+    ]), { runtime, registry });
+    expect(result.node_results.find((one) => one.node_id === 'named')?.outputs).toEqual({ x: [1, 2, 3] });
+    expect(result.node_results.find((one) => one.node_id === 'misnamed')?.outputs?.x).toBeUndefined();
   });
 });
 
@@ -338,26 +335,23 @@ describe('what a round puts on every call', () => {
 });
 
 describe('the room a result is shown in', () => {
-  /** Code that makes something, wired into the end point a chart shows; another that is wired nowhere. */
-  const drawing = (blocks: Record<string, unknown>[]): Graph => ({
-    ...graphOf(
-      [nodeWith('make', 'code', { code: 'make' }, { out: ['out'] }), nodeWith('shown', 'end', {}, { in: ['input'] }), nodeWith('lone', 'code', { code: 'lone' }, { out: ['out'] })],
-      [edge('e', 'make', 'out', 'shown', 'input')],
-    ),
-    gui: { blocks },
-  });
-  const chart = (h: number) => ({ id: 'chart', kind: 'plot_window', label: 'Plot', shows: 'shown', w: 6, h });
+  /** Code that makes something, wired into an end point; another that is wired nowhere. */
+  const drawing = (): Graph => graphOf(
+    [nodeWith('make', 'code', { code: 'make' }, { out: ['out'] }), nodeWith('shown', 'end', {}, { in: ['input'] }), nodeWith('lone', 'code', { code: 'lone' }, { out: ['out'] })],
+    [edge('e', 'make', 'out', 'shown', 'input')],
+  );
+  const window = { port: 'out', block: 'chart', kind: 'plot_window', label: 'Plot', w: 6, h: 3, width: 406, height: 196 };
 
-  it('tells a body the blocks that show what it hands on, with their size in cells and pixels -- and a node wired to none, nothing', async () => {
+  // What the room is, the GUI says: the host asks it and tells the engine (`withRoom`, `host/room.test.ts`). The engine reads none.
+  it('tells a body the room it is told for its node, and a node it is told none for, nothing', async () => {
     const seen: Record<string, unknown> = {};
     const runtime: Runtime = { ...nowhere, code: { run: async (body, _inputs, _signal, context) => { seen[body] = context?.windows; return { out: 1 }; } } };
-    await executeGraph(drawing([chart(3)]), { runtime, registry });
-    // 6 cells of 56 px and the 5 gaps of 14 between them; 3 cells and 2 gaps.
-    expect(seen.make).toEqual([{ port: 'out', block: 'chart', kind: 'plot_window', label: 'Plot', w: 6, h: 3, width: 406, height: 196 }]);
+    await executeGraph(drawing(), { runtime, registry, windows: { make: [window] } });
+    expect(seen.make).toEqual([window]);
     expect(seen.lone).toBeUndefined();
-    // No GUI, no window.
+    // Not told, no window -- even for a graph that holds a GUI: the engine is handed none.
     seen.make = 'unset';
-    await executeGraph(drawing([]), { runtime, registry });
+    await executeGraph({ ...drawing(), gui: { blocks: [{ id: 'chart', kind: 'plot_window', label: 'Plot', shows: 'shown', w: 6, h: 3 }] } }, { runtime, registry });
     expect(seen.make).toBeUndefined();
   });
 

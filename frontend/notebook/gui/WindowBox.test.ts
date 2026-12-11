@@ -107,6 +107,21 @@ describe('a window on the page', () => {
     expect(screen.querySelector('.nb-out.msg')?.textContent).toContain('TypeError: x is not a function');
     expect(screen.querySelectorAll('.nb-field.old')).toHaveLength(3);
   });
+
+  it('puts the message in the output that did not come to anything, and shows one that did as it is', async () => {
+    const [first, second, third, fourth] = window0().outputs.map((out) => outEnd(window0(), out));
+    const nodes = {
+      [first]: { status: 'success' as const, message: '', inputs: {}, outputs: {}, held: false, reused: false },
+      [second]: { status: 'skipped' as const, message: 'Summary failed before it, so it could not run.', inputs: {}, outputs: {}, held: false, reused: false },
+    };
+    await act(async () => { useNotebook.setState({ results: { w: { outcome: 'failed', message: 'Could not reach the model.', shown: { [first]: { kind: 'bars', title: 'Population', points: [{ label: 'India', value: 1450000000 }] }, [third]: ['old'], [fourth]: 'old' }, nodes } } }); });
+    const fields = [...screen.querySelectorAll<HTMLElement>('.nb-field.res')];
+    expect(fields[0].querySelector('svg')?.textContent).toContain('India');
+    expect(fields[0].querySelector('.nb-out.msg')).toBeNull();
+    expect(fields[1].querySelector('.nb-out.msg')?.textContent).toContain('Could not reach the model.');
+    expect(fields.map((one) => one.className.includes('old'))).toEqual([false, false, true, true]);
+    expect(fields[1].querySelector<HTMLElement>('.nb-out.msg')!.style.height).toBe('102px');
+  });
 });
 
 describe('a window that is a chat', () => {

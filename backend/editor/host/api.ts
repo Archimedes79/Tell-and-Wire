@@ -5,13 +5,15 @@
 // none of these with anything but a 404.
 
 import { PRODUCT_API } from '../../authoring/productApi.ts';
+import { SETTINGS_API, type ProviderStatus, type SettingsPatch, type SettingsStatus, type Target } from '../../authoring/settingsApi.ts';
 import type { Graph, GraphNode, NodeResult } from '../../../graph/graph.ts';
+import type { BlockWindow } from '../../../graph/nodes/Runtime.ts';
 import type { TextChange } from '../../../graph/files/changes.ts';
 import type { AICall } from '../../../graph/authoring/history.ts';
 import type { ExampleRun } from '../../deployment/runtime/examples.ts';
 import { local, route, type InSession } from '../../deployment/host/api.ts';
 
-export type { TextChange, ExampleRun };
+export type { TextChange, ExampleRun, ProviderStatus, SettingsPatch, SettingsStatus, Target };
 
 // ---------------------------------------------------------------------------
 // What travels
@@ -25,9 +27,6 @@ interface HeldGraph {
   /** The session the editor holds for it, as the hand-over before answered; none for a document not handed over yet. */
   session?: string | null;
 }
-
-/** A model, already resolved: which provider, which of its models. */
-export interface Target { provider: string; model: string }
 
 /** Lets the page watch a generation's transcript while it runs. */
 interface Watched { progress_id?: string }
@@ -67,6 +66,11 @@ export interface GenerateRequest {
    * Definition} while the node has no output.js.
    */
   output_targets?: Record<string, string>;
+  /**
+   * The blocks of the GUI that show what the node hands on, each with its size (`Runtime.windows`): the example the code is tried
+   * on is tried with them, as it runs -- code that draws reads `node.windows`.
+   */
+  windows?: BlockWindow[];
   /**
    * What the person said to this file's chat, for a file not written yet: put
    * into the prompt after the standard one. Where there is a file to change,
@@ -143,31 +147,6 @@ export interface GenerateResponse {
   calls: AICall[];
 }
 
-/** The settings dialog's view of `ai-settings.json`: whether a key is set, never the key. */
-export interface SettingsStatus {
-  settings_file: string;
-  /**
-   * The AI the nodes run on, as the file saves it, '' for unset; `environment` names
-   * the variables that set it on this machine instead, and win.
-   */
-  ai: { provider: string; model: string; environment: string[] };
-  /** The same for the AI that writes (✨); all '' where it is the one the nodes run on. */
-  writing: { provider: string; model: string; environment: string[] };
-  endpoints: Record<string, string>;
-  credentials: Record<string, { configured: boolean; source: string }>;
-}
-
-export interface SettingsPatch {
-  /** The AI the nodes run on. A provider of 'default' or '' leaves it unset. */
-  ai?: { provider?: string; model?: string };
-  /** The AI that writes. Left unset, it is the one the nodes run on. */
-  writing?: { provider?: string; model?: string };
-  endpoints?: Record<string, string>;
-  api_keys?: Record<string, string>;
-  /** Providers whose stored key is to be removed -- distinct from "left blank". */
-  clear_keys?: string[];
-}
-
 /** A tool server that came with this installation (`mcp/<name>/config.json`), and what this machine has done with it. */
 export interface McpServerView {
   /** Its folder's name, and the name a graph and the machine's settings file call it by. */
@@ -205,19 +184,6 @@ export interface McpSaved {
   tools: string[];
   /** Why it did not start; empty when it did. It is saved either way. */
   problem: string;
-}
-
-/** Which providers answer right now, and what the one AI setting resolves to. */
-export interface ProviderStatus {
-  local: Record<string, { reachable: boolean; models: string[] }>;
-  /** What the AI the nodes run on resolves to right now: what every call of a node that names no model of its own goes to. */
-  target: Target;
-  /** What the AI that writes (✨) resolves to: `target`, where it is not set apart. */
-  writing: Target;
-  /** Why that cannot answer yet -- a server not running, a key or a model not there -- as a sentence for whoever puts it right; empty when nothing is in the way. */
-  problem: string;
-  /** The same for `writing`. */
-  writing_problem: string;
 }
 
 /** A graph file on disk, as Open (and so Reload) and Save return it. */
@@ -321,11 +287,8 @@ export const EDITOR_API = {
   /** ■ Stop: the clocks, and the round in flight. */
   stopApplication: route<InSession, { stopped: boolean }>('POST', '/api/runtime/application/stop'),
 
-  aiSettings: route<void, SettingsStatus>('GET', '/api/ai/settings'),
-
-  saveAiSettings: route<SettingsPatch, SettingsStatus>('POST', '/api/ai/settings'),
-
-  providers: route<void, ProviderStatus>('GET', '/api/ai/providers'),
+  /** The AI settings and which providers answer (`backend/authoring/settingsApi.ts`). */
+  ...SETTINGS_API,
 
   /**
    * The tool servers in `mcp/`, and what this machine has set up. Setting one

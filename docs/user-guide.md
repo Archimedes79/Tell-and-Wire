@@ -30,7 +30,7 @@ The palette on the left of the Graph tab lists them. Click one, or drag it onto 
 |---|---|
 | **Start point** | Where a run begins. Started by the GUI (a block fires it), by a call (a script, the command line, MCP, the graph above) or by itself (when the tool starts, or every `5m`, `2h`, ...). Hands on one package: `{event, values}`. Started by itself, it can also read for the graph, as a file or folder block on a GUI does: one file (its path and content) or the paths of the files in a folder, filtered by file types, optionally with subfolders. |
 | **AI** | Asks a model. Its instructions are `prompt.md`; it answers in text, or in JSON when `output.js` names several outputs. |
-| **Code** | Runs `code.js`: a JavaScript `run(inputs)` that returns an object keyed by output. It may ask a model with `await node.llm({ prompt })`, and `node.windows` tells it how large the GUI blocks are that show its result (`[{ port, block, kind, label, w, h, width, height }]`, cells and pixels), for code that draws. It runs sandboxed: it reads the working directory except `ai-settings.json`, writes only the temp folder, starts no program and stops after 10 minutes (`TW_BODY_TIMEOUT_MS`). A file elsewhere reaches it as an input that reads a file path (section 4). |
+| **Code** | Runs `code.js`: a JavaScript `run(inputs)` that returns an object keyed by output. It may ask a model with `await node.llm({ prompt })`, and `node.windows` tells it how large the GUI blocks are that show its result (`[{ port, block, kind, label, w, h, width, height }]`, cells and pixels), for code that draws. It may load files that stand beside it in the node's folder (helpers, a table of rates). It runs sandboxed: it reads the working directory except `ai-settings.json`, writes only its own folder, starts no program and stops after 10 minutes (`TW_BODY_TIMEOUT_MS`). A file elsewhere reaches it as an input that reads a file path (section 4). |
 | **Data** | A struct kept between rounds: its fields are in `data.json`, and each field is an input and an output of the node. It fills, then forwards: what arrives on a field replaces it, and the struct as it is then goes on to what reads it. A loop goes through a data node: a wire from it to a card in an earlier column reads what it held when the round began. A GUI block can show a field, with no run. |
 | **End point** | Where a run ends: what arrives is the tool's result, under its name. It can also write the value to a file, or each item to a file in a folder. |
 | **Subgraph** | Holds a graph of its own. Its ports are that graph's start and end points. **Open this graph ▸** goes inside. |
@@ -133,6 +133,7 @@ names other ports than the node has.
 | **Input** | **File**, and ⟳ (**Pull input**) beside the name | `input_example.js`: what one call is handed -- a JSDoc typedef, then one example as plain JSON. |
 | **Output** | **Chat** or ⟳ (**Pull output**), **File** | `output.js`: what one call returns, the same way. Its keys are the node's outputs. |
 | **Code** (AI node: **Prompt**) | **Chat**, **File** | `code.js`, or `prompt.md`: the AI node's instructions. |
+| a file beside `code.js` (code node) | **File**, ✕ | A helper or the data it reads: `.js`, `.mjs`, `.cjs`, `.json`, `.csv` or `.txt`, in the node's folder. **Add file** under the cards takes a name; `code.js` loads it with `require('./tax.js')` or `import './steps.mjs'`, and reads a table with `readFileSync(new URL('./rates.csv', import.meta.url))`. ✨ Code is shown the files, and Check names a file that code.js loads and the node does not have. |
 | **Fields** (a data node) | **Chat**, **File** | `data.json`: the struct as it starts. Under the chat -- and above the file -- **Add field** takes a name and what it starts as, by hand, with no AI. |
 | **Example** (a data node) | **File** | `example.json`: the same struct filled, one example of what it holds. Auto generate writes it together with the fields; left empty, the start stands in. |
 
@@ -171,9 +172,14 @@ repairs the body where it failed. An AI node's **▶ Try** asks the model on the
 - **Generate all** in the toolbar writes every empty node, in the order the graph runs. It pulls
   what it can -- `input_example.js` off the nodes before, `output.js` off the data node an output goes
   into -- and asks the model for the rest.
-  **File → ✨ Describe a graph…** designs a whole graph from a description: good for a first sketch.
-  A graph the model writes is checked, as the problem list checks it; where the check finds problems the
-  model brought, it is shown them once, with what to do about each, and the better answer is taken.
+  On an empty tool the bar under the canvas reads *Say what the tool should do…* and **Build** designs a whole graph from a
+  description at once (Undo takes it back): good for a first sketch. What it builds is the spec -- the nodes, what each does,
+  the wires -- and **Generate all** then starts by itself; where a file or folder block has no example yet it waits, and goes
+  on once you have chosen one.
+  A graph the model writes is checked, as the problem list checks it; where the check finds problems the model brought, it is
+  shown them once, with what to do about each, and the better answer is taken.
+- **A run holds every node to its files**: what a node is handed to its `input_example.js`, what it hands on to its `output.js`. What
+  does not fit is said on the node and in the run's **Report** -- as is an end point that was handed nothing.
 
 A start point, a folder, an end point and a subgraph have no files: they open on their
 settings. **Edit the GUI** on a node a block uses goes to the GUI tab.
@@ -237,9 +243,9 @@ session answers by name. The **Example** file is what a node before it is shaped
 - **Tools for the model.** An AI node can let its model call tools while it answers: a web page
   to read, a Word or PDF file in a folder you name. In the node's settings, **Tools the model may
   use → + Add MCP server** lists the servers that come with Tell & Wire (one click for the web
-  reader; the document reader asks for its folders first) and takes any other MCP server by its
-  address. **Edit config** changes a server's settings on this machine, **Remove** takes it off the
-  node. See [mcp/](../mcp/README.md).
+  reader; the document reader asks for its folders first) and takes any other MCP server by the
+  name this machine's settings file gives it (`mcp_servers`). **Edit config** changes a server's
+  settings on this machine, **Remove** takes it off the node. See [mcp/](../mcp/README.md).
 
 ## 5. Start points and end points
 
@@ -250,6 +256,23 @@ start point as started.
 
 A node upstream that only provides context is reused when nothing about it changed, so a
 second run does not ask the model again. A start point that reads a folder lists it every time it starts.
+
+**The command line as a start point.** A start point started by *a call, or the command line* can say
+what it takes: **Add parameter** gives a name, a kind (`text`, `number` or `flag`), a default or
+*required*, and a sentence. The tool is then run with them -- and the same words are in `--help`. For
+a tool of your own, `my_tool`, with a text `text`, a number `words` and a flag `loud`:
+
+```bash
+node backend/cli/main.ts my_tool --text "one two three" --words 2 --loud
+echo "a longer text" | node backend/cli/main.ts my_tool --text -     # a text of - is read from standard input
+node backend/cli/main.ts my_tool --help                              # what it takes, and the defaults
+```
+
+They arrive as the start point's values under their names, so an input wired from it takes one by name
+(**takes**, in the node's settings, lists them as `--words`). A run that names no `--event` runs that start
+point, a missing required value or a name that is none is said before anything runs, and `--value name=text`
+still sends what it names. A bundle's `run.cmd` and `run.sh` pass the options on, and its README says them.
+With several such start points, `--event NAME` says which.
 
 An end point's value is the tool's result under its name: a block shows it, a script and
 the command line read it. **Also write it to** writes it to a file, or each item to its own
@@ -360,7 +383,9 @@ first too: **Save**, **Discard** or **Cancel**. **File → Copy / paste as JSON�
 one JSON text, to copy, or to paste another over and **Load graph** (it asks first, as above).
 
 The editor watches the folder. Change a file in your own editor or with git, and the change
-comes in as one undo step. **File → Reload from disk** reopens everything.
+comes in; Undo does not bring the old text back. Where you have changed the same thing here and
+not saved it, yours stays and a notice says so: **Save** writes over the file, **File → Reload from
+disk** takes what is on disk and reopens everything.
 
 ## 9. Keep a run as a test
 
@@ -387,8 +412,12 @@ node backend/cli/main.ts check my_tool             # what is wrong, without runn
 
 **File → Deploy as zip** downloads a zip; `node backend/cli/main.ts my_tool --bundle ./out`
 writes the same folder. The person who gets it unzips it and starts `run.cmd` or `./run.sh`.
-They need Node 24 or newer and nothing else. With a GUI, the tool opens in the browser on
-port 8000 or the next free one. Without a GUI or a call, it runs once and prints JSON. The bar
+They need nothing installed when you made the tool in the download for their system: that
+download carries Node.js in `node/` with its licence, and Deploy puts the same `node/` into the
+zip. (Made on another system, or from a checkout, the zip has none, and they need Node 24 or
+newer.) With a GUI, the tool opens in a window of its own -- Edge or Chrome without tabs and
+address bar, where one is installed, else a tab of the default browser (`TW_WINDOW=tab` asks for
+the tab) -- on port 8000 or the next free one. Without a GUI or a call, it runs once and prints JSON. The bar
 above the delivered GUI shows the tool's name and its description -- write that for the people who
 use it (**✨ Write it**, on the GUI tab) -- and **⚙ AI Settings** only when the tool calls a model.
 
@@ -403,13 +432,9 @@ gui of its own in `frontend/index.html`, which meets the tool at its connection 
 
 ## 11. The MCP server
 
-Tell & Wire meets MCP (the Model Context Protocol) in two ways, and only the first is this
-chapter. It **serves** an MCP server for graphs, so an AI assistant can build and test them -- it is
-not a server for general abilities. And an **AI node uses** the tools of other MCP servers: the web
-reader and the Word and PDF reader that come with it, or any you add (*Tools the model may use*, in
-the node's settings).
-
-An assistant such as Claude Code can design, check, save and run graphs in one folder:
+Tell & Wire **serves** an MCP server for graphs; the tools an AI node *uses* are in section 4
+(both are told in the README, [Tell & Wire and MCP](../README.md#tell--wire-and-mcp)). An
+assistant such as Claude Code can design, check, save and run graphs in one folder:
 
 ```bash
 claude mcp add tell-and-wire -- node <repo>/backend/cli/main.ts --mcp --mcp-root <tools folder>
@@ -424,11 +449,12 @@ home folder.
 ## 12. The notebook
 
 The notebook is started by its own file, `start-notebook.cmd` (`.ps1`, `.sh`), and opens a page of its own, beside the editor or without it: a document you write -- headings, text, bullets, gaps, as in
-any editor of pages -- with windows standing in it to be used. Type what the tool should do and press **Build the tool**, or
+any editor of pages -- with windows standing in it to be used. Set the AI up once with **⚙ Settings** (top bar): a provider, a
+model, and its key or its server's address -- one for running the tool and, if you want another, one for building it. Type what the tool should do and press **Build the tool**, or
 start with an empty page. **Write**, **Markdown** (the page as text) and **As app** (the page as its users see it) are in the
-bar on top. A window has a **Cells** button: under the page, the list shows what it asks (Ask), what is done (Do) and what is
-shown (Show), a card each, a sentence in each; in a sentence `@Name` takes an input or an earlier result, and a click on its
-chip writes it. **Under the hood** is the same window as a graph, **Debug** lists every round. **Save as…** writes the project
+bar on top. Under the page, **List** shows what the window you are in asks (Ask), does (Do) and shows (Show), a card each, a
+sentence in each; in a sentence `@Name` takes an input or an earlier result, and a click on its chip writes it. **Under the
+hood** shows the flow of every window at once, and a click on a box opens its card; **Debug** lists every round. **Save as…** writes the project
 folder this guide describes, and the graph editor opens it; the other way round, a project made in the graph editor does not
 open in the notebook. Details in [notebook.md](notebook.md).
 
@@ -447,7 +473,7 @@ open in the notebook. Details in [notebook.md](notebook.md).
   limit come back with what to do. A small local model may be too small to write a whole graph:
   it says so, and a larger one in Settings (Gemini has a free tier) writes it.
 - **A code node says "Access to this API has been restricted".** It reads the working directory
-  only (not the settings), writes the temp folder only and starts no program. Tick **Read the file
+  only (not the settings), writes its own folder only and starts no program. Tick **Read the file
   at this path** on an input to hand it a file from elsewhere, and write a result through an end
   point's **Also write it to**. A code node that calls `node.llm` more than 25 times in one run
   stops with an error that names `TW_MAX_LLM_CALLS`, which raises the limit.

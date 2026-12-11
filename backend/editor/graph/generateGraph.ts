@@ -15,7 +15,9 @@ import { changePrompt, graphRepairPrompt } from './generatePrompts.ts';
 import { GenerationFailed, firstBlock, recording } from './generate.ts';
 import type { AICall, Target } from '../host/api.ts';
 import { messageOf } from '../../../graph/errors.ts';
+import { definitionExample } from '../../../graph/files/definition.ts';
 import { unsavableIds } from '../../../graph/files/flow.ts';
+import { designs } from '../../../graph/authoring/nodes/registry.ts';
 import type { Problem } from '../../../graph/wiring.ts';
 import { problemsIn } from '../../../gui/authoring/check.ts';
 import { completeGui } from '../../../gui/editor/complete.ts';
@@ -73,8 +75,8 @@ function keptFrom(current: Graph, answer: unknown, entry: string): unknown {
  * One node of an answer, as `keptFrom` hands it on: *was* is the node of that id in the graph that was sent.
  *
  * The model was shown all a node says and holds, and told to keep what the change does not touch. So what it left out of
- * a node of the same kind is as it was: taken as deleted, a rename cost a node its code and its definitions, and their
- * files, at the next save.
+ * a node of the same kind is as it was: taken as deleted, a rename cost a node its code, its definitions and the files
+ * beside them, at the next save.
  */
 function keptNode(was: GraphNode | undefined, given: unknown, entry: string): unknown {
   if (!given || typeof given !== 'object') return given;
@@ -126,6 +128,12 @@ function unusable(document: unknown, current: Graph | undefined): string {
   }
   const [unsavable] = current && unsavableIds(current).length ? [] : unsavableIds(read);
   return unsavable ? `makes a graph that could not be saved -- ${unsavable.where}: ${unsavable.problem}` : '';
+}
+
+/** The nodes of *designed* a change of *current* left as they were: what they say and hold is the same. */
+export function untouched(current: Graph | undefined, designed: Graph): Set<string> {
+  const before = new Map((current?.nodes ?? []).map((node) => [node.id, said(node)]));
+  return new Set(designed.nodes.filter((node) => before.get(node.id) === said(node)).map((node) => node.id));
 }
 
 /** The problems `check` finds in *document*, as a route hands it over: with its GUI completed. */
@@ -202,4 +210,40 @@ export async function generateGraph(
     }
   }
   return { graph: first.graph, explanation: first.explanation, calls };
+}
+
+/**
+ * Take out the definitions a model wrote that cannot be read -- JSON with a comment in it, a trailing comma -- and say which.
+ * A tool that is handed over with a file nobody can read starts with a problem no one who only says what the nodes do can
+ * mend; left empty, the file is the stub ✨ writes in place of (Auto generate, or the file's own chat).
+ */
+export function withoutUnreadableDefinitions(graph: Graph, current?: Graph): string[] {
+  const said: string[] = [];
+  const before = new Map((current?.nodes ?? []).map((node) => [node.id, node.config as Record<string, unknown>]));
+  for (const node of graph.nodes) {
+    for (const [key, file] of [['input_definition', 'input_example.js'], ['output_definition', 'output.js']] as const) {
+      const text = String((node.config as Record<string, unknown>)[key] ?? '');
+      // What a person wrote, and the change did not touch, is theirs: a comment in its example is no reason to delete it.
+      if (!text.trim() || !('problem' in definitionExample(text)) || before.get(node.id)?.[key] === text) continue;
+      delete (node.config as Record<string, unknown>)[key];
+      said.push(`${file} of "${node.label || node.id}" could not be read and was left empty: Auto generate writes it.`);
+    }
+  }
+  return said;
+}
+
+/**
+ * A tool built from a sentence is the nodes, what each does, and how they are wired -- its spec. The files a model wrote with it
+ * -- the code, the instructions, what each takes in and hands on -- were written together in one answer, and where two nodes
+ * name what passes between them differently ("total_amount_eur" up, "total_amount" down) the run still goes through and says so
+ * nowhere: a table of zeroes. They are taken out, so that ✨ writes them one node after the other, each from what the one before it
+ * really hands on. A memory's fields are data, and stay.
+ */
+export function withoutWrittenFiles(graph: Graph): void {
+  for (const node of graph.nodes) {
+    const spec = designs.node(node.node_type)?.generation();
+    if (!spec || spec.kind === 'data') continue;
+    const config = node.config as Record<string, unknown>;
+    for (const key of [spec.fields.body, 'input_definition', 'output_definition']) delete config[key];
+  }
 }

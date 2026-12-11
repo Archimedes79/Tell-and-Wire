@@ -71,6 +71,7 @@ const fakeRuntime = (): Runtime => ({
   files: {
     resolve: (path) => path,
     inProject: (path) => path,
+    wired: (path) => path,
     size: async () => 0,
     read: async () => { throw new Error('no files in this test'); },
     write: async () => { throw new Error('no files in this test'); },

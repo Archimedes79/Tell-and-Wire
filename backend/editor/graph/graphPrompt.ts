@@ -121,7 +121,7 @@ const EXAMPLE = `A complete, working example:
   ],
   "gui": {"blocks": [
     {"id": "csv", "kind": "text_io", "label": "CSV", "mode": "input", "w": 16, "h": 6, "sends_to": ["count"]},
-    {"id": "go", "kind": "button", "label": "Count", "w": 4, "h": 2, "fires": "count"},
+    {"id": "go", "kind": "button", "label": "Count", "w": 4, "h": 1, "fires": "count"},
     {"id": "result", "kind": "text_io", "label": "Rows", "mode": "output", "w": 16, "h": 2, "shows": "shown"}
   ]}
 }

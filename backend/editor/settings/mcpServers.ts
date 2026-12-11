@@ -24,7 +24,7 @@ import { installFolder } from '../../deployment/project/layout.ts';
 import { mcpToolService, type McpServerConfig } from '../../deployment/runtime/ai/tools.ts';
 import { Refusal } from '../../deployment/host/http.ts';
 import type { McpSaved, McpServerView, McpServersView } from '../host/api.ts';
-import { edit } from './settings.ts';
+import { edit } from '../../authoring/settings.ts';
 import { messageOf } from '../../../graph/errors.ts';
 
 type Env = Record<string, string | undefined>;

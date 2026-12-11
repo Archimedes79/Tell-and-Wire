@@ -15,7 +15,7 @@
     "dev:notebook": "vite --config vite.notebook.config.ts",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "vitest run --pool=forks",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0"
   },
   "dependencies": {

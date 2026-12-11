@@ -157,6 +157,15 @@ describe('the notebook that is open', () => {
     expect(await store().describe('again')).toBe(false);
     expect(store().error).toMatch(/model down/);
     expect(store().busy).toBe('');
+
+    // Saved while the model works, and the model done first: the save does not leave the page "building" for good.
+    let written = () => {};
+    answers.saveWindows = () => new Promise((resolve) => { written = () => resolve(file(store().doc)); });
+    answers.describeWindows = () => { void store().save('/abs/x', true); return { windows: made, explanation: '' }; };
+    await store().describe('and save');
+    expect(store().busy).toBe('saving');
+    written();
+    await vi.waitFor(() => expect(store().busy).toBe(''));
   });
 });
 

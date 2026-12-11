@@ -104,7 +104,7 @@ export const cells: Box = {
   folders: [`${NOTEBOOK_FRONTEND}graph/`],
   entries: [
     { files: `${NOTEBOOK_FRONTEND}graph/Cells.tsx`, role: 'Ask, Do, Show of a window' },
-    { files: `${NOTEBOOK_FRONTEND}graph/Haube.tsx`, role: 'the window as its graph' },
+    { files: `${NOTEBOOK_FRONTEND}graph/UnderTheHood.tsx`, role: 'the window as its graph' },
     { files: [`${NOTEBOOK_FRONTEND}graph/Debug.tsx`, `${NOTEBOOK_FRONTEND}graph/Dock.tsx`], role: 'every round; under the page' },
   ],
 };

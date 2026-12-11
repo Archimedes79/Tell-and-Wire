@@ -76,6 +76,10 @@ export class AiNodeDefinition extends NodeDefinition<AiConfig> {
     return true;
   }
 
+  override toolServers(node: GraphNode): string[] {
+    return this.config(node).toolServers;
+  }
+
   override texts(): readonly TextFile[] {
     return AI_TEXTS;
   }

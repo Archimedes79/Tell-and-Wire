@@ -69,11 +69,14 @@ export default function TableWidgetView({ widget, value, incoming }: WidgetViewP
   const columns = table ? columnsFrom(table.header, table.header.map((_, c) => table.raw.map((row) => row[c]))) : [];
 
   if (!table) {
-    const text = data === undefined || data === null || data === ''
-      ? 'No data yet'
-      : typeof data === 'string' ? data : JSON.stringify(data);
+    // A list with nothing in it is a table with no rows, and is said so: it is not the wrong form.
+    const empty = Array.isArray(data) && data.length === 0;
+    const nothing = data === undefined || data === null || data === '' || empty;
+    const text = empty ? 'No rows: the list that arrived is empty.' : nothing ? 'No data yet' : typeof data === 'string' ? data : JSON.stringify(data);
     return (
       <div className="text-xs h-full overflow-auto" style={{ color: DIMMER }} title={widget.label}>
+        {/* What came is shown as it is, and what a table is made of is said: the least a person needs to mend what feeds it. */}
+        {!nothing && <p className="mb-1" style={{ color: MUTED }}>Not rows, so not a table: a list of objects, or a list of lists with the header first.</p>}
         {text}
       </div>
     );
@@ -139,7 +142,7 @@ export default function TableWidgetView({ widget, value, incoming }: WidgetViewP
           </tbody>
         </table>
       </div>
-      <SaveButton title="Save this table as a CSV file" onSave={save} />
+      <SaveButton title="Save this table as a CSV file" onSave={save} below />
     </div>
   );
 }

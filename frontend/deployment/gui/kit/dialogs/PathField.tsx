@@ -39,6 +39,8 @@ interface PathFieldProps {
    */
   onClear?: () => void;
   clearLabel?: string;
+  /** What stands after 📂 Browse… on the same line: the GUI's ▶ Start -- always there, for the same reason. */
+  children?: React.ReactNode;
 }
 
 /**
@@ -60,7 +62,7 @@ export function nameToSave(path: string): string | undefined {
  */
 export default function PathField({
   value, onChange, mode, extensions, placeholder, ariaLabel, id,
-  onSurface, compact, mono, autoFocus, readOnly, disabled, onPicked, onKeyDown, onClear, clearLabel,
+  onSurface, compact, mono, autoFocus, readOnly, disabled, onPicked, onKeyDown, onClear, clearLabel, children,
 }: PathFieldProps) {
   const [browsing, setBrowsing] = useState(false);
   // A file dropped on the box: taken as its path (`droppedPath`), said when it cannot be. Only where a file is chosen.
@@ -130,6 +132,7 @@ export default function PathField({
         >
           📂 Browse…
         </Button>
+        {children}
       </div>
       {dropError && <p role="alert" className="text-xs mt-1" style={{ color: MUTED }}>{dropError}</p>}
       {browsing && (

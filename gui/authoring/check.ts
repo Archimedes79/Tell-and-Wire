@@ -89,6 +89,24 @@ export function problemsIn(graph: Graph, inside = '', depth = 0): Problem[] {
       });
     }
 
+    // A model is asked to take something out of a file and is handed the file's name: it answers, and what it says is made up.
+    if (designs.node(node.node_type)?.generation()?.kind === 'prompt') {
+      for (const port of node.inputs) {
+        // Declared a list, it is the names that are meant: files sorted by what they are called.
+        if (!port.field || port.field.includes('.') || port.data_type === 'file_path' || port.data_type === 'list') continue;
+        const edge = graph.edges.find((one) => one.target_node_id === node.id && one.target_port_id === port.id);
+        const sender = edge ? fieldSender(graph, edge.source_node_id, port.field) : undefined;
+        if (sender && widgetElement(sender.kind)?.sends(sender)?.type === 'file_path') {
+          problems.push({
+            where,
+            problem: `Its input "${port.id}" takes what the block "${sender.id}" sends -- the paths of files -- and is not set to read them, so the model is handed the names and not the text.`,
+            fix: `Set the input's type to "file_path": a run then reads each file and hands over what is in it.`,
+            plain: `“${node.label || node.id}” is only given the names of the files, so the model can only guess what is in them. Open its settings and tick “Read the file at this path” on the input “${port.name || port.id}”.`,
+          });
+        }
+      }
+    }
+
     problems.push(...definitionProblems(node, where));
     problems.push(...nestedProblems(graph, node, where, depth));
   }
@@ -170,6 +188,7 @@ export function problemsIn(graph: Graph, inside = '', depth = 0): Problem[] {
       where: 'graph',
       problem: 'Nothing a person can see: there is no end point, so a run computes its answer and shows nobody.',
       fix: 'End every branch in an "end" node -- an end point, what the graph hands back under its name, which a block on the GUI can show; config.write_mode "file" or "directory" writes it too.',
+      plain: 'Nothing is shown: the graph has no End point. Add one from the left and wire the last node into it.',
     });
   }
   if (!inside) problems.push(...sharedResultLabels(graph), ...sharedWrites(graph), ...guiProblems(graph, registry));
@@ -247,6 +266,7 @@ function nestedProblems(graph: Graph, node: GraphNode, where: string, depth: num
     where,
     problem: `Its input "${port.id}" takes "${port.field}" of what arrives, and nothing is wired to it.`,
     fix: `Wire a node to it -- a memory's field, a start point's "data" -- and name in "field" a key of what arrives there, never a node.`,
+    plain: `The input "${port.name || port.id}" waits for something, and nothing is connected to it. Drag a wire to its dot -- from the Data dot of the Start point, if it is to read what the GUI sends.`,
   }));
   const own = [...(designs.node(node.node_type)?.problems(node, registry, where, wired) ?? []), ...unwired];
   const held = element.nestedGraph(node);

@@ -8,7 +8,8 @@
 // into a memory is pulled, and an input is, by a run of what feeds it -- where
 // no model is among that, which a sweep would ask once more for every node after it.
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { create } from 'zustand';
 import type { GraphEdge, GraphNode } from '../../document/graph';
 import { placeOf, useGraphStore } from '../../document/store/graphStore';
 import { graphEdge } from '../../document/model/wires';
@@ -46,7 +47,7 @@ export function missingOf(node: GraphNode): Write[] {
  * it started, and only while it still is: node ids repeat from graph to graph,
  * and a body that came back for one graph's node is not the next graph's.
  */
-export async function sweepGraph({ say, stopped }: { say: (message: string) => void; stopped: () => boolean }): Promise<void> {
+export async function sweepGraph({ say, stopped }: { say: (message: string) => void; stopped: () => boolean }): Promise<'waiting' | void> {
   // Read through `getState` rather than a subscription: the sweep writes into
   // the store as it goes, and every node after the first wants what the one
   // before it just wrote.
@@ -57,11 +58,15 @@ export async function sweepGraph({ say, stopped }: { say: (message: string) => v
   const nodesOf = () => live().rfNodes.map((item) => item.data.graphNode);
   const dslEdges = (): GraphEdge[] => live().rfEdges.map(graphEdge);
 
-  const missing = missingExamples(nodesOf(), dslEdges(), live().gui);
+  // Asked for only where there is something to write: a finished tool with an empty picker has nothing to wait for.
+  const missing = nodesOf().some((node) => missingOf(node).length) ? missingExamples(nodesOf(), dslEdges(), live().gui) : [];
   if (missing.length) {
-    say(`❌ ${missing.map((n) => n.label || n.id).join(', ')}: give it a file or folder to read by default. `
-      + 'Without one, the first node is written against nothing and every node after it inherits the guess.');
-    return;
+    // A step to take, not a failure: this is the first thing said to someone whose tool was just built from a sentence.
+    // A block's path is chosen on the GUI tab, a start point's in its own settings.
+    const where = missing.every((one) => 'node_type' in one) ? "in the start point's settings" : "on the GUI tab, in the block's Folder or File field";
+    say(`⚠ Next: choose an example for ${missing.map((n) => `"${n.label || n.id}"`).join(', ')} -- ${where}. `
+      + 'The nodes are then written against it, by themselves, once you have left the field; without one they would be written against a guess.');
+    return 'waiting';
   }
 
   const unitFor = (node: GraphNode): SweepUnit | undefined => {
@@ -112,20 +117,77 @@ export async function sweepGraph({ say, stopped }: { say: (message: string) => v
   }
 }
 
+/**
+ * Generate all, asked for by something other than the button: a tool just built from a sentence is its spec, and its files are
+ * written next, in order, without a second press. The toolbar's hook hears it and shows how it goes, as it does for the button.
+ */
+const asked = create<{ count: number }>(() => ({ count: 0 }));
+
+/** How long an example chosen must stand unchanged before a sweep that waited for it goes on (ms). */
+const SETTLED = 1500;
+
+/** Whether a field is being typed into: a path half typed -- a folder above the one meant is a folder too -- is not one chosen. */
+const typing = (): boolean => document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
+
+/** The ids of the nodes of the open graph that have something still to be written. */
+const unwritten = (): string => useGraphStore.getState().rfNodes.filter((item) => missingOf(item.data.graphNode).length).map((item) => item.id).sort().join(' ');
+export const requestSweep = (): void => asked.setState((state) => ({ count: state.count + 1 }));
+
 export function useGraphSweep(): SweepState {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const stopping = useRef(false);
 
+  // The document a sweep stopped in for want of an example, and what it had still to write: once the example is there, the
+  // sweep goes on without a second press. Anything else that changes what is to be written ends the wait: a sweep that
+  // started by itself long after, for a node added since, would ask a model nobody had asked for.
+  const [waiting, setWaiting] = useState<{ opened: number; nodes: string } | null>(null);
+
   const run = useCallback(async () => {
     stopping.current = false;
     setBusy(true);
+    setWaiting(null);
+    setMessage('Generating…');
     try {
-      await sweepGraph({ say: setMessage, stopped: () => stopping.current });
+      const outcome = await sweepGraph({ say: setMessage, stopped: () => stopping.current });
+      if (outcome === 'waiting') setWaiting({ opened: useGraphStore.getState().opened, nodes: unwritten() });
     } finally {
       setBusy(false);
     }
   }, []);
+
+  const opened = useGraphStore((s) => s.opened);
+  const gui = useGraphStore((s) => s.gui);
+  const rfNodes = useGraphStore((s) => s.rfNodes);
+  useEffect(() => {
+    if (!waiting || busy) return undefined;
+    if (opened !== waiting.opened) {
+      setWaiting(null);
+      return undefined;
+    }
+    // Inside a node's graph the canvas shows other nodes: the wait goes on until the canvas is back out.
+    if (useGraphStore.getState().subgraphStack.length) return undefined;
+    if (unwritten() !== waiting.nodes) {
+      setWaiting(null);
+      setMessage('');
+      return undefined;
+    }
+    const nodes = rfNodes.map((item) => item.data.graphNode);
+    if (missingExamples(nodes, useGraphStore.getState().rfEdges.map(graphEdge), gui).length) return undefined;
+    let timer: ReturnType<typeof setTimeout>;
+    const whenLeft = () => { timer = setTimeout(() => { if (typing()) whenLeft(); else void run(); }, SETTLED); };
+    whenLeft();
+    return () => clearTimeout(timer);
+  }, [waiting, busy, opened, gui, rfNodes, run]);
+
+  // Only what is asked after this one is on screen: a request made before it, for a graph long gone, is not run.
+  const seen = useRef(asked.getState().count);
+  const count = asked((state) => state.count);
+  useEffect(() => {
+    if (count === seen.current) return;
+    seen.current = count;
+    void run();
+  }, [count, run]);
 
   const stop = useCallback(() => { stopping.current = true; }, []);
   const dismiss = useCallback(() => setMessage(''), []);

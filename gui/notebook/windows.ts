@@ -605,14 +605,18 @@ export function windowsSchedule(doc: Windows, edges: GraphEdge[]): string[] {
   return tableLines(rows.map((row) => Array.from({ length: width }, (_, c) => row[c] ?? null)));
 }
 
+/** The settings of a node the windows say (`stepNodeOf`): one that is not there was taken off, and is not put back. */
+const SAID = ['window', 'notebook', 'batch_mode', 'batch_concurrency'];
+
 /**
  * What was written for a step -- its prompt, its code, whatever its kind keeps
  * in files of its own -- is not the windows' to say: it is what a model made
- * of the sentence, and a new sentence is no reason to lose it. So a step of the
- * graph that is made again takes it from the same step of *before*, unless the
- * windows give it a text of their own. A step that was renamed has another id
- * and is the same step: the one of its window (*windows*) that is nowhere any
- * more and says the same.
+ * of the sentence, and a new sentence is no reason to lose it. Nor is what the
+ * graph editor set on a node: its model, its tools, where an end point writes,
+ * a file beside its code. So a node of the graph that is made again takes them
+ * from the same node of *before*, unless the windows give it one of their own.
+ * A step that was renamed has another id and is the same step: the one of its
+ * window (*windows*) that is nowhere any more and says the same.
  */
 function keepWriting(graph: Graph, before: Graph, windows: readonly string[]): void {
   const made = new Set(graph.nodes.map((node) => node.id));
@@ -622,8 +626,8 @@ function keepWriting(graph: Graph, before: Graph, windows: readonly string[]): v
     const old = alike.find((one) => one.id === node.id)
       ?? alike.find((one) => !made.has(one.id) && one.description === node.description && windowOf(one.id) === windowOf(node.id));
     if (!old) continue;
-    for (const text of registry.node(node.node_type)?.texts(node) ?? []) {
-      if (old.config[text.field] !== undefined && !node.config[text.field]) node.config[text.field] = old.config[text.field];
+    for (const [key, value] of Object.entries(old.config)) {
+      if (!SAID.includes(key) && !node.config[key]) node.config[key] = value;
     }
   }
 }

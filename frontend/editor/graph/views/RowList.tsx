@@ -1,4 +1,4 @@
-import { Plus, RefreshCw } from 'lucide-react';
+import { Plus, RefreshCw, X } from 'lucide-react';
 import { ACCENT, ACCENT_FILL, ACCENT_TEXT, DIMMER, LINE, MUTED, ON_ACCENT, RAISE, SUCCESS, SUCCESS_TEXT, TEXT, WARNING_FILL, WARNING_TEXT } from '../../../deployment/gui/kit/ui/theme';
 
 /** One button of a row. */
@@ -18,9 +18,11 @@ export interface RowView {
   id: string;
   label: string;
   /** The ports the row's file is about, and -- when the file names others -- the file, as a warning. */
-  ports?: { kind: 'input' | 'output'; names: string[]; stray?: { file: string } };
+  ports?: { kind: 'input' | 'output'; names: string[]; stray?: { file: string }; /** Takes one of them away, where they are the person's to name. */ remove?: (name: string) => void };
   actions: RowAction[];
   add?: { title: string; onClick: () => void };
+  /** Takes the row away: a file a person added, which is theirs to remove. */
+  remove?: { title: string; onClick: () => void };
 }
 
 /** Which button is the one open, as `rowId:actionId`. */
@@ -42,13 +44,26 @@ function Written({ written, on }: { written: boolean; on?: boolean }) {
 }
 
 /** One chip: a port's name, as it is written in the files. */
-function Chip({ name, kind }: { name: string; kind: 'input' | 'output' }) {
+function Chip({ name, kind, onRemove }: { name: string; kind: 'input' | 'output'; onRemove?: () => void }) {
   return (
     <span
-      className="inline-flex items-center rounded-md px-1.5 text-xs font-mono"
+      className="inline-flex items-center gap-0.5 rounded-md px-1.5 text-xs font-mono"
       style={{ background: kind === 'input' ? ACCENT_FILL : `color-mix(in srgb, ${SUCCESS} 14%, transparent)`, color: kind === 'input' ? ACCENT_TEXT : SUCCESS_TEXT }}
     >
       {name}
+      {/* Where a port is added is where it is taken away: its other settings are in the node's settings. */}
+      {onRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          title={`Remove the ${kind} "${name}", and any wire on it (Undo brings it back)`}
+          aria-label={`Remove ${kind} ${name}`}
+          className="inline-flex items-center justify-center rounded-full hover-raise"
+          style={{ width: 14, height: 14, marginRight: -3, color: 'inherit', opacity: 0.7 }}
+        >
+          <X size={10} strokeWidth={2.6} aria-hidden="true" />
+        </button>
+      )}
     </span>
   );
 }
@@ -84,7 +99,7 @@ export default function RowList({ rows, active, onAction }: {
           >
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-sm font-semibold" style={{ color: TEXT }}>{row.label}</span>
-              {row.ports?.names.map((name) => <Chip key={name} name={name} kind={row.ports!.kind} />)}
+              {row.ports?.names.map((name) => <Chip key={name} name={name} kind={row.ports!.kind} onRemove={row.ports!.remove && (() => row.ports!.remove!(name))} />)}
               {row.ports?.stray && (
                 <span
                   className="text-xs rounded-md px-1.5 font-mono"
@@ -104,6 +119,18 @@ export default function RowList({ rows, active, onAction }: {
                   style={{ width: 18, height: 18, border: `1px dashed ${LINE}`, color: MUTED }}
                 >
                   <Plus size={11} strokeWidth={2.4} aria-hidden="true" />
+                </button>
+              )}
+              {row.remove && (
+                <button
+                  type="button"
+                  onClick={row.remove.onClick}
+                  title={row.remove.title}
+                  aria-label={row.remove.title}
+                  className="ml-auto inline-flex items-center justify-center rounded-full hover-raise"
+                  style={{ width: 20, height: 20, color: MUTED }}
+                >
+                  <X size={12} strokeWidth={2.4} aria-hidden="true" />
                 </button>
               )}
               {small.map((action) => (
