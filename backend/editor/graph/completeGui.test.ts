@@ -62,7 +62,7 @@ describe('a GUI written whole', () => {
     expect(there.gui!.blocks.map((block) => block.shows)).toEqual(['total', 'tally.count']);
   });
 
-  it('types an input that takes the paths a file or folder block sends as paths to read -- a model that names the field forgets the type, and is then sent the names, not the text', () => {
+  it('leaves an input that is handed the paths a file or folder block sends as it was written: check says it, in words a person can act on, and whatever part of the block it names', () => {
     const graph = parseGraph({
       nodes: [
         { id: 'go', node_type: 'start', config: { started_by: 'gui' } },
@@ -78,45 +78,20 @@ describe('a GUI written whole', () => {
         { id: 'word', kind: 'text_io', mode: 'input', label: 'Word', sends_to: ['go'] },
       ] },
     });
-    // Left as it was written, the check says it in plain words; completed, there is nothing to say.
-    expect(problemsIn(graph).map((one) => one.plain ?? '').filter((said) => /names of the files/.test(said))).toEqual([expect.stringMatching(/only given the names of the files.*Read the file at this path/)]);
+    const said = () => problemsIn(graph).filter((one) => /names of the files/.test(one.plain ?? ''));
+    // "folder" and "folder.files" alike: a block of files has no parts, and what the model is handed is the names.
+    expect(said().map((one) => one.where)).toEqual(['node "each"', 'node "each"']);
+    expect(said()[0].plain).toMatch(/only given the names of the files.*Read the file at this path/);
     completeGui(graph, registry);
-    expect(problemsIn(graph).filter((one) => /names of the files/.test(one.plain ?? ''))).toEqual([]);
-    const types = Object.fromEntries(graph.nodes.find((one) => one.id === 'each')!.inputs.map((port) => [port.id, port.data_type]));
-    // A part the folder does not send ("folder.files") is what it does send: its paths, whole, under its id.
-    expect(types).toEqual({ file: 'file_path', note: 'text', many: 'file_path' });
-    expect(graph.nodes.find((one) => one.id === 'each')!.inputs.find((port) => port.id === 'many')!.field).toBe('folder');
-    // The files of a folder are items: the node is asked to run once for each, and hands on the list of what it made.
     const each = graph.nodes.find((one) => one.id === 'each')!;
-    expect([each.config.batch_mode, each.inputs.find((port) => port.id === 'file')!.multi]).toEqual(['per_item', true]);
-  });
-
-  it('takes back no choice: a node a change left as it was, an input declared a list, a block set to send the path', () => {
-    const built = () => parseGraph({
-      nodes: [
-        { id: 'go', node_type: 'start', config: { started_by: 'gui' } },
-        { id: 'sort', node_type: 'code', inputs: [{ id: 'names', name: 'Names', kind: 'input', data_type: 'list', field: 'folder' }, { id: 'where', name: 'Where', kind: 'input', data_type: 'any', field: 'pick' }], outputs: [] },
-        { id: 'old', node_type: 'code', inputs: [{ id: 'files', name: 'Files', kind: 'input', data_type: 'any', field: 'folder' }], outputs: [] },
-      ],
-      edges: [
-        { id: 'a', source_node_id: 'go', source_port_id: 'data', target_node_id: 'sort', target_port_id: 'names' },
-        { id: 'b', source_node_id: 'go', source_port_id: 'data', target_node_id: 'sort', target_port_id: 'where' },
-        { id: 'c', source_node_id: 'go', source_port_id: 'data', target_node_id: 'old', target_port_id: 'files' },
-      ],
-      gui: { blocks: [
-        { id: 'folder', kind: 'input_picker', mode: 'directory', sends_to: ['go'] },
-        { id: 'pick', kind: 'input_picker', mode: 'file', send: 'path', sends_to: ['go'] },
-      ] },
-    });
-    const graph = built();
-    completeGui(graph, registry, new Set(['old']));
-    const types = graph.nodes.filter((node) => node.node_type === 'code').flatMap((node) => node.inputs.map((port) => `${port.id}:${port.data_type}`));
-    expect(types).toEqual(['names:list', 'where:any', 'files:any']);
+    expect(each.inputs.map((port) => [port.id, port.data_type, port.field])).toEqual([['file', 'text', 'folder'], ['note', 'text', 'word'], ['many', 'text', 'folder.files']]);
+    expect(each.config.batch_mode).toBeUndefined();
+    expect(said()).toHaveLength(2);
   });
 });
 
 describe('a graph a model wired by naming outputs', () => {
-  it('wires an input whose field names another node\'s output from that output -- not from the start point, which then hands it the whole tool\'s package', () => {
+  it('does not wire an input whose field names another node\'s output from that output: it is said to have no wire, and what a field is', () => {
     const graph = parseGraph({
       nodes: [
         { id: 'go', node_type: 'start', config: { started_by: 'gui' } },
@@ -125,7 +100,9 @@ describe('a graph a model wired by naming outputs', () => {
       ],
     });
     completeGui(graph, registry);
-    expect(graph.edges.map((edge) => `${edge.source_node_id}.${edge.source_port_id} -> ${edge.target_node_id}.${edge.target_port_id}`)).toEqual(['read.amount -> sum.amounts']);
-    expect(graph.nodes.find((one) => one.id === 'sum')!.inputs[0].field).toBeUndefined();
+    // Not wired by what it names: a field is a key of what arrives, never a node, and check says so.
+    expect(graph.edges).toEqual([]);
+    expect(graph.nodes.find((one) => one.id === 'sum')!.inputs[0].field).toBe('read.amount');
+    expect(problemsIn(graph).filter((one) => one.where === 'node "sum"').map((one) => one.problem)).toContain('Its input "amounts" takes "read.amount" of what arrives, and nothing is wired to it.');
   });
 });

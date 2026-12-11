@@ -92,8 +92,9 @@ export function problemsIn(graph: Graph, inside = '', depth = 0): Problem[] {
     // A model is asked to take something out of a file and is handed the file's name: it answers, and what it says is made up.
     if (designs.node(node.node_type)?.generation()?.kind === 'prompt') {
       for (const port of node.inputs) {
-        // Declared a list, it is the names that are meant: files sorted by what they are called.
-        if (!port.field || port.field.includes('.') || port.data_type === 'file_path' || port.data_type === 'list') continue;
+        // Declared a list, it is the names that are meant: files sorted by what they are called. A block of files has no parts: "folder.files" is what
+        // "folder" is, its paths, and is read as them.
+        if (!port.field || port.data_type === 'file_path' || port.data_type === 'list') continue;
         const edge = graph.edges.find((one) => one.target_node_id === node.id && one.target_port_id === port.id);
         const sender = edge ? fieldSender(graph, edge.source_node_id, port.field) : undefined;
         if (sender && widgetElement(sender.kind)?.sends(sender)?.type === 'file_path') {

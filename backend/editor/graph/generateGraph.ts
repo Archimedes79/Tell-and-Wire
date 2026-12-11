@@ -131,12 +131,6 @@ function unusable(document: unknown, current: Graph | undefined): string {
   return unsavable ? `makes a graph that could not be saved -- ${unsavable.where}: ${unsavable.problem}` : '';
 }
 
-/** The nodes of *designed* a change of *current* left as they were: what they say and hold is the same. */
-export function untouched(current: Graph | undefined, designed: Graph): Set<string> {
-  const before = new Map((current?.nodes ?? []).map((node) => [node.id, said(node)]));
-  return new Set(designed.nodes.filter((node) => before.get(node.id) === said(node)).map((node) => node.id));
-}
-
 /**
  * The problems `check` finds in *document* as the caller will hand it on: its GUI completed, its schedule placing the nodes it has
  * (one the answer adds comes in at the left, one it drops leaves) and, where the caller has the files written next (*strips*),
@@ -144,7 +138,7 @@ export function untouched(current: Graph | undefined, designed: Graph): Set<stri
  */
 const problemsOf = (document: unknown, current: Graph | undefined, strips: boolean): Problem[] => {
   const graph = parseGraph(structuredClone(document));
-  completeGui(graph, registry, untouched(current, graph));
+  completeGui(graph, registry);
   if (graph.schedule) graph.schedule = tableLines(tableFor(graph.nodes, graph.edges, registry, graph.schedule));
   if (strips) withoutFilesToWrite(graph, current);
   const found = problemsIn(graph);

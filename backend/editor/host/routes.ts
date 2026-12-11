@@ -38,7 +38,7 @@ import * as write from '../../authoring/write.ts';
 import { keptRound, writeKeptRound, TESTS_DIR } from '../project/keptRounds.ts';
 import { generate } from '../graph/generate.ts';
 import { GenerationFailed, GenerationRefused } from '../../authoring/ask.ts';
-import { generateGraph, untouched, withoutFilesToWrite } from '../graph/generateGraph.ts';
+import { generateGraph, withoutFilesToWrite } from '../graph/generateGraph.ts';
 import { zip } from '../project/deploy/zip.ts';
 import { productRoutes } from '../../authoring/product.ts';
 import { searchedIn } from '../../deployment/host/find.ts';
@@ -187,7 +187,7 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
       const current = asked.graph ? parseGraph(asked.graph) : undefined;
       const { graph, explanation } = await generateGraph(asked.description, { ai: nodeRuntime().ai, target, calls, stripsFiles: true }, current);
       const designed = parseGraph(graph);
-      completeGui(designed, registry, untouched(current, designed));
+      completeGui(designed, registry);
       // A tool built from nothing is its spec: ✨ writes its files, in order, from what each node really hands on.
       const left = withoutFilesToWrite(designed, current);
       return { graph: designed, explanation: [explanation, ...left].filter(Boolean).join('\n') };
