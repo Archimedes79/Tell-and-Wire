@@ -129,6 +129,29 @@ describe('an answer mapped onto an output definition', () => {
     // Nothing is parsed: an answer that looks like JSON is the text it is.
     expect(await element.execute(summary, {}, answering('{"summary": "x"}'))).toEqual({ summary: '{"summary": "x"}' });
   });
+
+  it('names the shape a JSON answer is held to: the keys and their kinds, whole numbers or not, null where there is nothing', async () => {
+    const { runtime, asked } = recording();
+    const output = 'module.exports = { "rows": [{ "name": "A", "n": 1 }], "note": null };';
+    await element.execute(aiNode({ output_definition: output }), {}, runtime).catch(() => undefined);
+    const orNull = (...types: object[]) => ({ anyOf: [...types, { type: 'null' }] });
+    const row = {
+      type: 'object', additionalProperties: true, required: ['name', 'n'],
+      properties: { name: orNull({ type: 'string' }), n: orNull({ type: 'number' }) },
+    };
+    expect(asked[0].schema).toEqual({
+      type: 'object',
+      required: ['rows', 'note'],
+      properties: {
+        rows: orNull({ type: 'array', items: orNull(row) }),
+        note: orNull({ type: 'string' }, { type: 'number' }, { type: 'boolean' }, { type: 'object', additionalProperties: true }, { type: 'array' }),
+      },
+    });
+
+    // A plain text answer has none.
+    await element.execute(aiNode({ output_definition: 'module.exports = { "summary": "" };' }), {}, runtime);
+    expect(asked.at(-1)).not.toHaveProperty('schema');
+  });
 });
 
 /**

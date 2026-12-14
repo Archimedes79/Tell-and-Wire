@@ -96,6 +96,7 @@ export async function askModel(
     provider: settings.provider,
     model: settings.model,
     ...(settings.temperature === undefined ? {} : { temperature: settings.temperature }),
+    ...(settings.schema ? { schema: settings.schema } : {}),
     ...(files.length ? { files } : {}),
   };
 

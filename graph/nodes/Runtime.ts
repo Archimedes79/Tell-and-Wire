@@ -121,6 +121,8 @@ export interface AiRequest {
   provider?: string;
   model?: string;
   temperature?: number;
+  /** The JSON Schema the answer is to have, for a server that can hold its model to one. The answer is checked all the same. */
+  schema?: Record<string, unknown>;
   /** Pictures and PDFs sent as the files they are, each a base64 `data:` URL (`fileContent.ts`). */
   files?: string[];
   /** When set, the model may call these, and the answer is what it says once it has. */

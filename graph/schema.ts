@@ -106,6 +106,34 @@ export function collectedInterface(schema: Schema, lists: Set<string>, fanned: b
   };
 }
 
+/**
+ * *shape*, what an output definition's example has, as the JSON Schema a model server is held to while it answers
+ * (`AiRequest.schema`): an object with these keys, each of its kind, and nothing one example cannot promise. An example
+ * that held 120 does not promise whole numbers, an object in it may have keys of its own, and every value may be null:
+ * a model with nothing to say is not made to invent something. What is checked after the call is as before (`mismatches`).
+ */
+export function answerSchema(shape: Schema): Record<string, unknown> {
+  return objectSchema(shape, Object.keys(shape.properties ?? {}));
+}
+
+/** The object *shape* describes, *required* of its keys; with no key known, any object. */
+function objectSchema(shape: Schema, required: string[]): Record<string, unknown> {
+  const keys = Object.entries(shape.properties ?? {});
+  if (!keys.length) return { type: 'object' };
+  return { type: 'object', properties: Object.fromEntries(keys.map(([key, one]) => [key, valueSchema(one)])), required };
+}
+
+/** One value of it, or null. `anyOf`, not a list of types: a server's grammar keeps what is inside each that way. */
+function valueSchema(shape: Schema): Record<string, unknown> {
+  const types = shape.type ? [shape.type].flat() : ['string', 'number', 'boolean', 'object', 'array'];
+  const one = (type: string): Record<string, unknown> => {
+    if (type === 'object') return { ...objectSchema(shape, shape.required ?? []), additionalProperties: true };
+    if (type === 'array') return { type, ...(shape.items?.type ? { items: valueSchema(shape.items) } : {}) };
+    return { type: type === 'integer' ? 'number' : type };
+  };
+  return { anyOf: [...types.filter((type) => type !== 'null').map(one), { type: 'null' }] };
+}
+
 /** A JSON type as a sentence says it. */
 const TYPE_WORDS: Record<string, string> = {
   string: 'text', integer: 'a number', number: 'a number', boolean: 'true or false', array: 'a list', object: 'an object', null: 'empty',

@@ -197,7 +197,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `graph/nodes/subgraph/boundary.ts` | Where a graph inside a node meets the node that holds it |
 | `graph/order.ts` | The order a graph runs in: levels over the wires, and how a loop may pass through a data node. |
 | `graph/schedule.ts` | The schedule: the order a graph runs in, and where its nodes stand |
-| `graph/schema.ts` | What a node's outputs look like, written down: its output interface |
+| `graph/schema.ts` | What a node's outputs look like, written down: its output interface, and the JSON Schema a model server is held to |
 | `graph/triggers.ts` | What starts a graph: start points, started by a GUI, a call or by themselves; and which nodes a start point runs. |
 | `graph/usesModel.ts` | Whether running a graph needs an AI: one node of it asks a model |
 | `graph/wiring.ts` | Whether a graph's wiring holds together: every node its own id, every edge between two nodes that exist, on ports those nodes have |

@@ -240,6 +240,11 @@ session answers by name. The **Example** file is what a node before it is shaped
   Each repair shows in the node's activity. A line that dropped, a busy server and an empty answer
   are tried again before any of that (`TW_AI_ATTEMPTS`, `TW_AI_RETRY_DELAY`). Each ask is a call: put
   0 on a node whose model is costly.
+- **A local model is held to the shape.** Where the answer is JSON, `ollama` and `lmstudio` are also
+  handed the shape of `output.js` -- its keys and what kind of thing each holds -- and hold the model
+  to it while it writes. Any value may still be `null`, so a model with nothing to say need not invent
+  something. Not for a node with tools; a server that refuses is asked as before. What comes back is
+  checked all the same.
 - **Tools for the model.** An AI node can let its model call tools while it answers: a web page
   to read, a Word or PDF file in a folder you name. In the node's settings, **Tools the model may
   use → + Add MCP server** lists the servers that come with Tell & Wire (one click for the web
