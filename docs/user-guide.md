@@ -462,7 +462,7 @@ open in the notebook. Details in [notebook.md](notebook.md).
 
 - **A run failed.** Press the word that ends it in the bar -- *error* or *partial*, with **· Report** --
   for the run report: where to look first, in plain words, and a button that copies it to send on.
-- **A run stopped and the GUI shows nothing.** The App tab says where: *The run stopped at "…"* with the reason, and **Show it** opens that node. The nodes after it only had nothing to do because of it.
+- **A run stopped and the GUI shows nothing.** The App tab says where: *The run stopped at "…"* with the reason, and **Show it** opens that node -- and the bar says *Partly failed*, not *Done*. The nodes after it only had nothing to do because of it. A gate (◆) kept shut on purpose is no stop.
 - **A node shows an error, or is skipped.** Open it and press **▶ Try**. A failing example
   says whether `input_example.js` or `output.js` is wrong. **✨ Fix** repairs the body.
 - **Auto generate does nothing or fails.** The bar under the canvas and **⚙ Settings** say what is in the way

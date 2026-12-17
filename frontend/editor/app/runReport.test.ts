@@ -50,6 +50,16 @@ describe('the report of a run', () => {
     expect(report.summary).toContain('could not be reached');
     expect(report.nodes.map((node) => node.status)).toEqual(['success', 'error', 'skipped']);
     expect(report.nodes[2].plain).toBe('Summarize failed, so there was nothing to show.');
+    // A node that had nothing arrive on a wire it needs is where a run stopped too -- not a failure to blame, and no success either.
+    const stuck: ExecutionResult = {
+      status: 'partial', outputs: {},
+      node_results: [
+        { node_id: 'read', status: 'success', inputs: {}, outputs: {} },
+        { node_id: 'ask', status: 'skipped', inputs: {}, outputs: {}, messages: ['Nothing arrived on "Text", which this node needs -- so it had nothing to do.'] },
+      ],
+    };
+    expect(runReport(stuck, nodes)).toMatchObject({ failed: { id: 'ask', status: 'skipped' }, summary: 'It stopped at "Summarize": Nothing arrived on "Text", which this node needs -- so it had nothing to do.' });
+    expect(wentWell(stuck, nodes)).toBe(false);
   });
 
   it('says which node went in part, where a run is partial and none of them failed outright', () => {

@@ -12,7 +12,7 @@
 // correctly and must keep running. What is fatal is an edge to a node that is
 // not there, which can only ever deliver nothing, and two nodes sharing an id.
 
-import type { Graph, GraphNode, Port } from './graph.ts';
+import type { Graph, GraphNode, NodeResult, Port } from './graph.ts';
 import type { Kinds } from './nodes/NodeDefinition.ts';
 import { port } from './nodes/port.ts';
 import { routeProblems, scheduleProblems } from './schedule.ts';
@@ -31,8 +31,18 @@ export interface Problem {
 
 export const names = (ids: Iterable<string>): string => [...ids].map((id) => `"${id}"`).join(', ') || '(none)';
 
-/** How a node that had nothing to do, because a wire it needs brought nothing, says so. Where a run stopped is read by it (`roundWords`). */
+/** How a node that had nothing to do, because a wire it needs brought nothing, says so. */
 export const NOTHING_ARRIVED = 'Nothing arrived';
+
+/**
+ * Where a run gave out: the first node that failed or, where none did, the first with nothing arriving on a wire it needs.
+ * A gate kept shut by design, and what waits on it, is the graph doing what it says, and no stop. The one place that decides:
+ * the executor makes the run's status of it, the round line and the report name the node by it.
+ */
+export function stoppedAt<T extends Pick<NodeResult, 'status' | 'messages'>>(results: readonly T[]): T | undefined {
+  return results.find((one) => one.status === 'error')
+    ?? results.find((one) => one.status === 'skipped' && !!one.messages?.[0]?.startsWith(NOTHING_ARRIVED));
+}
 
 /**
  * The value under *field* -- a path, `folder` or `file.content` -- of what

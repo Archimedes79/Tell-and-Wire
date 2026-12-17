@@ -130,8 +130,9 @@ describe('a cell done by code', () => {
     const made = windowsToGraph(doc);
     expect(problemsIn(made)).toEqual([]);
     const session = await Session.open(made, { runtime, gui: guiHooks });
-    const result = await session.run({ node_id: 'summarize', port_id: 'data' }, { by: 'summarize_run' });
+    const result = await session.run({ node_id: 'summarize', port_id: 'data' }, { by: 'summarize_run', values: { summarize_in_text: 'a long text' } });
     expect(result.status).toBe('success');
+    expect(result.node_results.find((one) => one.node_id === 'summarize_code')).toMatchObject({ status: 'success' });
 
     // Kept across a switch, and a switch to a model does not erase it.
     doc = patchStep(doc, 'summarize', 1, { code: 'function run(inputs) { return { code: 1 }; }' });

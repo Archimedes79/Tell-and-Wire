@@ -32,7 +32,7 @@ describe('a node with nothing to do', () => {
     ],
   });
 
-  it('is left alone when a wired, required input brought nothing -- and the run is still a success', async () => {
+  it('is left alone when a wired, required input brought nothing -- and the run is not a success: it stopped there', async () => {
     // ▶ Run on a chat nobody has typed into. Asking the model "User:" is not
     // a question, and its answer would be written into the conversation.
     let asked = 0;
@@ -40,7 +40,9 @@ describe('a node with nothing to do', () => {
       registry, runtime: runtime({ ai: { complete: async () => { asked += 1; return 'hm'; } } }),
     });
     expect(asked).toBe(0);
-    expect(result.status).toBe('success');
+    // The round line says "stopped at" the node (`stoppedAt`); the status and the error say the same, or the header would say "Done".
+    expect(result.status).toBe('partial');
+    expect(result.error).toMatch(/^ai node "ai": Nothing arrived on "message"/);
     expect(result.node_results.find((r) => r.node_id === 'ai')).toMatchObject({ status: 'skipped' });
     // Nothing reached the end point, so the chat that shows it is handed nothing.
     expect(result.node_results.find((r) => r.node_id === 'reply')).toMatchObject({ status: 'skipped' });

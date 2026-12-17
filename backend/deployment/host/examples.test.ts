@@ -34,6 +34,8 @@ import { writeBundle } from '../../editor/project/deploy/bundle.ts';
 const REPO = resolve(__dirname, '..', '..', '..');
 const EXAMPLES = readdirSync(resolve(REPO, 'examples'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && entry.name !== 'data').map((entry) => entry.name).sort();
+// The chat has nothing to answer until someone writes: a run of everything on its defaults stops at its assistant, and says so.
+const WAITS = new Set(['chat']);
 
 /**
  * An endpoint that answers with a summary of what it was sent, in plain text --
@@ -134,7 +136,7 @@ describe('every example', () => {
     for (const name of EXAMPLES) {
       const result = await (await Session.open(await load(name), { runtime, gui: guiHooks })).run(null);
       expect(result.node_results.filter((n) => n.status === 'error').map((n) => `${n.node_id}: ${n.error}`), name).toEqual([]);
-      expect(result.status, name).toBe('success');
+      expect(result.status, name).toBe(WAITS.has(name) ? 'partial' : 'success');
       // Nor is a node handed something other than its input_example.js says: a shipped tool does not warn about itself.
       expect(result.node_results.flatMap((n) => n.messages ?? []).filter((said) => said.startsWith('Does not fit its input_example.js')), name).toEqual([]);
     }
@@ -147,8 +149,8 @@ describe('every example', () => {
         await writeBundle(await loadGraph(resolve(REPO, 'examples', name)), dir, { dataFrom: REPO });
         const { code, out, err } = await runBundle(dir);
         expect(err, name).not.toMatch(/no such file|ENOENT/i);
-        expect(code, `${name}: ${err.slice(-1500)}`).toBe(0);
-        expect(JSON.parse(out).status, name).toBe('success');
+        expect(code, `${name}: ${err.slice(-1500)}`).toBe(WAITS.has(name) ? 1 : 0);
+        expect(JSON.parse(out).status, name).toBe(WAITS.has(name) ? 'partial' : 'success');
       } finally {
         await rm(dir, { recursive: true, force: true });
       }

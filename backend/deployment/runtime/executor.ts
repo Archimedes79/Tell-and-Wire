@@ -38,7 +38,7 @@ import { parseTable, placesOf, scheduleProblems, stepsOf } from '../../../graph/
 import type { LastOutputs } from './reuse.ts';
 import type { Latch } from './latch.ts';
 import { mismatches } from '../../../graph/schema.ts';
-import { ERROR_PORT, NESTING_LIMIT, NOTHING_ARRIVED, fatalProblems, fieldOf, unrunnable } from '../../../graph/wiring.ts';
+import { ERROR_PORT, NESTING_LIMIT, NOTHING_ARRIVED, fatalProblems, fieldOf, stoppedAt, unrunnable } from '../../../graph/wiring.ts';
 import { runners as realRunners } from './nodes/registry.ts';
 import type { NodeRunner, Runners } from './nodes/NodeRunner.ts';
 import { messageOf } from '../../../graph/errors.ts';
@@ -409,9 +409,11 @@ export async function executeGraph(graph: Graph, options: RunOptions): Promise<E
   for (const nodeId of held) outputs.delete(nodeId);
   settleMemory(graph, handed, results, registry);
 
+  // A run that stopped for want of what a node needs went well in no part: not a success, though nothing failed.
+  const stuck = failed.size ? undefined : stoppedAt(results);
   const status: ExecutionResult['status'] = signal?.aborted
     ? 'cancelled'
-    : failed.size === 0 && partial.size === 0
+    : failed.size === 0 && partial.size === 0 && !stuck
       ? 'success'
       : failed.size === (only?.size ?? nodes.length) ? 'error' : 'partial';
 
@@ -419,7 +421,7 @@ export async function executeGraph(graph: Graph, options: RunOptions): Promise<E
     status,
     node_results: results,
     outputs: finalOutputs(nodes, outputs, registry),
-    error: failed.size ? failureSummary(results, byId, failed) : null,
+    error: failed.size ? failureSummary(results, byId, failed) : stuck ? `${nodeName(byId.get(stuck.node_id)!)}: ${stuck.messages![0]}` : null,
   };
 }
 

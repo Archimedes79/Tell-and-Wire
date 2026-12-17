@@ -11,6 +11,7 @@
 
 import type { ExecutionResult, GraphNode, NodeResult } from '../document/graph';
 import { registry } from '../../../graph/nodes/registry.ts';
+import { stoppedAt } from '../../../graph/wiring.ts';
 
 export type ReportStatus = 'success' | 'partial' | 'error' | 'skipped' | 'held';
 
@@ -33,7 +34,7 @@ export interface RunReport {
   /** One sentence: how the run went, and where it stopped when it did. */
   summary: string;
   nodes: ReportNode[];
-  /** The first node that failed, where there is one: where to look first. */
+  /** Where it gave out, where it did -- the first node that failed or had nothing arrive: where to look first. */
   failed?: ReportNode;
   /** Every node ran and nothing is to be remarked: a run that ended in success with an empty table is not this. */
   well: boolean;
@@ -132,7 +133,10 @@ export function runReport(result: ExecutionResult & { fresh?: string[] }, nodes:
   const bareIds = bareEnds(result, nodes);
   const bare = reported.filter((node) => bareIds.includes(node.id));
   for (const node of bare) node.plain = 'Nothing arrived here: what it shows is empty.';
-  const failed = reported.find((node) => node.status === 'error');
+  // Where it gave out: a node that failed or, where none did, one that had nothing arrive (`stoppedAt`, which the run's status is made of).
+  const ofThisRound = result.fresh ? result.node_results.filter((one) => result.fresh!.includes(one.node_id)) : result.node_results;
+  const stopped = stoppedAt(ofThisRound)?.node_id;
+  const failed = reported.find((node) => node.id === stopped);
   const done = reported.filter((node) => node.status === 'success' || node.status === 'partial').length;
   const partly = reported.filter((node) => node.status === 'partial');
   // A node that ran and handed on something other than what its output.js says: what comes after it reads keys that are not there,
@@ -155,6 +159,7 @@ export function runReport(result: ExecutionResult & { fresh?: string[] }, nodes:
       + 'Tick "Include what went in and out" in the report to see what each node handed on.';
   } else if (result.status === 'success') summary = `It went well: ${done} of ${reported.length} nodes ran.`;
   else if (result.status === 'cancelled') summary = 'It was stopped before it was done.';
+  else if (failed?.status === 'skipped') summary = `It stopped at "${failed.label}": ${failed.plain ?? ''}`.trim();
   else if (failed) summary = `${result.status === 'partial' ? 'Part of it worked, but' : 'It stopped:'} "${failed.label}" failed. ${failed.plain ?? ''}`.trim();
   else if (result.status === 'partial' && partly.length) summary = `It ran, but part of it failed: ${partly.map((node) => `"${node.label}"`).join(', ')}. ${partly[0].plain ?? ''}`.trim();
   else summary = result.error ? `It failed: ${explain(result.error)}` : 'It did not finish.';
