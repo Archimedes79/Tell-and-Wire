@@ -208,11 +208,11 @@ export const EDITOR_API = {
   /** Who this is, and the way to the notebook (`backend/authoring/productApi.ts`). */
   ...PRODUCT_API,
 
-  /** One node on the inputs given, as a run runs it: files read, lists fanned out. How the editor reads a file the way a run does. */
+  /** One node on the inputs given, as a run runs it: files read, lists fanned out. How the editor lists a folder the way a run does. */
   runNode: route<OnNode & { inputs: Record<string, unknown> }, NodeResult>('POST', '/api/execute/node'),
 
-  /** What would arrive at a node: what feeds it is run, the node is not. */
-  nodeInputs: route<OnNode, { inputs: Record<string, unknown>; error: string | null; doubts?: string[] }>('POST', '/api/execute/inputs'),
+  /** What would arrive at a node, and what the files say that it reads: what feeds it is run, the node is not. */
+  nodeInputs: route<OnNode, { inputs: Record<string, unknown>; texts: Record<string, string>; unread: Record<string, string>; error: string | null; doubts?: string[] }>('POST', '/api/execute/inputs'),
 
   /** ▶ Try: one call of a node on the example in its input_example.js, held to its output.js. */
   testNode: route<OnNode, ExampleRun>('POST', '/api/execute/example'),

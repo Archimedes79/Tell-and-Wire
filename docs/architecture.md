@@ -510,7 +510,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `frontend/editor/graph/writing/graphSweep.ts` | Generating a whole graph, front to back |
 | `frontend/editor/graph/writing/perItem.ts` | "Run once per item", and "whole list" beside it: how a node takes the lists that arrive, set on its ports and its settings together |
 | `frontend/editor/graph/writing/pull.ts` | Pull as the editor does it: what feeds each input of a node and where each output is written, read off the graph. |
-| `frontend/editor/graph/writing/readAsRun.ts` | Files, read the way a run reads them |
+| `frontend/editor/graph/writing/readAsRun.ts` | Folders, listed the way a run lists them |
 | `frontend/editor/graph/writing/useGenerate.ts` | Run a generation and keep what is being written, and said when it was stopped. |
 | `frontend/editor/graph/writing/useTyped.ts` | The text of a box whose stored form comes back tidied, kept as it is typed. |
 | `frontend/editor/gui/ApplicationView.tsx` | The application Run starts, shown: the tool as its recipient gets it, on the document being edited. |
@@ -926,7 +926,7 @@ For the editor only; a package leaves `backend/editor/` behind, so it answers no
 | `POST /api/runtime/hold` | Hand the document being edited to the session, which goes on with it |
 | `POST /api/runtime/application/start`, `POST /api/runtime/application/stop` | ▶ Run and ■ Stop: the clock and what starts by itself |
 | `POST /api/execute/node` | One node on given inputs |
-| `POST /api/execute/inputs` | What would arrive at a node now: what Pull takes its example from |
+| `POST /api/execute/inputs` | What would arrive at a node now, and what the files it reads say: what Pull takes its example from |
 | `POST /api/execute/example` | ▶ Try: a node on the example its input_example.js holds |
 | `POST /api/graphs/rounds/keep` | Keep a round that ran through as a test of the project |
 | `POST /api/ai/generate`, `GET /api/ai/generate/progress` | ✨: write one of a node's files from the standard prompt and what was said to its chat (`ask`), or change the file there is as said (`refine.change`), and watch it being written |
@@ -961,7 +961,7 @@ serves one session: what every node made last lives in it between rounds.
 | `node` | `graph`, `node`, optionally `inputs` | the inputs it ran on, and its result |
 | `example` | `graph`, `node`, `offline` | how it did on the example its definitions hold |
 | `test` | `graph`, `offline`, `only` | every node's example, at every depth |
-| `arriving` | `graph`, `node` | what would arrive at it, and the upstream run |
+| `arriving` | `graph`, `node` | what would arrive at it, what the files say that its inputs read (`texts`; `unread`: why not), and the upstream run |
 | `forget` | -- | nothing: what it keeps between rounds is gone (a reset) |
 | `stop` | `of`: the request to stop | whether there was one; the stopped request still answers |
 

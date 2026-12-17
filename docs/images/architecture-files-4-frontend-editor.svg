@@ -450,7 +450,7 @@
 <text class="r" x="498" y="1585">is written, read off the graph.</text>
 <line class="row" x1="490" x2="902" y1="1591.5" y2="1591.5"/>
 <text class="f" x="490" y="1607.5">readAsRun.ts</text>
-<text class="r" x="498" y="1622">Files, read the way a run reads them</text>
+<text class="r" x="498" y="1622">Folders, listed the way a run lists them</text>
 <line class="row" x1="490" x2="902" y1="1628.5" y2="1628.5"/>
 <text class="f" x="490" y="1644.5">useGenerate.ts</text>
 <text class="r" x="498" y="1659">Run a generation and keep what is being written, and said when it was stopped.</text>

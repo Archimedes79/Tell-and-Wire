@@ -71,11 +71,11 @@ export function problemsIn(graph: Graph, inside = '', depth = 0): Problem[] {
     // arrives: on a node no list reaches, "once per item" means nothing.
     const listArrives = graph.edges.some((edge) => {
       if (edge.target_node_id !== node.id) return false;
-      // Of what a start point is sent: a list where the block it names sends one, whole.
+      // Of what a start point is sent: a list where the block it names sends one.
       const field = node.inputs.find((port) => port.id === edge.target_port_id)?.field;
       if (field) {
         const sender = fieldSender(graph, edge.source_node_id, field);
-        return !field.includes('.') && !!sender && widgetElement(sender.kind)?.sends(sender)?.list === true;
+        return !!sender && widgetElement(sender.kind)?.sends(sender)?.list === true;
       }
       const source = graph.nodes.find((candidate) => candidate.id === edge.source_node_id);
       const ports = source && (registry.node(source.node_type)?.derivedPorts(source, registry)?.outputs ?? source.outputs);

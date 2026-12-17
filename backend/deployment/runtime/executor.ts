@@ -575,6 +575,33 @@ export async function inputsFor(
 }
 
 /**
+ * What the files say that *inputs* name on the ports of a node that read one -- of a list, its first file --, and why one could
+ * not be read. Read as a run of *graph* reads them: from where the person pointed, which its start points were sent
+ * (`namingPaths`), so a file they chose is read wherever it is, and a path code made is not.
+ */
+export async function textsFor(
+  graph: Graph,
+  nodeId: string,
+  inputs: Record<string, unknown>,
+  options: RunOptions,
+): Promise<{ texts: Record<string, string>; unread: Record<string, string> }> {
+  const texts: Record<string, string> = {};
+  const unread: Record<string, string> = {};
+  const node = graph.nodes.find((one) => one.id === nodeId);
+  const { files } = namingPaths(options.runtime, graph, options.registry);
+  for (const port of node ? filePorts(node, options.registry) : []) {
+    const path = [inputs[port]].flat().find((one) => typeof one === 'string' && one.trim());
+    if (!path) continue;
+    try {
+      texts[port] = String((await readPorts({ [port]: path }, [port], files))[port]);
+    } catch (error) {
+      unread[port] = messageOf(error);
+    }
+  }
+  return { texts, unread };
+}
+
+/**
  * Run one node by itself, on inputs someone supplies.
  *
  * For trying a node out while writing it: the prompt against last run's

@@ -121,7 +121,7 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
       const runtime = nodeRuntime();
       // What would arrive is what the GUI sends its start points now.
       await startFromGui(graph, runtime, registry);
-      const { inputs, upstream } = await tries().arriving({ graph, node: String(asked.node_id ?? '') });
+      const { inputs, texts, unread, upstream } = await tries().arriving({ graph, node: String(asked.node_id ?? '') });
       const failed = upstream.node_results.find((result) => result.status === 'error');
       // What else is to be known of where an example came from: a node that failed in part, one whose result does not fit
       // its files, and one that was not run again -- without saying it, an example is taken for proof that they work now.
@@ -132,7 +132,7 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
         const off = result.messages?.find((message) => message.startsWith('Does not fit'));
         return off ? [`"${name}": ${off}`] : [];
       });
-      return { inputs, error: failed ? `${failed.node_id}: ${failed.error}` : null, ...(doubts.length ? { doubts } : {}) };
+      return { inputs, texts, unread, error: failed ? `${failed.node_id}: ${failed.error}` : null, ...(doubts.length ? { doubts } : {}) };
     },
 
     openGraph: (asked) => onFile(asked.path, 'load', (path) => project.loadGraph(path)),

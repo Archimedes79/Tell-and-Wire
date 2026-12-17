@@ -118,6 +118,29 @@ describe('pulling what would arrive at a node', () => {
     expect((await pull()).doubts).toEqual([expect.stringContaining('"Made" was not run again')]);
   });
 
+  it('reads the first file of a folder chosen outside the tool\'s own, and not one whose path a node made up', async () => {
+    await writeFile(join(dir, 'a.txt'), 'from my own folder');
+    const reading = (id: string, wired: object) => ({ id, node_type: 'code', label: id, outputs: [], config: {}, inputs: [{ id: 'file', name: 'file', kind: 'input', data_type: 'file_path', ...wired }] });
+    const pull = (node_id: string, folder: string, field = 'folder') => routes.nodeInputs!({
+      metadata: { name: 'p', description: '', gui_scheme: 'night' },
+      nodes: [
+        { id: 'go', node_type: 'start', label: 'Go', config: { started_by: 'gui' } },
+        { id: 'made', node_type: 'code', label: 'Made', inputs: [], outputs: [{ id: 'path', name: 'path', kind: 'output', data_type: 'any' }], config: { code: `function run() { return { path: ${JSON.stringify(join(dir, 'a.txt'))} }; }` } },
+        reading('chosen', { field, multi: true }), reading('followed', {}),
+      ],
+      edges: [
+        { id: 'a', source_node_id: 'go', source_port_id: 'data', target_node_id: 'chosen', target_port_id: 'file' },
+        { id: 'b', source_node_id: 'made', source_port_id: 'path', target_node_id: 'followed', target_port_id: 'file' },
+      ],
+      gui: { blocks: [{ id: 'folder', kind: 'input_picker', mode: 'directory', value: folder, extensions: '.txt', sends_to: ['go'] }] },
+      node_id,
+    } as never, loopback) as Promise<{ texts: Record<string, string>; unread: Record<string, string> }>;
+    expect(await pull('chosen', dir)).toMatchObject({ texts: { file: 'from my own folder' }, unread: {} });
+    // A model often names a part of the folder: a list has none, and is what is meant.
+    expect(await pull('chosen', dir, 'folder.content')).toMatchObject({ texts: { file: 'from my own folder' } });
+    expect(await pull('followed', '')).toMatchObject({ texts: {}, unread: { file: expect.stringContaining('nobody chose it') } });
+  });
+
   it('starts the GUI\'s start points on what the GUI holds, hands on what arrives, and names the node upstream that failed', async () => {
     const shouting = (code: string) => ({
       metadata: { name: 'p', description: '', gui_scheme: 'night' },

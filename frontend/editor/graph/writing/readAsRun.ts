@@ -1,13 +1,11 @@
-// Files, read the way a run reads them.
+// Folders, listed the way a run lists them.
 //
-// A data node can hold what a file says, and a folder listing shows the files
-// a start point or a picker lists. Each of those is a read, and each is done by the node's own
+// A folder listing shows the files a start point or a picker lists. It is done by the node's own
 // runner, run on its own by the route a run of one node uses (`runNode`): the same
-// path resolved against the same folder, the same text read, the same
-// extensions and recursion applied to a listing. A second way of reading a
-// file here would be a second answer to "what does the node get".
+// path resolved against the same folder, the same extensions and recursion
+// applied. A second way of listing here would be a second answer to "what does the node get".
 
-import type { GraphNode, GuiWidget, NodeResult } from '../../document/graph';
+import type { GraphNode, GuiWidget } from '../../document/graph';
 import { call } from '../../api/client';
 import { START_PORT } from '../../../../graph/triggers.ts';
 import { NODE_KINDS } from '../../document/model/nodeKinds';
@@ -15,21 +13,14 @@ import { derivedNodePorts } from '../../document/model/ports';
 import { useGraphStore } from '../../document/store/graphStore';
 
 /**
- * A node, run by itself: nothing else of the graph is sent or run, with the
- * graph's metadata as a run has it.
- */
-function runAlone(node: GraphNode, inputs: Record<string, unknown>): Promise<NodeResult> {
-  const graph = { metadata: useGraphStore.getState().metadata, nodes: [node], edges: [] };
-  return call('runNode', { ...graph, node_id: node.id, inputs });
-}
-
-/**
- * What *node* hands on, run by itself on *inputs*. A failure is thrown, not
+ * What *node* hands on, run by itself: nothing else of the graph is sent or run, with the
+ * graph's metadata as a run has it. A failure is thrown, not
  * caught: a node told to catch its failures puts the reason on its error port
  * and hands on nothing, so a folder that does not exist was listed as "0 files".
  */
-async function readAlone(node: GraphNode, inputs: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
-  const result = await runAlone(node, inputs);
+async function readAlone(node: GraphNode): Promise<Record<string, unknown>> {
+  const graph = { metadata: useGraphStore.getState().metadata, nodes: [node], edges: [] };
+  const result = await call('runNode', { ...graph, node_id: node.id, inputs: {} });
   if (result.status === 'error') throw new Error(result.error || 'It could not be read.');
   return result.outputs ?? {};
 }
@@ -61,23 +52,6 @@ export async function listBlockAsRun(widget: GuiWidget): Promise<string[]> {
       path: String(widget.value ?? ''), extensions: widget.extensions ?? '', recursive: widget.recursive === true,
     },
   });
-}
-
-/**
- * The text of the file at *path*, as a run hands it to an input that reads
- * it -- a Word document as its text, a picture as the file itself -- by a code
- * node with such an input, run on its own: the run's one way of reading a file.
- */
-export async function textAsRun(path: string): Promise<string> {
-  const code = NODE_KINDS.code.create('reader');
-  const reader: GraphNode = {
-    ...code,
-    inputs: [{ id: 'file', name: 'file', kind: 'input', data_type: 'file_path', multi: false, required: true, description: '' }],
-    outputs: [{ id: 'text', name: 'text', kind: 'output', data_type: 'any', multi: false, required: false, description: '' }],
-    config: { ...code.config, code: 'function run(inputs) { return { text: inputs.file }; }' },
-  };
-  const { text } = await readAlone(reader, { file: path });
-  return typeof text === 'string' ? text : JSON.stringify(text);
 }
 
 /** What a node is handed when the files are read: JSON when it is JSON, the text otherwise. */

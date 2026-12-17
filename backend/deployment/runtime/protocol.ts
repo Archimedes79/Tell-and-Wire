@@ -159,7 +159,8 @@ export interface GraphCore {
   node(asked: NodeAsked, signal?: AbortSignal): Promise<{ inputs: Record<string, unknown>; result: NodeResult }>;
   example(asked: ExampleAsked, signal?: AbortSignal): Promise<ExampleRun>;
   test(asked: TestAsked, signal?: AbortSignal): Promise<Tested>;
-  arriving(asked: ArrivingAsked, signal?: AbortSignal): Promise<{ inputs: Record<string, unknown>; upstream: ExecutionResult }>;
+  /** *texts*: what the files say that an input reads, by port; *unread*: why one could not be read. */
+  arriving(asked: ArrivingAsked, signal?: AbortSignal): Promise<{ inputs: Record<string, unknown>; texts: Record<string, string>; unread: Record<string, string>; upstream: ExecutionResult }>;
   /** Forget what it keeps between rounds: a reset. */
   forget(): Promise<void>;
   /** Let it go: a core of its own process ends. */

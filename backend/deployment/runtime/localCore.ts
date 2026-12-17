@@ -10,7 +10,7 @@
 import type { Graph, GraphNode } from '../../../graph/graph.ts';
 import type { ProgressEvent, Runtime } from '../../../graph/nodes/Runtime.ts';
 import { registry } from '../../../graph/nodes/registry.ts';
-import { executeGraph, inputsFor, runNodeAlone } from './executor.ts';
+import { executeGraph, inputsFor, runNodeAlone, textsFor } from './executor.ts';
 import { triggeredNodes } from '../../../graph/triggers.ts';
 import { Latch } from './latch.ts';
 import { LastOutputs } from './reuse.ts';
@@ -83,8 +83,11 @@ export function localCore(options: LocalCoreOptions = {}): GraphCore {
       return testGraph(asked.graph, { runtime: () => runtimeFor(silent), registry, offline: asked.offline, only: asked.only, signal, windows: asked.windows });
     },
 
-    arriving(asked, signal) {
-      return inputsFor(structuredClone(asked.graph), asked.node, { runtime: runtimeFor(silent), registry, reuse, signal, windows: asked.windows });
+    async arriving(asked, signal) {
+      const graph = structuredClone(asked.graph);
+      const options = { runtime: runtimeFor(silent), registry, reuse, signal, windows: asked.windows };
+      const came = await inputsFor(graph, asked.node, options);
+      return { ...came, ...await textsFor(graph, asked.node, came.inputs, options) };
     },
 
     async forget() {

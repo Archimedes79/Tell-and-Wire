@@ -19,13 +19,10 @@ import { filePorts } from '../../../../graph/fileInputs.ts';
 import { readingWires } from '../../../../graph/order.ts';
 import { graphEdge } from '../../document/model/wires';
 import { RUN_PORT } from '../../../../graph/triggers.ts';
-import { messageOf } from '../../../../graph/errors.ts';
 import { ERROR_PORT, fieldOf } from '../../../../graph/wiring.ts';
 import { registry } from '../../../../graph/nodes/registry.ts';
 import { designs } from '../../../../graph/authoring/nodes/registry.ts';
-import { firstPath } from './exampleFile';
 import { runsPerItem } from './perItem';
-import { textAsRun } from './readAsRun';
 
 /** Whether any input of *node* is wired: there is something to pull. */
 export const pullable = (node: GraphNode, edges: Wire[]): boolean =>
@@ -76,19 +73,7 @@ export interface Arrived {
  */
 export async function arrivedAt(node: GraphNode, graph: Graph): Promise<Arrived> {
   const got = await call('nodeInputs', { ...graph, node_id: node.id });
-  if (got.error) return { inputs: {}, texts: {}, unread: {}, error: got.error };
-  const texts: Record<string, string> = {};
-  const unread: Record<string, string> = {};
-  for (const port of filePorts(node, registry)) {
-    const path = firstPath(got.inputs[port]);
-    if (!path) continue;
-    try {
-      texts[port] = await textAsRun(path);
-    } catch (error) {
-      unread[port] = messageOf(error);
-    }
-  }
-  return { inputs: got.inputs, texts, unread, error: null, doubts: got.doubts };
+  return got.error ? { inputs: {}, texts: {}, unread: {}, error: got.error } : got;
 }
 
 /** Whether *value* is nothing to show a node: absent, or an empty text, list or object. */

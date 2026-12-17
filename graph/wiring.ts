@@ -39,7 +39,7 @@ export const NOTHING_ARRIVED = 'Nothing arrived';
  * arrived: of a start point's package, one of the values its sender sent; of
  * anything else, a key of it. Nothing there is undefined: nothing arrived.
  * A text, a number or a list has no keys, and is itself the part asked for: a model
- * that wires a list on and names "pantry.ingredients" of it means the list.
+ * that wires a list on and names "pantry.ingredients" of it means the list, and so it does with "folder.files" of a package.
  */
 export function fieldOf(value: unknown, field: string): unknown {
   const isPackage = !!value && typeof value === 'object' && 'event' in value && 'values' in value;
@@ -47,6 +47,7 @@ export function fieldOf(value: unknown, field: string): unknown {
   let at: unknown = isPackage ? (value as { values: unknown }).values : value;
   for (const key of field.split('.')) {
     if (!at || typeof at !== 'object') return undefined;
+    if (Array.isArray(at) && !(key in at)) return at;
     at = (at as Record<string, unknown>)[key];
   }
   return at;
