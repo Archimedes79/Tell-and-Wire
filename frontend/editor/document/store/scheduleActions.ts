@@ -112,15 +112,15 @@ export function scheduleActions(
       });
     },
 
-    clearAim: () => {
-      if (get().aim) get().springBack();
+    clearAim: (held) => {
+      if (get().aim) get().springBack(held);
     },
 
-    springBack: () => {
+    springBack: (held) => {
       const s = get();
       set((state) => {
         state.aim = null;
-        moveCards(state, placed(s.table, nodesOf(s)));
+        moveCards(state, placed(s.table, nodesOf(s)), held);
       });
     },
 

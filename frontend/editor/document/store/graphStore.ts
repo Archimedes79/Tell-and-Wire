@@ -187,10 +187,10 @@ export interface GraphStore {
    * it would be pulled to. While it is held over the space between two columns, the columns after it slide over.
    */
   aimCard: (id: string, centre: { x: number; y: number }) => void;
-  /** The card in the hand let go with nothing to land on: everything back where the table says. */
-  clearAim: () => void;
-  /** Every card back where the table says: cards dragged together are not put anywhere, they only spring back. */
-  springBack: () => void;
+  /** Nothing to land on for a card in the hand: everything back where the table says -- but for *held*, the card still in the hand. */
+  clearAim: (held?: string) => void;
+  /** Every card back where the table says -- but for *held*, a card still in the hand: cards dragged together are not put anywhere, they only spring back. */
+  springBack: (held?: string) => void;
   /** The card *id* let go: put where it was aimed at, as one change of the table. */
   dropCard: (id: string) => void;
   /** Where a card brought to the point *point* of the canvas would go. */

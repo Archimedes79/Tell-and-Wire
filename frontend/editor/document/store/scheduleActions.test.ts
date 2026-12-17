@@ -63,6 +63,13 @@ describe('the schedule in the store', () => {
     expect(rows()).toEqual(['a b . c', '. . d .']);
     store().undo();
     expect(rows()).toEqual(['a b c', '. d .']);
+    // Held where it has nothing to land on: what had slid over is back, and the card in the hand stays where the hand has it.
+    store().aimCard('d', { x: (grid.cols[1].right + grid.cols[2].left) / 2, y: grid.rows[1].centre });
+    store().setRFNodes(store().rfNodes.map((n) => (n.id === 'd' ? { ...n, position: { x: 5, y: 5 } } : n)));
+    store().clearAim('d');
+    expect([store().aim, at('c').x, at('d')]).toEqual([null, 910, { x: 5, y: 5 }]);
+    store().springBack();
+    expect(at('d')).toEqual({ x: 490, y: 401 });
     // Left of a it may not stand: pulled to the nearest cell it may, in its own column.
     store().aimCard('d', { x: -500, y: 0 });
     expect(store().aim).toMatchObject({ opens: null, target: { kind: 'cell', c: 1, r: 1 } });
