@@ -2,7 +2,7 @@ import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { Handle, NodeResizeControl, Position, NodeProps, useStore, useUpdateNodeInternals } from 'reactflow';
 import type { RFNodeData } from '../../document/store/nodeData';
-import type { GraphNode, GuiWidget, NodeResult, Port } from '../../document/graph';
+import type { NodeResult, Port } from '../../document/graph';
 import { useGraphStore, useNodeWork, useRoundIsGoing } from '../../document/store/graphStore';
 import { dropOnto } from '../../document/model/wires';
 import { NODE_BUILDERS } from '../../elements/registry';
@@ -18,6 +18,7 @@ import { RUN_PORT } from '../../../../graph/triggers.ts';
 import ResultPreview, { ErrorPreview } from './ResultPreview';
 import Button from '../../../deployment/gui/kit/ui/Button';
 import { useIsWriting } from '../writing/useGenerate';
+import BlockNames from '../views/BlockNames';
 
 // Colour AND a glyph: a red/green 8px dot is unreadable both to a screen
 // reader and to a colour-blind user scanning a canvas for the failed node.
@@ -83,30 +84,13 @@ function PortDot({ port, type, side, top, lit, fires }: {
   );
 }
 
-/** The blocks *blocks* name, by their labels: "Go, Length". */
-const labelsOf = (blocks: GuiWidget[]): string => blocks.map((block) => block.label || block.id).join(', ');
-
-/**
- * What the GUI says of a start or an end point, in a line: which blocks fire
- * it and send to it, or show it -- what the card cannot otherwise show, since
- * nothing is wired between the GUI and the graph.
- */
-function guiLine(node: GraphNode, gui: GuiWidget[]): string | undefined {
-  const { fire, send, show } = blocksAt(gui, node.id);
-  const said = [
-    fire.length ? `⚡ ${labelsOf(fire)}` : '',
-    send.length ? `sent ${labelsOf(send)}` : '',
-    show.length ? `shown on ${labelsOf(show)}` : '',
-  ].filter(Boolean);
-  return said.length ? said.join(' · ') : undefined;
-}
-
 /**
  * A node on the canvas: one card for every kind -- its kind's icon in its
  * colour, its heading, a row for each port with the port's name and its dot on
  * the edge, and below them what it holds or made: after a run how it went and
- * a small picture of what it made, and for a start or end point which blocks of
- * the GUI connect to it. What it should do is its tooltip; the rest of it is
+ * a small picture of what it made, for a start point which blocks of the GUI
+ * start it, and for an end point where its value goes: the blocks that show
+ * it, the file it writes. What it should do is its tooltip; the rest of it is
  * the node view's. A click chooses it, a double-click opens it (the canvas's
  * `onNodeDoubleClick`), and the card chosen wears the accent.
  */
@@ -145,8 +129,14 @@ const GraphNodeView = memo(({ id, data, selected }: NodeProps<RFNodeData>) => {
     ? executionResult.messages?.[0] ?? status?.title
     : status?.title;
   // Where a run begins: its ports are events, and nothing gates it.
-  const events = new Set(registry.node(graphNode.node_type)?.eventPorts(graphNode as never) ?? []);
-  const connected = useGraphStore((s) => guiLine(graphNode, s.gui));
+  const kind = registry.node(graphNode.node_type);
+  const events = new Set(kind?.eventPorts(graphNode as never) ?? []);
+  // Which blocks of the GUI fire it, send to it or show it: what the card
+  // cannot otherwise show, since nothing is wired between the GUI and the graph.
+  const { fire, send, show } = blocksAt(useGraphStore((s) => s.gui), graphNode.id);
+  // Where a branch ends: an end point says where its value goes, also when that is nowhere.
+  const ends = !!kind?.isResult;
+  const inside = useGraphStore((s) => s.subgraphStack.length > 0);
   const summary = builder?.canvasSummary?.(graphNode);
   const Icon = builder?.icon;
   // What it is, for the pointer: its heading, its kind and id, then what it should do.
@@ -203,7 +193,7 @@ const GraphNodeView = memo(({ id, data, selected }: NodeProps<RFNodeData>) => {
 
   const failedDrop = statusTone('error');
   const rows = Math.max(graphNode.inputs.length, graphNode.outputs.length);
-  const hasFoot = !!connected || summary !== undefined || shown.length > 0 || !!failure || takesWire || !!dropFailed;
+  const hasFoot = ends || fire.length + send.length + show.length > 0 || summary !== undefined || shown.length > 0 || !!failure || takesWire || !!dropFailed;
 
   return (
     <div
@@ -306,16 +296,38 @@ const GraphNodeView = memo(({ id, data, selected }: NodeProps<RFNodeData>) => {
           // What the card holds or made sits on a quiet band of its own, under a hairline.
           style={{ borderTop: `1px solid ${LINE}`, background: RAISE, borderRadius: '0 0 11px 11px' }}
         >
-          {/* Which blocks of the GUI fire it, send to it or show it. */}
-          {connected && (
-            <div className="truncate text-xs" style={{ color: MUTED }} title={connected}>
-              {connected}
+          {/* Which blocks of the GUI fire a start point and send to it. */}
+          {fire.length + send.length > 0 && (
+            <div className="break-words text-xs" style={{ color: MUTED }}>
+              {fire.length > 0 && <>⚡ <BlockNames blocks={fire} /></>}
+              {fire.length > 0 && send.length > 0 && ' · '}
+              {send.length > 0 && <>sent <BlockNames blocks={send} /></>}
+            </div>
+          )}
+
+          {/* Where its value goes, a line each: the blocks that show it and,
+              for an end point, the graph above (inside a node's graph) and the
+              file or folder it writes (its summary) -- or that nothing takes it. */}
+          {(ends || show.length > 0) && (
+            <div className="flex flex-col gap-0.5 break-words text-xs font-medium" style={{ color: TEXT }}>
+              {show.length > 0 && <div>→ GUI: <BlockNames blocks={show} /></div>}
+              {ends && inside && <div>→ the graph above</div>}
+              {ends && summary !== undefined && <div>→ {summary}</div>}
+              {ends && !inside && !show.length && summary === undefined && (
+                <div
+                  className="font-normal"
+                  style={{ color: MUTED }}
+                  title="No block of the GUI shows it and it writes no file: it is in the run's result only, for a call or a script to read."
+                >
+                  → no block, no file
+                </div>
+              )}
             </div>
           )}
 
           {/* What the node holds, when its element says: a data node's value,
-              where an end point writes, who starts a start point and what it reads. */}
-          {summary !== undefined && (
+              who starts a start point and what it reads. */}
+          {!ends && summary !== undefined && (
             <div
               className="truncate rounded px-1 py-0.5 font-mono text-xs"
               style={{ background: HOVER, color: MUTED }}

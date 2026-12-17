@@ -7,6 +7,7 @@ import type { GraphNode } from '../../document/graph';
 import { useGraphStore } from '../../document/store/graphStore';
 import { NODE_KINDS } from '../../document/model/nodeKinds';
 import { WIDGET_BUILDERS } from '../../elements/registry';
+import { ShowBlock } from '../views/BlockNames';
 import GraphCanvas from './GraphCanvas';
 
 /**
@@ -21,6 +22,8 @@ const store = () => useGraphStore.getState();
 const node = (id: string) => store().rfNodes.find((item) => item.id === id)?.data.graphNode as GraphNode | undefined;
 let root: Root;
 let screen: HTMLElement;
+/** The block of the GUI a card sent the person to. */
+let went: string | null;
 
 /** A code node wired to an end point, which a block of the GUI shows. */
 beforeEach(async () => {
@@ -36,11 +39,13 @@ beforeEach(async () => {
     ],
     gui: { blocks: [answer] },
   });
+  went = null;
   screen = document.createElement('div');
   document.body.appendChild(screen);
   root = createRoot(screen);
   await act(async () => {
-    root.render(createElement(ReactFlowProvider, null, createElement(GraphCanvas, { active: true })));
+    root.render(createElement(ShowBlock.Provider, { value: (id) => { went = id; } },
+      createElement(ReactFlowProvider, null, createElement(GraphCanvas, { active: true }))));
   });
 });
 
@@ -107,6 +112,23 @@ describe('Opening a node', () => {
     done(() => store().setEditingNode(null));
     press(card('count'), 'Enter');
     expect(store().editingNodeId).toBe('count');
+  });
+});
+
+describe('An end point on the canvas', () => {
+  it('says where its value goes -- a block, a file, or neither -- and a click on the block\'s name goes to the block without choosing the card', () => {
+    const says = () => card('shown').textContent;
+    expect(says()).toContain('→ GUI: Answer');
+    mouse(card('shown').querySelector('button[title="Show “Answer” on the GUI tab"]')!, 'click');
+    expect(went).toBe('answer');
+    expect(store().rfNodes.find((item) => item.id === 'shown')?.selected).toBeFalsy();
+
+    done(() => store().updateNode('shown', { config: { ...node('shown')!.config, write_mode: 'file', path: 'output/answer.md' } }));
+    expect(says()).toContain('→ file: output/answer.md');
+    expect(says()).not.toContain('no block');
+
+    done(() => { store().updateNode('shown', { config: { ...node('shown')!.config, write_mode: 'none' } }); store().setGui([]); });
+    expect(says()).toContain('→ no block, no file');
   });
 });
 

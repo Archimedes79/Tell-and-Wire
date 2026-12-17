@@ -129,6 +129,11 @@ export default function DesignerSurface({
     };
   });
 
+  // The block chosen is in sight: the tab can open on one far down the page (a card on the canvas names it).
+  React.useEffect(() => {
+    if (selectedId) blockRefs.current.get(selectedId)?.scrollIntoView({ block: 'nearest' });
+  }, [selectedId]);
+
   return (
     <div onMouseDown={() => onSelect(null)}>
       {/* An empty gui is still a GUI: without a minimum height the grid is

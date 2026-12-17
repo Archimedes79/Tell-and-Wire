@@ -458,7 +458,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `frontend/editor/fields/RunOptions.tsx` | The run settings of a node: catch failures and the like. |
 | `frontend/editor/fields/WhatRuns.tsx` | Says what runs when a node runs: its file or its runner, in a sentence. |
 | `frontend/editor/graph/canvas/GraphCanvas.tsx` | The canvas: the schedule's cells, the cards and wires, drag, drop and what a wire let go on empty canvas offers. |
-| `frontend/editor/graph/canvas/GraphNodeView.tsx` | A node's card on the canvas: a header and one row per port. |
+| `frontend/editor/graph/canvas/GraphNodeView.tsx` | A node's card on the canvas: a header, one row per port, and for an end point where its value goes. |
 | `frontend/editor/graph/canvas/ResultPreview.tsx` | What a node made last, small, on its card: a line, a count, a sketch or a picture. |
 | `frontend/editor/graph/canvas/RoutedEdge.tsx` | A wire drawn through the cells the schedule routes it through, faded out where it passes behind a card. |
 | `frontend/editor/graph/canvas/ScheduleLayer.tsx` | The table behind the cards: columns, rows and the plus of each cell. |
@@ -490,6 +490,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `frontend/editor/graph/nodes/ai/ToolServerDialogs.tsx` | Add and set up a tool server: install, write its entry, start it once. |
 | `frontend/editor/graph/nodes/ai/ToolServers.tsx` | The tool servers an AI node may use: which are set up on this machine and how each stands. |
 | `frontend/editor/graph/nodes/ai/pageDocument.ts` | The document a tool server's page stands on: the editor's colours and form controls. |
+| `frontend/editor/graph/views/BlockNames.tsx` | The blocks of the GUI that name a node, each a click to it on the GUI tab. |
 | `frontend/editor/graph/views/ChatPane.tsx` | One chat: the exchanges, the words said and what came of them. |
 | `frontend/editor/graph/views/NodeHeader.tsx` | The header of an opened node: its heading and a step to a neighbour. |
 | `frontend/editor/graph/views/NodeViewLayout.tsx` | The layout of an opened node: panes with their headers. |

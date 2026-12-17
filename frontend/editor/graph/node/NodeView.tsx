@@ -19,6 +19,7 @@ import { GenerationReport } from '../writing/GenerationTranscript';
 import { useTryExample, whatCameOf } from '../writing/TryExample';
 import { modelsBefore, pullable, pullableOutput } from '../writing/pull';
 import { fileOf, isWritten, portIdsOf, strayDefinition, partName, partsOf, writesFor, type Part, type Write } from '../writing/generation';
+import BlockNames from '../views/BlockNames';
 import NodeHeader, { BackButton } from '../views/NodeHeader';
 import NodeViewLayout from '../views/NodeViewLayout';
 import RowList, { at, type RowAction, type RowView } from '../views/RowList';
@@ -82,17 +83,16 @@ function viewHearsEscape(
  * What a node is made of is not decided here: the node's definition says which
  * files it keeps (`partsOf`), its builder what else is set.
  */
-export default function NodeView({ nodeId, onClose, onOpenGui }: { nodeId: string; onClose: () => void; onOpenGui: () => void }) {
+export default function NodeView({ nodeId, onClose }: { nodeId: string; onClose: () => void }) {
   const panel = useNodePanel(nodeId);
   const node = panel.node();
-  return node ? <Opened node={node} panel={panel} onClose={onClose} onOpenGui={onOpenGui} /> : null;
+  return node ? <Opened node={node} panel={panel} onClose={onClose} /> : null;
 }
 
-function Opened({ node, panel, onClose, onOpenGui }: {
+function Opened({ node, panel, onClose }: {
   node: GraphNode;
   panel: ReturnType<typeof useNodePanel>;
   onClose: () => void;
-  onOpenGui: () => void;
 }) {
   const builder: NodeGuiBuilder | undefined = NODE_BUILDERS[node.node_type];
   const writing = usePartGenerate(node.id, panel);
@@ -245,7 +245,7 @@ function Opened({ node, panel, onClose, onOpenGui }: {
   const active = shown.part === 'settings' ? null : shown.part === 'aside' ? at(ASIDE_PREFIX + shown.name, shown.how) : at(shown.part, shown.how);
   const used = blocksAt(gui, node.id);
   // A block that fires a start point and sends to it too is one block.
-  const usedBy = [...new Set([...used.fire, ...used.send, ...used.show])].map((block) => block.label || block.id);
+  const usedBy = [...new Set([...used.fire, ...used.send, ...used.show])];
   const writes = writesFor(node, 'all').map((write) => fileOf(node, write).file);
   const steps = (ids: string[]) => ids.map((id) => ({ id, label: labels[id] ?? id, onClick: () => useGraphStore.getState().setEditingNode(id) }));
   // Auto generate writes what is missing; once a file it would write holds something, it writes over it.
@@ -286,10 +286,7 @@ function Opened({ node, panel, onClose, onOpenGui }: {
       </div>
 
       {usedBy.length > 0 && (
-        <div className="text-xs flex items-center gap-2 flex-wrap" style={{ color: DIMMER }}>
-          <span className="min-w-0">On the gui: {usedBy.map((name) => `“${name}”`).join(', ')}</span>
-          <Button size="sm" onClick={onOpenGui} title="Show it on the GUI tab">Edit the GUI</Button>
-        </div>
+        <div className="text-xs" style={{ color: DIMMER }}>On the GUI: <BlockNames blocks={usedBy} /></div>
       )}
 
       {parts.length > 0 && (
