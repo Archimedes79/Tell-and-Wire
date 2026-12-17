@@ -6,7 +6,7 @@
     "label": "",
     "mode": "caption",
     "tone": "plain",
-    "value": "Five AI reviewers read the manuscript in parallel, each with its own remit; a judge merges what they found. The AI advises — you decide.",
+    "value": "Five AI reviewers read the manuscript in parallel, each with its own remit; a judge merges what they found. The report holds the advice and the five reviews, and is saved as output/paper_review.md. The AI advises — you decide.",
     "w": 16
   },
   {
@@ -42,62 +42,12 @@
     "w": 16
   },
   {
-    "h": 8,
-    "id": "verdict",
+    "h": 14,
+    "id": "report",
     "kind": "text_io",
-    "label": "Judge — consolidated advice",
+    "label": "Report",
     "mode": "output",
-    "shows": "verdict",
-    "tone": "raised",
-    "w": 16
-  },
-  {
-    "h": 6,
-    "id": "scientific",
-    "kind": "text_io",
-    "label": "Scientific reviewer",
-    "mode": "output",
-    "shows": "scientific_review",
-    "tone": "raised",
-    "w": 8
-  },
-  {
-    "h": 6,
-    "id": "adversarial",
-    "kind": "text_io",
-    "label": "Adversarial reviewer",
-    "mode": "output",
-    "shows": "adversarial_review",
-    "tone": "raised",
-    "w": 8
-  },
-  {
-    "h": 6,
-    "id": "claims",
-    "kind": "text_io",
-    "label": "Evidence & claims reviewer",
-    "mode": "output",
-    "shows": "claims_review",
-    "tone": "raised",
-    "w": 8
-  },
-  {
-    "h": 6,
-    "id": "references",
-    "kind": "text_io",
-    "label": "References reviewer",
-    "mode": "output",
-    "shows": "references_review",
-    "tone": "raised",
-    "w": 8
-  },
-  {
-    "h": 6,
-    "id": "figures",
-    "kind": "text_io",
-    "label": "Figures & tables reviewer",
-    "mode": "output",
-    "shows": "figures_review",
+    "shows": "report",
     "tone": "raised",
     "w": 16
   }

@@ -88,11 +88,9 @@ const EXAMPLES: Record<string, Windows> = {
       { name: 'Read manuscript', sentence: 'Read @Paper and hand its text on.', how: 'code', code: 'function run(inputs) { return {}; }', results: ['Text'] },
       ...REVIEWERS.map(([name, result]) => ({ name, sentence: `Review @Text as the ${name} reviewer.`, how: 'ai' as const, results: [result] })),
       { name: 'Judge', sentence: 'Weigh @Scientific, @Adversarial, @Claims, @References and @Figures into one ranked list.', how: 'ai' },
+      { name: 'Build report', sentence: 'Put @Judge, @Scientific, @Adversarial, @Claims, @References and @Figures into one report.', how: 'code', code: 'function run(inputs) { return {}; }', results: ['Report'] },
     ],
-    [
-      { name: 'Judge — consolidated advice', kind: 'text', rows: 6, of: 'Judge' },
-      ...REVIEWERS.map(([name, result]) => ({ name: `${name} reviewer`, kind: 'text' as const, rows: 4, of: result })),
-    ]),
+    [{ name: 'Report', kind: 'text', rows: 14, of: 'Report' }]),
 };
 
 /** Which kind of node wires to which kind, by heading: the shape of a graph, whatever its ids and ports are called. */
