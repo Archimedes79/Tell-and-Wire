@@ -9,6 +9,7 @@
 import type { PromptKind } from '../../../graph/editor/prompts.ts';
 import type { Language } from '../../../graph/authoring/generation.ts';
 import { textOutput, type Definitions } from '../../../graph/files/definition.ts';
+import { NOT_SAID } from '../../../graph/files/prompts.ts';
 import type { BlockWindow } from '../../../graph/nodes/Runtime.ts';
 import { names, type Problem } from '../../../graph/wiring.ts';
 import { RUN_PORT } from '../../../graph/triggers.ts';
@@ -105,6 +106,9 @@ const newOutput = (body: string): string => 'If the change needs other outputs t
 const EMPTY_INPUT = 'Handle an input that is missing or empty as well as a full one: then the output says what to do instead of failing -- '
   + 'a chart gets a figure with no points and a title saying what to choose, a text says what it waits for.';
 
+/** What a body is told of the gaps a model before it leaves (`NOT_SAID`). */
+const NULL_ARRIVES = 'A null inside what arrives is a value that was not found: hand it on as null -- `row.amount ?? null`, never `|| 0` --, also where output.js says a number, and leave it out of a sum.';
+
 /**
  * The frame after the prompt: the file's format and how to answer. *restating*:
  * a change was asked, and the node's text comes back restated after the block (`RESTATE`) -- which a
@@ -133,6 +137,8 @@ export function frame(kind: PromptKind, shape: Shape, restating: boolean, asked:
       lines.push('Answer with the whole file output.js, in one ```js block and nothing else, shaped like this:', '', definitionSkeleton('Output', wired), '',
         '- the JSDoc: `@typedef {Object} Output`, then one `@property {type} <id> <what it holds>` for each output;',
         `- after \`module.exports =\`: what one call returns for the example input, keyed by the outputs, as ${PLAIN_JSON}.`,
+        // Typed a plain number, a gap was made 0 by the next node's code, to fit.
+        'A value read out of the input that it may not say -- an amount, a date, a name -- is typed with null, `{{ sender: string|null, amount: number|null }}`, also where a node hands on rows it was given; the example shows one that was found.',
         // Kept to the ids there were, a model answered "its mood, and the reason" on one output "output".
         'Its keys are the node\'s outputs: one for each thing the description asks it to hand on -- "its mood, and the reason" are two outputs, "mood" and "reason".');
       if (outputs.length) {
@@ -157,7 +163,7 @@ export function frame(kind: PromptKind, shape: Shape, restating: boolean, asked:
       if (asked === 'mended') lines.push('Then output.js, corrected, in a second ```js block.');
       if (reads.length) lines.push(`${names(reads)} ${reads.length > 1 ? 'are' : 'is'} handed the file's text, already read: read no files yourself.`);
       if (perItem) lines.push('`run` is called once per item: `inputs` holds one item, as in the example; what the calls return is collected into lists by themselves.');
-      if (inputs.length) lines.push(EMPTY_INPUT);
+      if (inputs.length) lines.push(EMPTY_INPUT, NULL_ARRIVES);
       lines.push(language.limits);
       const aside = Object.entries(shape.aside ?? {});
       if (aside.length) {
@@ -184,7 +190,7 @@ export function frame(kind: PromptKind, shape: Shape, restating: boolean, asked:
         text === undefined
           ? 'The answer is parsed as a JSON object keyed as the output definition\'s example is, and each key handed on its own output: ask for that JSON object and nothing else -- not the file around the example.'
           : `The answer is plain text, handed on as it is on "${text}": ask for the text itself${output ? ', as the output definition describes it -- not JSON, and not the file' : ''}.`);
-      if (inputs.length) lines.push(`Say in the instructions how to answer an input that is missing or empty -- only then: what arrives is the question, and a text that arrived is never missing, whatever it says; do not ask for it again. ${EMPTY_INPUT}`);
+      if (inputs.length) lines.push(`Say in the instructions how to answer an input that is missing or empty -- only then: what arrives is the question, and a text that arrived is never missing, whatever it says; do not ask for it again. ${text === undefined ? NOT_SAID : EMPTY_INPUT}`);
       break;
     }
     case 'data': {

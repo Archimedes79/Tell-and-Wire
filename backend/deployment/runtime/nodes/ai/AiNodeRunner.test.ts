@@ -179,6 +179,17 @@ describe('an answer that cannot be used', () => {
     ]);
   });
 
+  it('takes null for a value the input does not say, as the model is told to answer: asked again for a number, it would make one up', async () => {
+    const { runtime, asked } = saying(['{"rows": [], "count": null}']);
+    expect(await element.execute(keyed(), { text: 'no figures here' }, runtime)).toEqual({ rows: [], count: null });
+    expect(asked).toHaveLength(1);
+    expect(asked[0].system).toContain('What cannot be told from the input is null');
+    // A node's own prompt.md is told the same, whatever it says itself.
+    const own = saying(['{"rows": [], "count": null}']);
+    await element.execute(keyed({ prompt: 'Count the rows.' }), { text: 'x' }, own.runtime);
+    expect(own.asked[0].system).toContain('What cannot be told from the input is null');
+  });
+
   it('keeps an answer that is an object but still lacks a key; gives up on one that is none, saying how often it asked', async () => {
     const partial = saying(['{"rows": [1]}']);
     expect(await element.execute(keyed(), {}, partial.runtime)).toEqual({ rows: [1] });

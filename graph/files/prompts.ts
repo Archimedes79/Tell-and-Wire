@@ -50,6 +50,12 @@ export function nodeDescription(node: { id: string; label: string; description: 
 const FORM_ONLY = 'Its example shows the form only: take no figure, name or claim from it -- each comes from the input.';
 
 /**
+ * Said wherever the answer is JSON, and to the model that writes a node's instructions: a gap filled in -- an amount of 0, a date
+ * of 1970 -- looks like a result, and the code after it adds it up.
+ */
+export const NOT_SAID = 'What cannot be told from the input is null: never a guess, nor a stand-in such as 0, "unknown" or a made-up date.';
+
+/**
  * The instructions an ai node runs with while its prompt.md says nothing of
  * its own, for its output definition *definition* ('' while it has none): its
  * description, and how to answer. In plain text without a definition, and
@@ -63,7 +69,7 @@ export function standardRunPrompt(definition: string): string {
   if (textOutput(definition) !== undefined) {
     return `${start}. Answer in plain text: the text itself, as this output definition describes it -- not JSON, and not the file. ${FORM_ONLY}\n{Output Definition}`;
   }
-  return `${start}, and answer with the data mapped onto this output definition: only a JSON object, keyed and shaped as its example after module.exports -- not the file itself. ${FORM_ONLY}\n{Output Definition}`;
+  return `${start}, and answer with the data mapped onto this output definition: only a JSON object, keyed and shaped as its example after module.exports -- not the file itself. ${FORM_ONLY} ${NOT_SAID}\n{Output Definition}`;
 }
 
 /**
@@ -76,5 +82,5 @@ export function standardRunPrompt(definition: string): string {
 export function answeredAs(definition: string): string {
   return textOutput(definition) !== undefined
     ? `Answer in plain text: the text itself, as this output definition describes it -- not JSON, and not the file. ${FORM_ONLY}\n${definition}`
-    : `Answer with only a JSON object, keyed and shaped as its example after module.exports -- not the file itself. ${FORM_ONLY}\n${definition}`;
+    : `Answer with only a JSON object, keyed and shaped as its example after module.exports -- not the file itself. ${FORM_ONLY} ${NOT_SAID}\n${definition}`;
 }

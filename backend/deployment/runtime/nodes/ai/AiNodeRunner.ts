@@ -136,7 +136,8 @@ const asksForList = (port: Port): boolean => port.multi || port.data_type === 'l
 
 /**
  * What is wrong with an answer that is a JSON object, as sentences -- none: it is fine. A key
- * left out, a list that is not one, a number that is not a number. A node with one output
+ * left out, a list that is not one, a number that is not a number. Null is none of them: what arrived does not say it, and a
+ * model asked again for a number makes one up. A node with one output
  * whose answer holds none of its keys is not wrong: the executor takes the whole object
  * for that output (`reconcileOutputs`). A number or a true that came as text is not wrong
  * either: `coerced` makes it what it was meant to be.
@@ -151,6 +152,8 @@ function usable(object: Record<string, unknown>, ports: Port[]): string[] {
     const value = object[port.id];
     if (asksForList(port)) {
       if (!Array.isArray(value)) problems.push(`${port.id} must be a list`);
+    } else if (value === null) {
+      continue;
     } else if (port.data_type === 'number' && typeof value !== 'number' && !(typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value)))) {
       problems.push(`${port.id} must be a number`);
     } else if (port.data_type === 'boolean' && typeof value !== 'boolean' && !(value === 'true' || value === 'false')) {

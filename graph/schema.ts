@@ -160,8 +160,8 @@ export function mismatches(value: unknown, schema: Schema, path: string[] = [], 
     const record = value as Record<string, unknown>;
     for (const key of schema.required ?? []) {
       // Handed to a node, a key that is there and empty is not missing: a start point's package has `event: null` in every
-      // round that did not begin at it. Handed on by a node, empty where a value was promised is.
-      if (record[key] === undefined || (side === 'output' && record[key] === null)) found.push(`${placeOf([...path, key], side)} is missing`);
+      // round that did not begin at it. Nor is a gap inside what a node hands on: a value its input did not say. A whole output left empty is.
+      if (record[key] === undefined || (side === 'output' && !path.length && record[key] === null)) found.push(`${placeOf([...path, key], side)} is missing`);
     }
     for (const [key, property] of Object.entries(schema.properties ?? {})) {
       if (record[key] !== undefined && record[key] !== null) mismatches(record[key], property, [...path, key], found, side);

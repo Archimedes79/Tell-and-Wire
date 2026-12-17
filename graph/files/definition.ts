@@ -209,12 +209,12 @@ export function textOutput(text: string): string | undefined {
 
 /**
  * The shape of what one call returns, as an output definition's example has it; none when it cannot be read. A property
- * the text marks as optional -- `@property {number} [value]` -- may be left out, though the example has it.
+ * the text marks as optional -- `@property {number} [value]`, `@property {number|null} value` -- may be left out, though the example has it.
  */
 export function definitionShape(text: string): Schema | undefined {
   const read = definitionExample(text);
   if (!('example' in read)) return undefined;
-  const optional = new Set([...text.matchAll(/@property\s*\{.*?\}\s*\[\s*([\w$]+)/g)].map((found) => found[1]));
+  const optional = new Set([...text.matchAll(/@property\s*(?:\{.*?\}\s*\[\s*|\{[^{}]*\|\s*null\s*\}\s*)([\w$]+)/g)].map((found) => found[1]));
   return optional.size ? without(inferSchema(read.example), optional) : inferSchema(read.example);
 }
 

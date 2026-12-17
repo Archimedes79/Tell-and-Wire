@@ -38,6 +38,8 @@ describe('an interface inferred from a run', () => {
     expect(mismatches({ rows: [{ Population: 'many' }], count: 3 }, schema))
       .toEqual(['output "rows" at [0].Population is text; output.js says a number']);
     expect(mismatches({ rows: [] }, schema)).toEqual(['output "count" is missing']);
+    // A gap in a row is a value the input did not say; a whole output left empty is one nothing after it can use.
+    expect(mismatches({ rows: [{ Population: null }], count: null }, inferSchema({ rows: [{ Population: 1 }], count: 3 }))).toEqual(['output "count" is missing']);
     expect(mismatches({ rows: 'none', count: 1 }, schema)).toEqual(['output "rows" is text; output.js says a list']);
     // A whole number in the example promises a number, not a whole one: 135.5 shares are shares.
     expect(mismatches({ rows: [], count: 2.5 }, schema)).toEqual([]);
@@ -77,6 +79,8 @@ describe('a run held to its output.js', () => {
     ].join('\n');
     const without = await executeGraph(graphWith(optional), { runtime: runtime({ total: [{ name: 'b' }] }), registry });
     expect(without.node_results[0].messages).toBeUndefined();
+    const orNull = '/**\n * @typedef {Object} Output\n * @property {number|null} total\n */\nmodule.exports = { "total": 7 };';
+    expect((await executeGraph(graphWith(orNull), { runtime: runtime({ total: null }), registry })).node_results[0].messages).toBeUndefined();
   });
 
   it('says so too when what it is handed does not fit its input_example.js: the keys another node names otherwise, and a list of them where it runs per item', async () => {
