@@ -57,9 +57,9 @@ const card = (id: string): HTMLElement => screen.querySelector<HTMLElement>(`.re
  * once: a canvas of no size, as it is here, pans by itself on every frame of
  * a drag, and a wait for React to settle would wait for that.
  */
-function mouse(target: EventTarget, type: string, x = 10, y = 10): void {
+function mouse(target: EventTarget, type: string, x = 10, y = 10, buttons = 0): void {
   act(() => {
-    target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, clientX: x, clientY: y }));
+    target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, buttons, clientX: x, clientY: y }));
   });
 }
 
@@ -107,5 +107,41 @@ describe('Opening a node', () => {
     done(() => store().setEditingNode(null));
     press(card('count'), 'Enter');
     expect(store().editingNodeId).toBe('count');
+  });
+});
+
+describe('A card in the hand', () => {
+  it('is put nowhere on Escape, nor when it is let go off the canvas; let go on it, it is put where it would land', () => {
+    // The canvas has no size here: give it one, so that there is an outside.
+    const bounds = { left: 0, top: 0, right: 1000, bottom: 700, width: 1000, height: 700, x: 0, y: 0, toJSON: () => ({}) };
+    Object.assign(screen.firstElementChild!, { getBoundingClientRect: () => bounds });
+    const at = (id: string) => store().rfNodes.find((item) => item.id === id)!.position;
+    // The card is taken at its centre, and held in the space between the two columns: the second column slides over.
+    const hold = (id: string, x: number, y: number, to: { x: number; y: number }): void => {
+      mouse(card(id), 'mousedown', x, y, 1);
+      mouse(document, 'mousemove', x + 3, y, 1);
+      mouse(document, 'mousemove', to.x + 3, to.y, 1);
+    };
+    const start = store().table;
+    hold('count', 190, 230, { x: 400, y: 230 });
+    expect(store().aim?.opens).toBe(1);
+    expect(at('shown').x).toBe(910);
+    press(document.body, 'Escape');
+    expect([store().aim, at('shown').x, store().table, store().past.length]).toEqual([null, 490, start, 0]);
+    // The button comes up after that: nothing more is dropped.
+    mouse(document, 'mouseup', 403, 230);
+    expect([store().table, store().past.length]).toEqual([start, 0]);
+
+    hold('count', 190, 230, { x: 400, y: 230 });
+    expect(store().aim?.opens).toBe(1);
+    mouse(document, 'mousemove', 403, -60, 1);
+    expect([store().aim, at('shown').x]).toEqual([null, 490]);
+    mouse(document, 'mouseup', 403, -60);
+    expect([store().table, store().past.length]).toEqual([start, 0]);
+
+    // Let go on the canvas, a card is put into the row below.
+    hold('shown', 610, 230, { x: 610, y: 456 });
+    mouse(document, 'mouseup', 613, 456);
+    expect([store().table, store().past.length]).toEqual([[['count', null], [null, 'shown']], 1]);
   });
 });

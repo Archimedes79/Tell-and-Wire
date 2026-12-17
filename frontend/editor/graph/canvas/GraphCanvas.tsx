@@ -76,6 +76,12 @@ function aimAt(node: { id: string; position: { x: number; y: number } }): void {
   useGraphStore.getState().aimCard(node.id, { x: node.position.x + size.width / 2, y: node.position.y + size.height / 2 });
 }
 
+/** Whether the pointer of *event* is off the canvas whose bounds are *bounds*: a card let go there is put nowhere. */
+function offCanvas(event: React.MouseEvent | MouseEvent | TouchEvent, bounds: DOMRect | null): boolean {
+  const point = 'changedTouches' in event ? event.changedTouches[0] : event;
+  return !!bounds && !!point && (point.clientX < bounds.left || point.clientX > bounds.right || point.clientY < bounds.top || point.clientY > bounds.bottom);
+}
+
 /**
  * @param active Whether the canvas is the one on screen: the graph tab, and no
  *   node open in its place.
@@ -209,25 +215,46 @@ export default function GraphCanvas({ active }: { active: boolean }) {
   // when it happens outside the window, or over something the system opens: the card then follows the pointer with no
   // button down, until a click. A move with no button down is the proof that it is up; the release is made for it, with
   // the drag's own end (the library listens for a mouseup), where the pointer last was. So is a window that loses the focus.
+  // A card in the hand (`carried`: the bounds of the canvas it is held over) is let go the same way by Escape -- and that
+  // is no drop (`cancelled`).
   const held = useRef(false);
+  const carried = useRef<DOMRect | null>(null);
+  const cancelled = useRef(false);
   React.useEffect(() => {
     let last = { clientX: 0, clientY: 0 };
-    const letGo = (): void => {
-      if (!held.current) return;
+    const release = (): void => {
       held.current = false;
       document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, view: window, ...last }));
     };
+    const letGo = (): void => { if (held.current) release(); };
     const moved = (event: MouseEvent): void => {
       last = { clientX: event.clientX, clientY: event.clientY };
       if (event.buttons === 0) letGo();
     };
+    const escaped = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || !carried.current) return;
+      cancelled.current = true;
+      release();
+    };
     window.addEventListener('mousemove', moved, true);
+    window.addEventListener('keydown', escaped);
     window.addEventListener('blur', letGo);
     return () => {
       window.removeEventListener('mousemove', moved, true);
+      window.removeEventListener('keydown', escaped);
       window.removeEventListener('blur', letGo);
     };
   }, []);
+  /** A card, or cards together, taken in the hand; and no card in it any more. */
+  const carry = (): void => {
+    held.current = true;
+    carried.current = reactFlowWrapper.current?.getBoundingClientRect() ?? null;
+  };
+  const free = (): void => {
+    held.current = false;
+    carried.current = null;
+    cancelled.current = false;
+  };
 
   // The wire itself is the store's to make (`connect`): a canvas is one way
   // to ask for one, and a test is another.
@@ -353,18 +380,21 @@ export default function GraphCanvas({ active }: { active: boolean }) {
         // that slide over while one is held are moved meanwhile.
         onNodesChange={(changes: NodeChange[]) => setRFNodes(applyNodeChanges(changes, useGraphStore.getState().rfNodes) as typeof rfNodes)}
         // Held, a card is pulled toward the cell it would land on, and the space between two columns opens a column for it;
-        // let go, it is put there as one change of the table. Dragged along with others it only springs back.
-        onNodeDragStart={() => { held.current = true; }}
-        onSelectionDragStart={() => { held.current = true; }}
+        // let go, it is put there as one change of the table. Held off the canvas it has nothing to land on, the others stand
+        // where the table puts them, and let go there -- or on Escape -- it is put nowhere. Dragged along with others it only springs back.
+        onNodeDragStart={carry}
+        onSelectionDragStart={carry}
         onMoveStart={(event) => { if (event?.type === 'mousedown') held.current = true; }}
         onMoveEnd={() => { held.current = false; }}
-        onNodeDrag={(_, node, dragged) => {
+        onNodeDrag={(event, node, dragged) => {
           if (dragged.length > 1) return;
-          aimAt(node);
+          if (offCanvas(event, carried.current)) useGraphStore.getState().clearAim(node.id);
+          else aimAt(node);
         }}
-        onNodeDragStop={(_, node, dragged) => {
-          held.current = false;
-          if (dragged.length > 1) useGraphStore.getState().springBack();
+        onNodeDragStop={(event, node, dragged) => {
+          const dropped = !cancelled.current && !offCanvas(event, carried.current);
+          free();
+          if (dragged.length > 1 || !dropped) useGraphStore.getState().springBack();
           else {
             // The last place it was moved to counts, whether or not a move of it was reported since.
             aimAt(node);
@@ -372,7 +402,7 @@ export default function GraphCanvas({ active }: { active: boolean }) {
           }
         }}
         // Cards chosen together, dragged by the frame round them, are not put anywhere by hand: back to their cells.
-        onSelectionDragStop={() => { held.current = false; useGraphStore.getState().springBack(); }}
+        onSelectionDragStop={() => { free(); useGraphStore.getState().springBack(); }}
         // A drag begins once the node moves, not when the button goes down:
         // at ReactFlow's 0 every click on a node began one.
         nodeDragThreshold={1}
