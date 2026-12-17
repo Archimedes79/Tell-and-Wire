@@ -91,8 +91,9 @@ export interface Aim {
 /**
  * Where a card whose centre is at *centre* would land: in the space between two columns -- if a
  * column of its own may open there -- a new column opens, and the nearest cell of the others is
- * the one it is pulled to. *opened* is the column already open for it: it stays open until the card
- * leaves its width, so the columns do not shake as they move.
+ * the one it is pulled to. *opened* is the column already open for it: it stays open a little longer
+ * than it takes to open it, so the columns do not shake at the edge of the space, and closes before
+ * the card is on the cell on either side.
  */
 export function aim(table: Table, sizes: ReadonlyMap<string, Size>, reach: Reach, self: string | null, centre: { x: number; y: number }, opened: number | null): Aim {
   const base = gridOf(table, sizes, { row: true });
@@ -102,7 +103,7 @@ export function aim(table: Table, sizes: ReadonlyMap<string, Size>, reach: Reach
   if (opened !== null && allowed(opened)) {
     const grid = gridOf(table, sizes, { column: opened, row: true });
     const before = opened > 0 ? grid.cols[opened - 1].right : -Infinity;
-    if (centre.x > before + 8 && centre.x < grid.cols[opened].right + GAP.x / 2) opens = opened;
+    if (centre.x > before + 8 && centre.x < grid.cols[opened].left - 8) opens = opened;
   }
   for (let k = 0; opens === null && k <= columns; k++) {
     const from = k > 0 ? base.cols[k - 1].right + 16 : -Infinity;

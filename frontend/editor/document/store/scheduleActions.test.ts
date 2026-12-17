@@ -63,6 +63,12 @@ describe('the schedule in the store', () => {
     expect(rows()).toEqual(['a b . c', '. . d .']);
     store().undo();
     expect(rows()).toEqual(['a b c', '. d .']);
+    // Held on past the space, onto the cell after it, the column closes again and what had slid over is back.
+    store().aimCard('d', { x: (grid.cols[0].right + grid.cols[1].left) / 2, y: grid.rows[1].centre });
+    expect([store().aim?.opens, at('b').x, at('c').x]).toEqual([1, 910, 1330]);
+    store().aimCard('d', { x: grid.cols[1].centre, y: grid.rows[1].centre });
+    expect(store().aim).toMatchObject({ opens: null, target: { kind: 'cell', c: 1, r: 1 } });
+    expect([at('b').x, at('c').x]).toEqual([490, 910]);
     // Left of a it may not stand: pulled to the nearest cell it may, in its own column.
     store().aimCard('d', { x: -500, y: 0 });
     expect(store().aim).toMatchObject({ opens: null, target: { kind: 'cell', c: 1, r: 1 } });
