@@ -360,6 +360,21 @@ describe('two editors on one folder', () => {
     expect(existsSync(join(dir, 'nodes/extra/code.js'))).toBe(true);
   });
 
+  it('refuses to remove with a deleted node a file that was changed outside since it was read, and removes it when it was not', async () => {
+    const graph = sample();
+    await writeProject(dir, graph);
+    const without = (): Graph => ({ ...graph, nodes: graph.nodes.filter((node) => node.id !== 'count'), edges: graph.edges.filter((edge) => edge.source_node_id !== 'count' && edge.target_node_id !== 'count') });
+    await touch(join(dir, 'nodes/count/code.js'), 'function run() { return { total: 1 }; }\n');
+    await expect(writeProject(dir, without())).rejects.toThrow(/nodes\/count\/code\.js/);
+    expect(await text('nodes/count/code.js')).toContain('total: 1');
+
+    // Read again as it is now, the file is the project's: the node goes, and its files with it.
+    forgetSeen();
+    const open = await readProject(dir);
+    await writeProject(dir, { ...open, nodes: open.nodes.filter((node) => node.id !== 'count'), edges: open.edges.filter((edge) => edge.source_node_id !== 'count' && edge.target_node_id !== 'count') });
+    expect(existsSync(join(dir, 'nodes/count'))).toBe(false);
+  });
+
   it('reports what changed on disk once, a deleted file as emptied, and what is taken in as no conflict for the next save', async () => {
     await writeProject(dir, sample());
     expect(await changesOnDisk(dir)).toEqual([]);

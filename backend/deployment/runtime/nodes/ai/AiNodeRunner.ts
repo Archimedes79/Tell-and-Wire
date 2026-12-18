@@ -149,6 +149,9 @@ function usable(object: Record<string, unknown>, ports: Port[]): string[] {
   for (const port of ports) {
     if (!(port.id in object)) continue;
     const value = object[port.id];
+    // Nothing to say is an answer: the shape a local server holds the model to allows it (`answerSchema`), and asking again
+    // would only make the model invent something.
+    if (value === null) continue;
     if (asksForList(port)) {
       if (!Array.isArray(value)) problems.push(`${port.id} must be a list`);
     } else if (port.data_type === 'number' && typeof value !== 'number' && !(typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value)))) {

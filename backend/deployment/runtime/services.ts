@@ -14,7 +14,7 @@ import { dirname, extname, join, relative, resolve } from 'node:path';
 import { lent, type CodeService, type FileService, type Runtime } from '../../../graph/nodes/Runtime.ts';
 import { aiService, withoutKeys } from './ai/providers.ts';
 import { mcpToolService } from './ai/tools.ts';
-import { inProject, inside, reachable, wired } from './confine.ts';
+import { inProject, inside, reachable, wired, writable } from './confine.ts';
 import { aiSetting, configuredMcpServers, configuredSettings, candidatePaths } from './ai/settings.ts';
 import { messageOf } from '../../../graph/errors.ts';
 import { isAsideName } from '../../../graph/nodes/code/CodeNodeDefinition.ts';
@@ -59,11 +59,11 @@ export const nodeFiles: FileService = {
     // An end point told to write into "results/" means a folder it may have
     // to make: one file per value into a folder that is not there yet failed
     // on the first value.
-    await mkdir(dirname(reachable(path)), { recursive: true });
+    await mkdir(dirname(writable(path)), { recursive: true });
     await writeFile(path, mode === 'binary' ? Buffer.from(content, 'base64') : content);
   },
   async remove(path: string) {
-    await rm(reachable(path), { force: true });
+    await rm(writable(path), { force: true });
   },
   async list(path: string, options = {}) {
     const { recursive = false, extensions } = options;

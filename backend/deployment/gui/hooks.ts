@@ -89,8 +89,8 @@ export const guiHooks: GuiHooks = {
 
   async before(graph, trigger, by, values, answers, runtime) {
     const viaGui = starts(graph, trigger, by);
-    // A round of everything counts the GUI's events as fired too.
-    if (!viaGui && !trigger) await startFromGui(graph, runtime, registry);
+    // A round of everything counts the GUI's events as fired too, on what its page holds: the one a person has in front of them.
+    if (!viaGui && !trigger) await startFromGui(graph, runtime, registry, true);
     const sending = viaGui ? sentBy(graph, trigger!.node_id).map((widget) => widget.id) : [];
     if (viaGui) {
       applyGuiValues(graph, { ...values, ...answers });

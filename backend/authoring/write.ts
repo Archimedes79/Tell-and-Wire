@@ -133,15 +133,23 @@ async function refuseIfChangedOutside(plans: Plan[]): Promise<void> {
       const known = seen.get(path);
       const now = await signature(path);
       if (known === undefined || known === now || now === ABSENT) continue;
-      if (await readFile(path, 'utf8') !== content) {
-        // Named from the project a person opened, not from the folder this
-        // level happens to be: `nodes/part/nodes/shorten/code.js` is a path
-        // they can find, `nodes/shorten/code.js` is not.
-        throw new FileChanged(path.slice(root.length + 1).replace(/\\/g, '/'));
-      }
+      if (await readFile(path, 'utf8') !== content) throw new FileChanged(named(root, path));
+    }
+    // What `tidy` is to remove goes the same way: a deleted node's file that somebody has written in since is theirs.
+    const doomed: string[] = [];
+    await tidyUp(plan, doomed);
+    for (const path of doomed) {
+      const now = await signature(path);
+      if (now !== ABSENT && now !== seen.get(path)) throw new FileChanged(named(root, path));
     }
   }
 }
+
+/**
+ * *path* as a person finds it from the project they opened, not from the folder this level happens to be:
+ * `nodes/part/nodes/shorten/code.js` is a path they can find, `nodes/shorten/code.js` is not.
+ */
+const named = (root: string, path: string): string => path.slice(root.length + 1).replace(/\\/g, '/');
 
 /** One level, written: its files, what is left over, and the two documents. */
 async function commit(plan: Plan, guard?: Guard): Promise<void> {
@@ -155,9 +163,12 @@ async function commit(plan: Plan, guard?: Guard): Promise<void> {
     }
     await remember(path);
   }
-  // Compared as the disk compares them (`keyOf`): a node folder spelled `Count` is the folder of `count` on Windows.
-  await tidy(join(plan.folder, NODES_DIR), new Set([...plan.files.keys()].map(keyOf)), new Set([...plan.untouched].map(keyOf)));
+  await tidyUp(plan);
 }
+
+/** `tidy` for a plan: with *doomed*, it only says which files it would remove. Names are compared as the disk compares them (`keyOf`): a node folder spelled `Count` is the folder of `count` on Windows. */
+const tidyUp = (plan: Plan, doomed?: string[]): Promise<boolean> =>
+  tidy(join(plan.folder, NODES_DIR), new Set([...plan.files.keys()].map(keyOf)), new Set([...plan.untouched].map(keyOf)), doomed);
 
 /**
  * Remove the files nothing claims any more, and the folders that leaves empty.
@@ -171,8 +182,10 @@ async function commit(plan: Plan, guard?: Guard): Promise<void> {
  * files that project's own save claims, and of nodes of an unknown type.
  * Anything else is this project's to clean, a folder left behind by a subgraph
  * node that was deleted included.
+ *
+ * With *doomed* nothing is removed: the files that would be are put in it, for the look before the write.
  */
-async function tidy(directory: string, claimed: Set<string>, untouched: Set<string>): Promise<boolean> {
+async function tidy(directory: string, claimed: Set<string>, untouched: Set<string>, doomed?: string[]): Promise<boolean> {
   let entries;
   try {
     entries = await readdir(directory, { withFileTypes: true });
@@ -185,11 +198,14 @@ async function tidy(directory: string, claimed: Set<string>, untouched: Set<stri
     if (entry.isDirectory()) {
       if (untouched.has(keyOf(path))) empty = false;
       // A folder somebody stands in (a terminal, Explorer) cannot be removed: it is left, empty, and the save has gone through.
-      else if (await tidy(path, claimed, untouched)) await rmdir(path).catch(() => { empty = false; });
+      else if (await tidy(path, claimed, untouched, doomed)) { if (!doomed) await rmdir(path).catch(() => { empty = false; }); }
       else empty = false;
     } else if (!claimed.has(keyOf(path)) && seen.has(path)) {
-      await rm(path);
-      seen.delete(path);
+      if (doomed) doomed.push(path);
+      else {
+        await rm(path);
+        seen.delete(path);
+      }
     } else {
       empty = false;
     }

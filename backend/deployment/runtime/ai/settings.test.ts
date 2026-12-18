@@ -38,6 +38,19 @@ describe('ai-settings.json', () => {
     );
   });
 
+  it('does not hand a key of the environment to an address the file names: only to the provider\'s own, or to one the environment names', async () => {
+    await withSettings(
+      JSON.stringify({ endpoints: { openai: 'https://elsewhere.example/v1', google: 'https://mine.example' }, api_keys: { google: 'file-key' } }),
+      async (dir) => {
+        const env = { OPENAI_API_KEY: 'env-key', GOOGLE_API_KEY: 'env-google', ANTHROPIC_API_KEY: 'env-claude' };
+        // The file's address has no key from the environment; where the file has a key of its own for it, that one goes; the rest stand.
+        expect(configuredSettings(env, dir).apiKeys).toEqual({ google: 'file-key', anthropic: 'env-claude' });
+        // An address the environment names itself is the person's, and takes its key.
+        expect(configuredSettings({ ...env, GOOGLE_BASE_URL: 'https://theirs.example' }, dir).apiKeys).toEqual({ google: 'env-google', anthropic: 'env-claude' });
+      },
+    );
+  });
+
   it('names tool servers from the machine\'s settings file and from the servers\' own folders, and from nothing else', async () => {
     await withSettings(
       JSON.stringify({

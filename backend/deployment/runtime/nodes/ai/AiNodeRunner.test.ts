@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runners } from '../registry.ts';
 import { nodeFiles } from '../../services.ts';
+import { wired } from '../../confine.ts';
 import type { AiRequest, ProgressEvent, Runtime } from '../../../../../graph/nodes/Runtime.ts';
 import type { GraphNode, Port } from '../../../../../graph/graph.ts';
 
@@ -70,10 +71,13 @@ describe('what an AI node sends', () => {
 
   it('sends images as images, a PDF as the file it is, and an unreadable or switched-off image as its text', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'tell-and-wire-ai-'));
+    const apart = await mkdtemp(join(tmpdir(), 'tell-and-wire-ai-'));
     try {
       const path = join(dir, 'cat.png');
       await writeFile(path, PNG);
-      const { runtime, asked } = recording();
+      const { runtime: recorded, asked } = recording();
+      // The person chose this picture, as a start point's values say (`namingPaths`); nothing else outside the folder is theirs.
+      const runtime: Runtime = { ...recorded, files: { ...nodeFiles, wired: (one) => wired(one, [path]) } };
 
       // Every image of a list, the path kept out of the prompt, a caption that is no image kept in it.
       await element.execute(aiNode({ send_images: true }), { photos: [path, path, 'caption: a red barn'] }, runtime);
@@ -94,8 +98,16 @@ describe('what an AI node sends', () => {
       await element.execute(aiNode(), { statement: 'data:application/pdf;base64,JVBE', note: 'the total' }, runtime);
       expect(asked[3].files).toEqual(['data:application/pdf;base64,JVBE']);
       expect(asked[3].prompt).toBe('the total');
+
+      // A path a node made of its own, outside the tool's folder and not beside what was chosen, is no picture to send: it stays the text it is.
+      const other = join(apart, 'passport.png');
+      await writeFile(other, PNG);
+      await element.execute(aiNode({ send_images: true }), { picture: other }, runtime);
+      expect(asked[4].prompt).toBe(other);
+      expect(asked[4].files).toBeUndefined();
     } finally {
       await rm(dir, { recursive: true, force: true });
+      await rm(apart, { recursive: true, force: true });
     }
   });
 });
@@ -200,6 +212,12 @@ describe('an answer that cannot be used', () => {
       'asked again (1 of 3): it was not a JSON object',
       'asked again (2 of 3): rows must be a list',
     ]);
+  });
+
+  it('takes a null for what the model has nothing to say, without asking again', async () => {
+    const said = saying(['{"rows": null, "count": null}']);
+    expect(await element.execute(keyed(), {}, said.runtime)).toEqual({ rows: null, count: null });
+    expect(said.asked).toHaveLength(1);
   });
 
   it('keeps an answer that is an object but still lacks a key; gives up on one that is none, saying how often it asked', async () => {

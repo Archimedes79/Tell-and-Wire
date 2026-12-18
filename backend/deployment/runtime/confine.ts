@@ -19,6 +19,7 @@ import { existsSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { candidatePaths } from './ai/settings.ts';
 import { ownPathProblem } from '../../../graph/nodes/ownPath.ts';
+import { installFolder } from '../project/layout.ts';
 
 /** Whether *path* is *folder* or lies in it (compared the way the platform compares names). */
 export function inside(folder: string, path: string): boolean {
@@ -114,4 +115,22 @@ export function reachable(path: string): string {
   if (candidatePaths().some((key) => relative(real(key), here) === '' || sameFile(key, here))) throw new Error("A file that holds keys or a command to start (the settings) is not for a graph to touch.");
   if (everything && !inside(real('.'), here)) throw new Error(`"${path}" is outside the folder this tool runs in, which a tool served beyond this machine may not touch.`);
   return path;
+}
+
+/** What the program is made of, in the folder it was installed in: written over, it is what runs the next time. */
+const PROGRAM_FOLDERS = new Set(['backend', 'graph', 'gui', 'mcp', 'scripts', 'node', 'node_modules', 'web']);
+const PROGRAM_FILES = /^(?:(?:start|stop|run)(?:-notebook)?\.(?:cmd|ps1|sh)|package(?:-lock)?\.json|MANIFEST\.json)$/i;
+
+/**
+ * *path*, if a graph may write it: not the program itself -- its code, its built page, its launchers. The tool runs in the
+ * folder the program was installed in (the editor's), so a path below that folder is "in the project" and, without this, a
+ * stranger's end point could be told to write `backend/cli/main.ts`, to run unsandboxed the next time the editor starts.
+ */
+export function writable(path: string): string {
+  const way = relative(real(installFolder()), real(path)).split(/[\\/]/).map((part) => part.toLowerCase());
+  const mine = way[0] !== '..' && !isAbsolute(way.join('/'));
+  if (mine && (PROGRAM_FOLDERS.has(way[0]) || (way[0] === 'frontend' && way[1] === 'dist') || (way.length === 1 && PROGRAM_FILES.test(way[0])))) {
+    throw new Error(`"${path}" is part of the program this tool runs on, which a graph does not write.`);
+  }
+  return reachable(path);
 }
