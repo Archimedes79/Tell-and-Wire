@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { confineEverything, inProject, inside, wired } from './confine.ts';
+import { confineEverything, inProject, inside, wired, writable } from './confine.ts';
+import { installFolder } from '../project/layout.ts';
 import { nodeFiles, nodeRuntime } from './services.ts';
 import { executeGraph } from './executor.ts';
 import { edge, graphOf, node } from './test/fakes.ts';
@@ -27,6 +28,16 @@ describe('which files a graph may reach', () => {
       rmSync(link, { force: true });
       rmSync(outside, { recursive: true, force: true });
     }
+  });
+
+  it('never writes the program -- its code, its built page, its launchers -- however the path is spelled, though it is below the tool\'s folder', async () => {
+    const program = installFolder();
+    for (const path of ['backend/cli/main.ts', 'Graph/graph.ts', 'frontend/dist/index.html', 'start.cmd', 'package.json']) {
+      await expect(nodeFiles.write(join(program, path), 'x'), path).rejects.toThrow(/part of the program/);
+      await expect(nodeFiles.remove!(join(program, path)), path).rejects.toThrow(/part of the program/);
+    }
+    // What a tool works on is not the program: an example's folder, a report beside it, a file anywhere else.
+    for (const path of [join(program, 'examples', 'x', 'out.txt'), join(program, 'output', 'report.md'), join(tmpdir(), 'out.txt')]) expect(writable(path)).toBe(path);
   });
 
   it('never reads the settings file, whoever names it, and a tool served beyond this machine touches nothing outside its folder', async () => {

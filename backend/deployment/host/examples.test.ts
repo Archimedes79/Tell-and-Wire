@@ -4,10 +4,11 @@ import { readdirSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import type { Graph } from '../../../graph/graph.ts';
 import { loadGraph } from '../project/folder.ts';
 import { nodeFiles, nodeCode } from '../runtime/services.ts';
+import { inside } from '../runtime/confine.ts';
 import { aiService } from '../runtime/ai/providers.ts';
 import { lent, type Runtime } from '../../../graph/nodes/Runtime.ts';
 import { Session } from './session.ts';
@@ -90,11 +91,16 @@ async function load(name: string): Promise<Graph> {
 
 const stub = () => aiService({ endpoints: { openai_compatible: model.url } });
 
-// What an example saves -- a CSV, a .tex -- lands here rather than in the
-// working directory a test happens to run in.
+// What an example saves -- a CSV, a .tex, a report -- lands here rather than in the working directory a test happens to run in
+// (where `backend/` is the program, which a graph does not write).
 const saved = await mkdtemp(join(tmpdir(), 'tell-and-wire-example-saves-'));
 afterAll(() => rm(saved, { recursive: true, force: true }));
-const files = { ...nodeFiles, write: (path: string, content: string, mode?: 'text' | 'binary') => nodeFiles.write(isAbsolute(path) ? path : join(saved, path), content, mode) };
+const apart = (path: string): string => (inside(process.cwd(), path) ? join(saved, relative(process.cwd(), path)) : path);
+const files = {
+  ...nodeFiles,
+  write: (path: string, content: string, mode?: 'text' | 'binary') => nodeFiles.write(apart(path), content, mode),
+  remove: (path: string) => nodeFiles.remove!(apart(path)),
+};
 
 /** What an example's rounds run with: its files, the sandbox, and -- the one AI setting, filled in as `nodeRuntime` fills it -- the stub model. */
 function runtime(): Runtime {

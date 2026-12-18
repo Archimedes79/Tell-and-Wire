@@ -111,14 +111,33 @@ export async function guiSends(graph: Graph, name: string, runtime: Runtime): Pr
  * counts every event as fired, the GUI's too: each start point the GUI
  * starts is sent what the GUI holds now, as though the GUI had fired it.
  * So a tool run from a terminal starts on what its GUI starts on.
+ *
+ * Nobody has seen what the blocks hold, unless a page shows them (*shown*: the editor's, a served tool's): else a path in one is
+ * held to the folder the tool runs in, as a path a node made is (`wired`) -- a tool's own file would name any file on the machine.
  */
-export async function startFromGui(graph: Graph, runtime: Runtime, registry: Kinds): Promise<void> {
+export async function startFromGui(graph: Graph, runtime: Runtime, registry: Kinds, shown = false): Promise<void> {
   if (!guiBlocks(graph).length) return;
+  const reading = shown ? runtime : held(runtime);
   for (const node of graph.nodes) {
     const element = registry.node(node.node_type);
     if (!element?.takesPackage || element.startedBy(node) !== 'gui') continue;
-    element.startWith(node, { by: 'gui', values: await guiSends(graph, node.id, runtime) });
+    element.startWith(node, { by: 'gui', values: await guiSends(graph, node.id, reading) });
   }
+}
+
+/** *runtime* whose files answer only for paths a graph may follow (`wired`: below the tool's folder, or where the person pointed). */
+function held(runtime: Runtime): Runtime {
+  const { files } = runtime;
+  return {
+    ...runtime,
+    files: {
+      ...files,
+      resolve: (path) => files.wired(path),
+      list: (path, options) => files.list(files.wired(path), options),
+      read: (path, mode) => files.read(files.wired(path), mode),
+      size: (path) => files.size(files.wired(path)),
+    },
+  };
 }
 
 /**

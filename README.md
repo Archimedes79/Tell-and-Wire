@@ -240,8 +240,9 @@ says at once if that is not running. For `google`, use the `-latest` model names
 prompt silently at its own default; a prompt beyond 32768 is refused, with the way out in the message (run the
 node once per item, or choose another AI), rather than cut.
 
-A small local model slips now and then: an empty answer, broken JSON, a key left out. Tell & Wire
-asks again before a node fails (`TW_AI_ATTEMPTS`, `TW_AI_REPAIRS`; see
+A small local model slips now and then: an empty answer, broken JSON, a key left out. `ollama` and
+`lmstudio` are handed the shape a JSON answer is to have (that of `output.js`) and hold the model to
+it; and Tell & Wire asks again before a node fails (`TW_AI_ATTEMPTS`, `TW_AI_REPAIRS`; see
 [docs/architecture.md](docs/architecture.md)).
 
 ### Tools for an AI node, and Tell & Wire as a tool

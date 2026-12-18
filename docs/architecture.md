@@ -197,7 +197,7 @@ places (the faces under "Elements"); those are one row each, written as a patter
 | `graph/nodes/subgraph/boundary.ts` | Where a graph inside a node meets the node that holds it |
 | `graph/order.ts` | The order a graph runs in: levels over the wires, and how a loop may pass through a data node. |
 | `graph/schedule.ts` | The schedule: the order a graph runs in, and where its nodes stand |
-| `graph/schema.ts` | What a node's outputs look like, written down: its output interface |
+| `graph/schema.ts` | What a node's outputs look like, written down: its output interface, and the JSON Schema a model server is held to |
 | `graph/triggers.ts` | What starts a graph: start points, started by a GUI, a call or by themselves; and which nodes a start point runs. |
 | `graph/usesModel.ts` | Whether running a graph needs an AI: one node of it asks a model |
 | `graph/wiring.ts` | Whether a graph's wiring holds together: every node its own id, every edge between two nodes that exist, on ports those nodes have |
@@ -1152,9 +1152,12 @@ what a maintainer can reason about. The other ways were looked at and are not ta
   end point's `path`, at a port that reads a file -- is theirs only where they pointed: one a node made
   of its own (code, a model's answer, a memory) stays below the working directory, or below a folder,
   or beside a file, that the start points were sent (`wired`). What a tool's own files fill its GUI in
-  with counts as sent: it is on the page before the person presses Run. The files that hold keys or a command
+  with counts as sent where a page shows it before the person presses Run (the editor, a served tool);
+  a run from the command line or by the MCP `run_graph` has no page, so there it is held to the
+  working directory as a path a node made is. The files that hold keys or a command
   (the settings files) are never read, written or listed, whoever names them, and a code body does
-  not see them. A tool served beyond loopback (`--host`) touches nothing outside its folder at all,
+  not see them. Nor is the program written (`writable`): its code, its built page and its launchers,
+  in the folder it was installed in, which is also the editor's working directory. A tool served beyond loopback (`--host`) touches nothing outside its folder at all,
   so a remote caller's values cannot name a local path. An end point's file names are made of its
   ports' ids with anything outside letters, digits, `_`, `.` and `-` replaced.
 - A graph can name an MCP tool server by name only. What a name starts, or calls, is written on this

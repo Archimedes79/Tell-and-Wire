@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseGraph, type Graph } from '../../../graph/graph.ts';
-import { guiBlock, guiSends, settleGui } from '../../../gui/gui.ts';
+import { guiBlock, guiSends, settleGui, startFromGui } from '../../../gui/gui.ts';
+import { registry } from '../../../graph/nodes/registry.ts';
 import { quietRuntime } from '../runtime/test/fakes.ts';
 
 /**
@@ -43,6 +44,18 @@ describe('the GUI, connected by name', () => {
     expect(await guiSends(graph, 'api', runtime)).toEqual({});
     const broken = quietRuntime({ files: { read: async () => { throw new Error('no such file'); } } });
     await expect(guiSends(graph, 'summarize', broken)).rejects.toThrow('"File" cannot be read: no such file');
+  });
+
+  it('reads a file its GUI names, for a run nobody watched, only where a graph may follow a path: a page shows what it holds first', async () => {
+    const graph = tool();
+    guiBlock(graph, 'file')!.value = '/elsewhere/secret.txt';
+    const files = {
+      read: async () => 'secret', resolve: (path: string) => path,
+      wired: (path: string) => { if (path.startsWith('/elsewhere')) throw new Error('outside the folder this tool runs in'); return path; },
+    };
+    const runtime = quietRuntime({ files });
+    await expect(startFromGui(graph, runtime, registry)).rejects.toThrow('"File" cannot be read: outside the folder');
+    await expect(startFromGui(graph, runtime, registry, true)).resolves.toBeUndefined();
   });
 
   it('settles what an end point handed back into the block that shows it -- a record as its keys, not as "[object Object]"', async () => {

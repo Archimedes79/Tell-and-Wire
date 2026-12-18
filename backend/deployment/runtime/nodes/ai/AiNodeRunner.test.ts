@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runners } from '../registry.ts';
 import { nodeFiles } from '../../services.ts';
+import { wired } from '../../confine.ts';
 import type { AiRequest, ProgressEvent, Runtime } from '../../../../../graph/nodes/Runtime.ts';
 import type { GraphNode, Port } from '../../../../../graph/graph.ts';
 
@@ -70,10 +71,13 @@ describe('what an AI node sends', () => {
 
   it('sends images as images, a PDF as the file it is, and an unreadable or switched-off image as its text', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'tell-and-wire-ai-'));
+    const apart = await mkdtemp(join(tmpdir(), 'tell-and-wire-ai-'));
     try {
       const path = join(dir, 'cat.png');
       await writeFile(path, PNG);
-      const { runtime, asked } = recording();
+      const { runtime: recorded, asked } = recording();
+      // The person chose this picture, as a start point's values say (`namingPaths`); nothing else outside the folder is theirs.
+      const runtime: Runtime = { ...recorded, files: { ...nodeFiles, wired: (one) => wired(one, [path]) } };
 
       // Every image of a list, the path kept out of the prompt, a caption that is no image kept in it.
       await element.execute(aiNode({ send_images: true }), { photos: [path, path, 'caption: a red barn'] }, runtime);
@@ -94,8 +98,16 @@ describe('what an AI node sends', () => {
       await element.execute(aiNode(), { statement: 'data:application/pdf;base64,JVBE', note: 'the total' }, runtime);
       expect(asked[3].files).toEqual(['data:application/pdf;base64,JVBE']);
       expect(asked[3].prompt).toBe('the total');
+
+      // A path a node made of its own, outside the tool's folder and not beside what was chosen, is no picture to send: it stays the text it is.
+      const other = join(apart, 'passport.png');
+      await writeFile(other, PNG);
+      await element.execute(aiNode({ send_images: true }), { picture: other }, runtime);
+      expect(asked[4].prompt).toBe(other);
+      expect(asked[4].files).toBeUndefined();
     } finally {
       await rm(dir, { recursive: true, force: true });
+      await rm(apart, { recursive: true, force: true });
     }
   });
 });
@@ -128,6 +140,29 @@ describe('an answer mapped onto an output definition', () => {
     const summary = aiNode({ output_definition: 'module.exports = { "summary": "Two sentences." };' });
     // Nothing is parsed: an answer that looks like JSON is the text it is.
     expect(await element.execute(summary, {}, answering('{"summary": "x"}'))).toEqual({ summary: '{"summary": "x"}' });
+  });
+
+  it('names the shape a JSON answer is held to: the keys and their kinds, whole numbers or not, null where there is nothing', async () => {
+    const { runtime, asked } = recording();
+    const output = 'module.exports = { "rows": [{ "name": "A", "n": 1 }], "note": null };';
+    await element.execute(aiNode({ output_definition: output }), {}, runtime).catch(() => undefined);
+    const orNull = (...types: object[]) => ({ anyOf: [...types, { type: 'null' }] });
+    const row = {
+      type: 'object', additionalProperties: true, required: ['name', 'n'],
+      properties: { name: orNull({ type: 'string' }), n: orNull({ type: 'number' }) },
+    };
+    expect(asked[0].schema).toEqual({
+      type: 'object',
+      required: ['rows', 'note'],
+      properties: {
+        rows: orNull({ type: 'array', items: orNull(row) }),
+        note: orNull({ type: 'string' }, { type: 'number' }, { type: 'boolean' }, { type: 'object', additionalProperties: true }, { type: 'array' }),
+      },
+    });
+
+    // A plain text answer has none.
+    await element.execute(aiNode({ output_definition: 'module.exports = { "summary": "" };' }), {}, runtime);
+    expect(asked.at(-1)).not.toHaveProperty('schema');
   });
 });
 

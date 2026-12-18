@@ -96,6 +96,7 @@ export async function askModel(
     provider: settings.provider,
     model: settings.model,
     ...(settings.temperature === undefined ? {} : { temperature: settings.temperature }),
+    ...(settings.schema ? { schema: settings.schema } : {}),
     ...(files.length ? { files } : {}),
   };
 
@@ -168,6 +169,9 @@ export function llmCall(settings: AskSettings, runtime: Runtime): (args: unknown
 async function asInlineFile(value: unknown, runtime: Runtime): Promise<string | null> {
   if (typeof value !== 'string' || !inlineMediaType(value)) return null;
   try {
+    // A path a node made is the tool's folder's to read, as for every port that reads a file (`fileInputs.ts`): else a file
+    // anywhere is read by returning its name, and sent to the model.
+    runtime.files.wired(value);
     return await fileContent(value, runtime.files);
   } catch {
     return null;

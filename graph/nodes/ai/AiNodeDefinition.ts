@@ -1,7 +1,8 @@
 import { NodeDefinition, type TextFile } from '../NodeDefinition.ts';
 import type { GraphNode } from '../../graph.ts';
-import { DEFINITION_TEXTS, definitionsIn, textOutput, type Definitions } from '../../files/definition.ts';
+import { DEFINITION_TEXTS, definitionShape, definitionsIn, textOutput, type Definitions } from '../../files/definition.ts';
 import { answeredAs, fillPrompt, nodeDescription, standardRunPrompt } from '../../files/prompts.ts';
+import { answerSchema } from '../../schema.ts';
 
 /** The one port a plain answer goes out on: a node with no output definition has no other. */
 const ANSWER = 'output';
@@ -20,6 +21,8 @@ export interface AskSettings {
   sendImages: boolean;
   /** Tool servers the model may call while answering: URLs, or names this machine configured. */
   toolServers: string[];
+  /** The JSON Schema of the answer, where it is JSON (`answerSchema`): a server that can holds the model to it. */
+  schema?: Record<string, unknown>;
 }
 
 interface AiConfig extends AskSettings {
@@ -96,6 +99,9 @@ export class AiNodeDefinition extends NodeDefinition<AiConfig> {
     // last: one ✨ wrote ended "Respond with JSON matching this structure:"
     // and nothing after, and its model was never shown the structure.
     const template = !own ? standardRunPrompt(output) : output && !own.includes('{Output Definition}') ? `${own}\n\n{Output Definition}` : own;
+    const textOn = output ? textOutput(output) ?? null : ANSWER;
+    // Only a JSON answer has a shape to hold it to, and only an output.js that can be read says one.
+    const shape = textOn === null ? definitionShape(output) : undefined;
     return {
       instructions: fillPrompt(template, {
         'Node Description': nodeDescription(node),
@@ -103,7 +109,8 @@ export class AiNodeDefinition extends NodeDefinition<AiConfig> {
         // node's own is handed the definition with that said first (`answeredAs`).
         'Output Definition': !output ? NO_DEFINITION : own ? answeredAs(output) : output,
       }),
-      textOn: output ? textOutput(output) ?? null : ANSWER,
+      textOn,
+      ...(shape ? { schema: answerSchema(shape) } : {}),
       provider: String(c.ai_provider ?? ''),
       model: String(c.ai_model ?? ''),
       ...(typeof c.temperature === 'number' ? { temperature: c.temperature } : {}),

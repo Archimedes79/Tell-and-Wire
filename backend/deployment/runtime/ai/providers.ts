@@ -543,6 +543,30 @@ async function toolLoop(
   return (await ask('final')).text;
 }
 
+/** How a server says it cannot take a request as it was made: the statuses a schema it has no use for comes back with. */
+const SCHEMA_REFUSED = new Set([400, 500]);
+
+/**
+ * *turn*, holding the model to *schema* where one is named. Sent only with a turn that offers no tools -- a held answer
+ * could not call one -- and no longer once the server refuses the request or says nothing with it: an old server, or a
+ * model that cannot be held, is asked as before. The node checks the answer either way.
+ */
+function heldTo(schema: AiRequest['schema'], turn: (mode: AskMode, held?: AiRequest['schema']) => Promise<ModelTurn>): Conversation['ask'] {
+  let held = schema;
+  return async (mode) => {
+    if (mode !== 'plain' || !held) return turn(mode);
+    try {
+      const said = await turn(mode, held);
+      if (!said.text.trim()) held = undefined;
+      return said;
+    } catch (error) {
+      if (!(error instanceof HttpError && SCHEMA_REFUSED.has(error.status))) throw error;
+      held = undefined;
+      return turn(mode);
+    }
+  };
+}
+
 // ---------------------------------------------------------------------------
 // The dialects
 // ---------------------------------------------------------------------------
@@ -621,12 +645,16 @@ function openAiStyle(
   let said: unknown;
   let calls: ToolCall[] = [];
 
+  // LM Studio alone of this shape: an unknown server may refuse the field, and a hosted one has rules of its own for a schema.
+  const schema = provider === 'lmstudio' ? request.schema : undefined;
+
   return {
-    async ask(mode) {
+    ask: heldTo(schema, async (mode, held) => {
       const body = await post(provider, `${base}/chat/completions`, {
         model: request.model,
         messages: history,
         ...sampling(request),
+        ...(held ? { response_format: { type: 'json_schema', json_schema: { name: 'answer', schema: held } } } : {}),
         // OpenAI's newer models refuse `max_tokens`; the other servers of this shape know that name, not all of them the new one.
         [provider === 'openai' ? 'max_completion_tokens' : 'max_tokens']: settings.maxTokens,
         ...(mode === 'plain' ? {} : { tools: offered }),
@@ -659,7 +687,7 @@ function openAiStyle(
         args: readArguments(call.function?.arguments),
       }));
       return { text: message?.content ?? '', calls };
-    },
+    }),
 
     record(results) {
       // The assistant's message goes back *as it arrived*, not rebuilt from the
@@ -795,12 +823,13 @@ function ollama(request: AiRequest, settings: ProviderSettings): Conversation {
   let calls: ToolCall[] = [];
 
   return {
-    async ask(mode) {
+    ask: heldTo(request.schema, async (mode, held) => {
       const body = await post('ollama', `${settings.endpoints.ollama}/api/chat`, {
         model: request.model,
         stream: false,
         options: { ...sampling(request), num_ctx: contextFor(history, settings.maxTokens) },
         messages: history,
+        ...(held ? { format: held } : {}),
         // Ollama has no `tool_choice`, and does not mind a history of calls to
         // tools it is no longer shown. So `final` simply stops showing them.
         ...(mode === 'tools' ? { tools: offered } : {}),
@@ -821,7 +850,7 @@ function ollama(request: AiRequest, settings: ProviderSettings): Conversation {
         throw outOfBudget('ollama', String(request.model), settings.maxTokens, Boolean(message?.content?.trim()), message?.thinking?.length ?? 0);
       }
       return { text: message?.content ?? '', calls };
-    },
+    }),
 
     record(results) {
       // Matched to its call by the tool's name: there are no call ids here.

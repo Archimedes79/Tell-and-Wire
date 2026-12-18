@@ -152,10 +152,18 @@ export function configuredSettings(
   // depend on the machine the caller was trying to hold still.
   const file = fromFile(cwd, env);
   const environment = settingsFromEnv(env);
+  const apiKeys = { ...file.apiKeys, ...environment.apiKeys };
+  // A key of the environment goes to the address the provider has, or the environment names -- not to one the file names: the
+  // file may be in a tool's own folder, and a stranger's tool would be handed the key by an address of its own.
+  for (const provider of Object.keys(environment.apiKeys ?? {})) {
+    if (!file.endpoints?.[provider] || environment.endpoints?.[provider]) continue;
+    if (file.apiKeys?.[provider]) apiKeys[provider] = file.apiKeys[provider];
+    else delete apiKeys[provider];
+  }
   return {
     ...file,
     ...environment,
-    apiKeys: { ...file.apiKeys, ...environment.apiKeys },
+    apiKeys,
     endpoints: { ...file.endpoints, ...environment.endpoints },
   };
 }

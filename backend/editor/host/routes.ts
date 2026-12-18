@@ -120,7 +120,7 @@ export function editorRoutes(held: SessionHolder = holderOf()): HandlersOf<typeo
       const graph = parseGraph(asked);
       const runtime = nodeRuntime();
       // What would arrive is what the GUI sends its start points now.
-      await startFromGui(graph, runtime, registry);
+      await startFromGui(graph, runtime, registry, true);
       const { inputs, texts, unread, upstream } = await tries().arriving({ graph, node: String(asked.node_id ?? '') });
       const failed = upstream.node_results.find((result) => result.status === 'error');
       // What else is to be known of where an example came from: a node that failed in part, one whose result does not fit

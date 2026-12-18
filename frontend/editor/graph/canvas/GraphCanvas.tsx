@@ -45,6 +45,12 @@ const nodeTypes = { graphNode: GraphNodeView };
 const edgeTypes = { routed: RoutedEdge };
 
 /**
+ * How a graph is fitted into the view, on opening and by the fit button alike (`Controls` takes its own, and has none of
+ * these without them): never magnified, and room round it for the buttons that float over the canvas.
+ */
+const FIT = { maxZoom: 1, padding: 0.25 };
+
+/**
  * What a wire let go on empty canvas can lead to: each kind the palette offers
  * that has an input to take the wire -- a start point has none.
  */
@@ -425,7 +431,7 @@ export default function GraphCanvas({ active }: { active: boolean }) {
         // node text half again the size of the panel text beside it. 100% is
         // the honest starting point -- one type size across the whole window --
         // and a graph too big for the viewport is still shrunk to fit.
-        fitViewOptions={{ maxZoom: 1, padding: 0.25 }}
+        fitViewOptions={FIT}
         // ReactFlow's 0.5 held a graph of fifteen nodes in a row at twice the
         // canvas's width: a wire is drawn only between two ends in sight.
         minZoom={0.2}
@@ -453,6 +459,7 @@ export default function GraphCanvas({ active }: { active: boolean }) {
         </Panel>
         <Controls
           style={PANEL}
+          fitViewOptions={FIT}
         />
         {roomy && (
           <MiniMap

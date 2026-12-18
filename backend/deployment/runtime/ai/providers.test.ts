@@ -159,6 +159,28 @@ describe('the wire formats', () => {
     expect(calls[3].body.messages[0].content[1]).toEqual({ type: 'image_url', image_url: { url: statement.files[0] } });
     expect(calls[4].body.messages[0].content[0]).toEqual({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'JVBE' } });
   });
+
+  it('a schema holds a local model to it, is not sent beside tools, and is dropped where the server refuses it or says nothing', async () => {
+    const schema = { type: 'object', properties: { n: { type: 'number' } }, required: ['n'] };
+    const asked = { prompt: 'how many?', schema };
+    const ollama = () => service({ provider: 'ollama', model: 'm', retryDelay: 0 });
+
+    let calls = stubFetch([ollamaReply('1'), openAiReply('2'), openAiReply('3'), ollamaReply('4')]);
+    await ollama().complete(asked);
+    await service({ provider: 'lmstudio', model: 'm' }).complete(asked);
+    await service({ provider: 'openai_compatible', model: 'm', endpoints: { openai_compatible: 'http://there' } }).complete(asked);
+    await ollama().complete({ ...asked, tools: calculator() });
+    expect(calls[0].body.format).toEqual(schema);
+    expect(calls[1].body.response_format).toEqual({ type: 'json_schema', json_schema: { name: 'answer', schema } });
+    expect(calls[2].body).not.toHaveProperty('response_format');
+    expect(calls[3].body).not.toHaveProperty('format');
+
+    for (const first of [{ status: 400, body: { error: 'format: no such thing' } }, ollamaReply('')]) {
+      calls = stubFetch([first, ollamaReply('5')]);
+      expect(await ollama().complete(asked)).toBe('5');
+      expect(calls.map((call) => 'format' in call.body)).toEqual([true, false]);
+    }
+  });
 });
 
 /** What someone with nothing set up meets first: Node's "fetch failed", a bare 400, and a window too small for the prompt. */
