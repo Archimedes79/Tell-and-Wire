@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1848" viewBox="0 0 1848 1965.5" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="1848" viewBox="0 0 1848 2017" role="img">
 <title>The editor's page: frontend/editor/</title>
-<desc>The canvas, a node opened in place, the GUI designer, the schedule table, the notebook link and the settings. 138 rows: each file with what it does.</desc>
+<desc>The canvas, a node opened in place, the GUI designer, the schedule table, the notebook link and the settings. 139 rows: each file with what it does.</desc>
 <style>svg{font-family:Segoe UI,Helvetica,Arial,sans-serif}.bg{fill:#ffffff}.h{font-size:19px;font-weight:600;fill:#1f1e1d}.n{font-size:12.5px;fill:#5f5e5a}.d{font-size:13px;font-weight:600;fill:#3C3489}.f{font-family:Consolas,Menlo,monospace;font-size:11.5px;font-weight:600;fill:#1f1e1d}.r{font-size:11px;fill:#5f5e5a}.box{fill:#EEEDFE;stroke:#534AB7;stroke-width:.6}.row{stroke:#534AB7;stroke-opacity:.25}@media (prefers-color-scheme:dark){.bg{fill:#1c1c1a}.h,.f{fill:#e8e6dc}.n,.r{fill:#b4b2a9}.d{fill:#CECBF6}.box{fill:#262624;stroke:#AFA9EC}.row{stroke:#AFA9EC}}</style>
-<rect class="bg" width="1848" height="1965.5"/>
+<rect class="bg" width="1848" height="2017"/>
 <text class="h" x="20" y="34">The editor's page: frontend/editor/</text>
-<text class="n" x="20" y="54">The canvas, a node opened in place, the GUI designer, the schedule table, the notebook link and the settings. (138 rows)</text>
+<text class="n" x="20" y="54">The canvas, a node opened in place, the GUI designer, the schedule table, the notebook link and the settings. (139 rows)</text>
 <g>
 <rect class="box" x="20" y="78" width="440" height="91.5" rx="9"/>
 <text class="d" x="34" y="100">frontend/editor/api/</text>
@@ -242,39 +242,40 @@
 <text class="r" x="954" y="1019">Says what runs when a node runs: its file or its runner, in a sentence.</text>
 </g>
 <g>
-<rect class="box" x="20" y="799.5" width="440" height="439" rx="9"/>
+<rect class="box" x="20" y="799.5" width="440" height="453.5" rx="9"/>
 <text class="d" x="34" y="821.5">frontend/editor/graph/canvas/</text>
 <text class="f" x="34" y="846.5">GraphCanvas.tsx</text>
 <text class="r" x="42" y="861">The canvas: the schedule's cells, the cards and wires, drag, drop and what a wire</text>
 <text class="r" x="42" y="875.5">let go on empty canvas offers.</text>
 <line class="row" x1="34" x2="446" y1="882" y2="882"/>
 <text class="f" x="34" y="898">GraphNodeView.tsx</text>
-<text class="r" x="42" y="912.5">A node's card on the canvas: a header and one row per port.</text>
-<line class="row" x1="34" x2="446" y1="919" y2="919"/>
-<text class="f" x="34" y="935">ResultPreview.tsx</text>
-<text class="r" x="42" y="949.5">What a node made last, small, on its card: a line, a count, a sketch or a picture.</text>
-<line class="row" x1="34" x2="446" y1="956" y2="956"/>
-<text class="f" x="34" y="972">RoutedEdge.tsx</text>
-<text class="r" x="42" y="986.5">A wire drawn through the cells the schedule routes it through, faded out where it</text>
-<text class="r" x="42" y="1001">passes behind a card.</text>
-<line class="row" x1="34" x2="446" y1="1007.5" y2="1007.5"/>
-<text class="f" x="34" y="1023.5">ScheduleLayer.tsx</text>
-<text class="r" x="42" y="1038">The table behind the cards: columns, rows and the plus of each cell.</text>
-<line class="row" x1="34" x2="446" y1="1044.5" y2="1044.5"/>
-<text class="f" x="34" y="1060.5">ThinOut.tsx</text>
-<text class="r" x="42" y="1075">The button that moves every card to the earliest column its wires allow.</text>
-<line class="row" x1="34" x2="446" y1="1081.5" y2="1081.5"/>
-<text class="f" x="34" y="1097.5">inView.ts</text>
-<text class="r" x="42" y="1112">A box on screen, in pixels: where it starts and how big it is</text>
-<line class="row" x1="34" x2="446" y1="1118.5" y2="1118.5"/>
-<text class="f" x="34" y="1134.5">nodeRemoval.ts</text>
-<text class="r" x="42" y="1149">Whether Delete or Backspace on the canvas removes what is selected.</text>
-<line class="row" x1="34" x2="446" y1="1155.5" y2="1155.5"/>
-<text class="f" x="34" y="1171.5">useGlide.ts</text>
-<text class="r" x="42" y="1186">Cards that are put somewhere else glide there instead of jumping.</text>
-<line class="row" x1="34" x2="446" y1="1192.5" y2="1192.5"/>
-<text class="f" x="34" y="1208.5">wireLook.ts</text>
-<text class="r" x="42" y="1223">How a wire is drawn: soft grey, in the accent where it touches what is selected.</text>
+<text class="r" x="42" y="912.5">A node's card on the canvas: a header, one row per port, and for an end point</text>
+<text class="r" x="42" y="927">where its value goes.</text>
+<line class="row" x1="34" x2="446" y1="933.5" y2="933.5"/>
+<text class="f" x="34" y="949.5">ResultPreview.tsx</text>
+<text class="r" x="42" y="964">What a node made last, small, on its card: a line, a count, a sketch or a picture.</text>
+<line class="row" x1="34" x2="446" y1="970.5" y2="970.5"/>
+<text class="f" x="34" y="986.5">RoutedEdge.tsx</text>
+<text class="r" x="42" y="1001">A wire drawn through the cells the schedule routes it through, faded out where it</text>
+<text class="r" x="42" y="1015.5">passes behind a card.</text>
+<line class="row" x1="34" x2="446" y1="1022" y2="1022"/>
+<text class="f" x="34" y="1038">ScheduleLayer.tsx</text>
+<text class="r" x="42" y="1052.5">The table behind the cards: columns, rows and the plus of each cell.</text>
+<line class="row" x1="34" x2="446" y1="1059" y2="1059"/>
+<text class="f" x="34" y="1075">ThinOut.tsx</text>
+<text class="r" x="42" y="1089.5">The button that moves every card to the earliest column its wires allow.</text>
+<line class="row" x1="34" x2="446" y1="1096" y2="1096"/>
+<text class="f" x="34" y="1112">inView.ts</text>
+<text class="r" x="42" y="1126.5">A box on screen, in pixels: where it starts and how big it is</text>
+<line class="row" x1="34" x2="446" y1="1133" y2="1133"/>
+<text class="f" x="34" y="1149">nodeRemoval.ts</text>
+<text class="r" x="42" y="1163.5">Whether Delete or Backspace on the canvas removes what is selected.</text>
+<line class="row" x1="34" x2="446" y1="1170" y2="1170"/>
+<text class="f" x="34" y="1186">useGlide.ts</text>
+<text class="r" x="42" y="1200.5">Cards that are put somewhere else glide there instead of jumping.</text>
+<line class="row" x1="34" x2="446" y1="1207" y2="1207"/>
+<text class="f" x="34" y="1223">wireLook.ts</text>
+<text class="r" x="42" y="1237.5">How a wire is drawn: soft grey, in the accent where it touches what is selected.</text>
 </g>
 <g>
 <rect class="box" x="476" y="803" width="440" height="513" rx="9"/>
@@ -373,19 +374,22 @@
 <text class="r" x="1410" y="1245">whether it is required, a sentence.</text>
 </g>
 <g>
-<rect class="box" x="20" y="1254.5" width="440" height="188" rx="9"/>
-<text class="d" x="34" y="1276.5">frontend/editor/graph/views/</text>
-<text class="f" x="34" y="1301.5">ChatPane.tsx</text>
-<text class="r" x="42" y="1316">One chat: the exchanges, the words said and what came of them.</text>
-<line class="row" x1="34" x2="446" y1="1322.5" y2="1322.5"/>
-<text class="f" x="34" y="1338.5">NodeHeader.tsx</text>
-<text class="r" x="42" y="1353">The header of an opened node: its heading and a step to a neighbour.</text>
-<line class="row" x1="34" x2="446" y1="1359.5" y2="1359.5"/>
-<text class="f" x="34" y="1375.5">NodeViewLayout.tsx</text>
-<text class="r" x="42" y="1390">The layout of an opened node: panes with their headers.</text>
-<line class="row" x1="34" x2="446" y1="1396.5" y2="1396.5"/>
-<text class="f" x="34" y="1412.5">RowList.tsx</text>
-<text class="r" x="42" y="1427">The list of a node's files, each with whether anything is written in it yet.</text>
+<rect class="box" x="20" y="1269" width="440" height="225" rx="9"/>
+<text class="d" x="34" y="1291">frontend/editor/graph/views/</text>
+<text class="f" x="34" y="1316">BlockNames.tsx</text>
+<text class="r" x="42" y="1330.5">The blocks of the GUI that name a node, each a click to it on the GUI tab.</text>
+<line class="row" x1="34" x2="446" y1="1337" y2="1337"/>
+<text class="f" x="34" y="1353">ChatPane.tsx</text>
+<text class="r" x="42" y="1367.5">One chat: the exchanges, the words said and what came of them.</text>
+<line class="row" x1="34" x2="446" y1="1374" y2="1374"/>
+<text class="f" x="34" y="1390">NodeHeader.tsx</text>
+<text class="r" x="42" y="1404.5">The header of an opened node: its heading and a step to a neighbour.</text>
+<line class="row" x1="34" x2="446" y1="1411" y2="1411"/>
+<text class="f" x="34" y="1427">NodeViewLayout.tsx</text>
+<text class="r" x="42" y="1441.5">The layout of an opened node: panes with their headers.</text>
+<line class="row" x1="34" x2="446" y1="1448" y2="1448"/>
+<text class="f" x="34" y="1464">RowList.tsx</text>
+<text class="r" x="42" y="1478.5">The list of a node's files, each with whether anything is written in it yet.</text>
 </g>
 <g>
 <rect class="box" x="1388" y="1276.5" width="440" height="519.5" rx="9"/>
@@ -498,41 +502,41 @@
 <text class="r" x="954" y="1866">settings.</text>
 </g>
 <g>
-<rect class="box" x="20" y="1458.5" width="440" height="188" rx="9"/>
-<text class="d" x="34" y="1480.5">frontend/editor/gui (cont.)/</text>
-<text class="f" x="34" y="1505.5">guiFromGraph.ts</text>
-<text class="r" x="42" y="1520">A GUI drawn from the graph: the blocks it still lacks</text>
-<line class="row" x1="34" x2="446" y1="1526.5" y2="1526.5"/>
-<text class="f" x="34" y="1542.5">guiWrite.ts</text>
-<text class="r" x="42" y="1557">Changing the GUI: the one way a block is added, changed, moved or removed</text>
-<line class="row" x1="34" x2="446" y1="1563.5" y2="1563.5"/>
-<text class="f" x="34" y="1579.5">roundWords.ts</text>
-<text class="r" x="42" y="1594">Who sent what began a round, in words.</text>
-<line class="row" x1="34" x2="446" y1="1600.5" y2="1600.5"/>
-<text class="f" x="34" y="1616.5">typedValues.ts</text>
-<text class="r" x="42" y="1631">What the designer shows in a block somebody has typed into</text>
+<rect class="box" x="20" y="1510" width="440" height="188" rx="9"/>
+<text class="d" x="34" y="1532">frontend/editor/gui (cont.)/</text>
+<text class="f" x="34" y="1557">guiFromGraph.ts</text>
+<text class="r" x="42" y="1571.5">A GUI drawn from the graph: the blocks it still lacks</text>
+<line class="row" x1="34" x2="446" y1="1578" y2="1578"/>
+<text class="f" x="34" y="1594">guiWrite.ts</text>
+<text class="r" x="42" y="1608.5">Changing the GUI: the one way a block is added, changed, moved or removed</text>
+<line class="row" x1="34" x2="446" y1="1615" y2="1615"/>
+<text class="f" x="34" y="1631">roundWords.ts</text>
+<text class="r" x="42" y="1645.5">Who sent what began a round, in words.</text>
+<line class="row" x1="34" x2="446" y1="1652" y2="1652"/>
+<text class="f" x="34" y="1668">typedValues.ts</text>
+<text class="r" x="42" y="1682.5">What the designer shows in a block somebody has typed into</text>
 </g>
 <g>
-<rect class="box" x="20" y="1662.5" width="440" height="283" rx="9"/>
-<text class="d" x="34" y="1684.5">frontend/editor/gui/widgets/</text>
-<text class="f" x="34" y="1709.5">DisplayWidgetGuiBuilder.ts</text>
-<text class="r" x="42" y="1724">The mirror of gui/widgets/DisplayWidgetDefinition.ts: a block that only shows what</text>
-<text class="r" x="42" y="1738.5">the end point it shows hands back -- a chart, a table, an image</text>
-<line class="row" x1="34" x2="446" y1="1745" y2="1745"/>
-<text class="f" x="34" y="1761">DisplayWidgetPanel.tsx</text>
-<text class="r" x="42" y="1775.5">The panel of a block that only shows an end point's value.</text>
-<line class="row" x1="34" x2="446" y1="1782" y2="1782"/>
-<text class="f" x="34" y="1798">StaticWidgetGuiBuilder.ts</text>
-<text class="r" x="42" y="1812.5">The mirror of gui/widgets/StaticWidgetDefinition.ts: a widget that is part of the</text>
-<text class="r" x="42" y="1827">GUI rather than part of the graph -- a heading, a rule, a gap</text>
+<rect class="box" x="20" y="1714" width="440" height="283" rx="9"/>
+<text class="d" x="34" y="1736">frontend/editor/gui/widgets/</text>
+<text class="f" x="34" y="1761">DisplayWidgetGuiBuilder.ts</text>
+<text class="r" x="42" y="1775.5">The mirror of gui/widgets/DisplayWidgetDefinition.ts: a block that only shows what</text>
+<text class="r" x="42" y="1790">the end point it shows hands back -- a chart, a table, an image</text>
+<line class="row" x1="34" x2="446" y1="1796.5" y2="1796.5"/>
+<text class="f" x="34" y="1812.5">DisplayWidgetPanel.tsx</text>
+<text class="r" x="42" y="1827">The panel of a block that only shows an end point's value.</text>
 <line class="row" x1="34" x2="446" y1="1833.5" y2="1833.5"/>
-<text class="f" x="34" y="1849.5">WidgetGuiBuilder.ts</text>
-<text class="r" x="42" y="1864">How a person edits a block, in the browser: the mirror of</text>
-<text class="r" x="42" y="1878.5">gui/widgets/WidgetDefinition.ts</text>
+<text class="f" x="34" y="1849.5">StaticWidgetGuiBuilder.ts</text>
+<text class="r" x="42" y="1864">The mirror of gui/widgets/StaticWidgetDefinition.ts: a widget that is part of the</text>
+<text class="r" x="42" y="1878.5">GUI rather than part of the graph -- a heading, a rule, a gap</text>
 <line class="row" x1="34" x2="446" y1="1885" y2="1885"/>
-<text class="f" x="34" y="1901">roster.ts</text>
-<text class="r" x="42" y="1915.5">The widgets a GUI is built from: the mirror of gui/widgets/roster.ts, and the only</text>
-<text class="r" x="42" y="1930">place that knows the whole set</text>
+<text class="f" x="34" y="1901">WidgetGuiBuilder.ts</text>
+<text class="r" x="42" y="1915.5">How a person edits a block, in the browser: the mirror of</text>
+<text class="r" x="42" y="1930">gui/widgets/WidgetDefinition.ts</text>
+<line class="row" x1="34" x2="446" y1="1936.5" y2="1936.5"/>
+<text class="f" x="34" y="1952.5">roster.ts</text>
+<text class="r" x="42" y="1967">The widgets a GUI is built from: the mirror of gui/widgets/roster.ts, and the only</text>
+<text class="r" x="42" y="1981.5">place that knows the whole set</text>
 </g>
 <g>
 <rect class="box" x="476" y="1727.5" width="440" height="91.5" rx="9"/>

@@ -56,11 +56,11 @@ export class EndNodeGuiBuilder extends NodeGuiBuilder {
     return [super.wantsOn(node, port), node.description?.trim(), destination(node)].filter(Boolean).join('; ');
   }
 
-  /** The file or folder it writes the result to besides, under its ports -- only while it writes one. */
+  /** The file or folder it writes the result to besides, as its card says where the value goes -- only while it writes one. */
   override canvasSummary(node: GraphNode): string | undefined {
-    const path = String(node.config.path ?? '').trim();
-    const writes = node.config.write_mode === 'file' || node.config.write_mode === 'directory';
-    return writes && path ? path : undefined;
+    const mode = node.config.write_mode;
+    if (mode !== 'file' && mode !== 'directory') return undefined;
+    return `${mode === 'file' ? 'file' : 'folder'}: ${String(node.config.path ?? '').trim() || 'the path wired in'}`;
   }
 
 }

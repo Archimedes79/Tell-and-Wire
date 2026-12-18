@@ -1,23 +1,24 @@
 {
   "name": "Paper review panel",
-  "description": "Five AI reviewers read your manuscript in parallel, each with a remit of its own, and a judge merges what they found into one ranked list with a recommendation. The AI advises; you decide. The sample paper is fictional, with problems planted in it.",
+  "description": "Five AI reviewers read your manuscript in parallel, each with a remit of its own, and a judge merges what they found into one ranked list with a recommendation. One report holds the advice and the five reviews: shown on the GUI and saved as a file. The AI advises; you decide. The sample paper is fictional, with problems planted in it.",
   "wires": [
     "review.data -> read.file",
     "read.text -> scientific.paper",
     "scientific.output -> judge.scientific",
-    "scientific.output -> scientific_review.value",
+    "scientific.output -> build.scientific",
     "read.text -> adversarial.paper",
     "adversarial.output -> judge.adversarial",
-    "adversarial.output -> adversarial_review.value",
+    "adversarial.output -> build.adversarial via D2",
     "read.text -> claims.paper",
     "claims.output -> judge.claims",
-    "claims.output -> claims_review.value",
+    "claims.output -> build.claims via D4",
     "read.text -> references.paper",
     "references.output -> judge.references",
-    "references.output -> references_review.value",
+    "references.output -> build.references via D4",
     "read.text -> figures.paper",
     "figures.output -> judge.figures",
-    "figures.output -> figures_review.value",
-    "judge.output -> verdict.value"
+    "figures.output -> build.figures",
+    "judge.output -> build.advice",
+    "build.report -> report.value"
   ]
 }

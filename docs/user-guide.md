@@ -182,7 +182,8 @@ repairs the body where it failed. An AI node's **▶ Try** asks the model on the
   does not fit is said on the node and in the run's **Report** -- as is an end point that was handed nothing.
 
 A start point, an end point and a subgraph have no files: they open on their
-settings. **Edit the GUI** on a node a block uses goes to the GUI tab.
+settings. A node a block uses names the block -- **On the GUI: Report** -- and a click on the
+name opens the GUI tab on that block; the node's card on the canvas does the same.
 
 Two things save the most time. Wire a node to what feeds it before **Pull input**, so the
 example is real data. And name inputs for what they hold (`story`, not `prompt`): Auto generate reads the names.
@@ -276,7 +277,9 @@ With several such start points, `--event NAME` says which.
 
 An end point's value is the tool's result under its name: a block shows it, a script and
 the command line read it. **Also write it to** writes it to a file, or each item to its own
-file in a folder.
+file in a folder. Its card on the canvas says where the value goes -- `→ GUI: Report`,
+`→ file: output/report.md`, or `→ no block, no file` -- and a click on the block's name
+opens the GUI tab on that block.
 
 ## 6. The GUI tab and its blocks
 

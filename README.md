@@ -32,10 +32,11 @@ Both fill the same slot: a node with a contract. Tell & Wire is the editor for s
 that way. You **tell** a node in a sentence what it does; you **wire** the nodes into a graph,
 and the graph is the architecture, drawn where everyone can see it.
 
-<img src="docs/images/graph.png" alt="The Tell & Wire editor with the Paper review panel example: a start point, a code node that reads a manuscript, five AI reviewers side by side, their findings shown as end points, and a judge that merges them into one piece of advice" width="100%">
+<img src="docs/images/graph.png" alt="The Tell & Wire editor with the Paper review panel example: a start point, a code node that reads a manuscript, five AI reviewers side by side, a judge that merges their findings into one piece of advice, and a code node that builds the report one end point shows on the GUI and writes to a file" width="100%">
 
 <sub>The Paper review panel example: one code node reads a manuscript, five AI reviewers read it
-side by side, a judge merges their findings into one ranked list.</sub>
+side by side, a judge merges their findings into one ranked list, and one report holds it all:
+shown on the GUI and written to a file.</sub>
 
 ## The way there
 

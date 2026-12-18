@@ -176,28 +176,64 @@
       }
     ]
   },
-  "verdict": {
-    "kind": "end",
-    "label": "Judge — consolidated advice"
+  "build": {
+    "kind": "code",
+    "label": "Build report",
+    "description": "Puts the judge's advice and the five reviews into one report, in Markdown: the advice first, then each reviewer's findings under its name.",
+    "inputs": [
+      {
+        "port": "advice",
+        "name": "Advice",
+        "type": "text",
+        "description": "The judge's consolidated advice"
+      },
+      {
+        "port": "scientific",
+        "name": "Scientific",
+        "type": "text",
+        "description": "The scientific reviewer's findings"
+      },
+      {
+        "port": "adversarial",
+        "name": "Adversarial",
+        "type": "text",
+        "description": "The adversarial reviewer's findings"
+      },
+      {
+        "port": "claims",
+        "name": "Evidence & claims",
+        "type": "text",
+        "description": "The evidence & claims reviewer's findings"
+      },
+      {
+        "port": "references",
+        "name": "References",
+        "type": "text",
+        "description": "The references reviewer's findings"
+      },
+      {
+        "port": "figures",
+        "name": "Figures & tables",
+        "type": "text",
+        "description": "The figures & tables reviewer's findings"
+      }
+    ],
+    "outputs": [
+      {
+        "port": "report",
+        "name": "Report",
+        "type": "text",
+        "description": "The whole review, in Markdown"
+      }
+    ]
   },
-  "scientific_review": {
+  "report": {
     "kind": "end",
-    "label": "Scientific reviewer"
-  },
-  "adversarial_review": {
-    "kind": "end",
-    "label": "Adversarial reviewer"
-  },
-  "claims_review": {
-    "kind": "end",
-    "label": "Evidence & claims reviewer"
-  },
-  "references_review": {
-    "kind": "end",
-    "label": "References reviewer"
-  },
-  "figures_review": {
-    "kind": "end",
-    "label": "Figures & tables reviewer"
+    "label": "Report",
+    "description": "The whole review: the judge's advice, then each reviewer's findings.",
+    "config": {
+      "path": "output/paper_review.md",
+      "write_mode": "file"
+    }
   }
 }

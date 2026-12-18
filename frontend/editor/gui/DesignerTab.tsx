@@ -21,8 +21,10 @@ import { ACCENT, LINE, SHADOW_SOFT, SUNKEN, SURFACE, TEXT } from '../../deployme
 /**
  * The graph's gui, built on the GUI itself. One graph, one tool, one GUI --
  * a bundle's recipient wants a window, not three.
+ *
+ * Which block is chosen is handed in: a card on the canvas that names a block opens the tab on it.
  */
-export default function DesignerTab() {
+export default function DesignerTab({ selectedId, onSelect: setSelectedId }: { selectedId: string | null; onSelect: (id: string | null) => void }) {
   const metadata = useGraphStore((s) => s.metadata);
   const setMetadata = useGraphStore((s) => s.setMetadata);
   const widgets = useGraphStore((s) => s.gui);
@@ -36,7 +38,6 @@ export default function DesignerTab() {
       .map((widget) => [widget.id, widget.value])),
   );
   const busy = useSession(roundGoing);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   // What was typed into a live block, shown in place of what arrived there --
   // for as long as the block still holds it. A run that sent it, or a panel
   // edit that replaced it, ends it (`liveTypedValues`). The value itself is

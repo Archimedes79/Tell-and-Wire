@@ -8,6 +8,7 @@ import { ReactFlowProvider } from 'reactflow';
 import Toolbar from './Toolbar';
 import Sidebar from './Sidebar';
 import GraphCanvas from '../graph/canvas/GraphCanvas';
+import { ShowBlock } from '../graph/views/BlockNames';
 import DesignerTab from '../gui/DesignerTab';
 import ApplicationView from '../gui/ApplicationView';
 import TopGraphOnly from '../gui/TopGraphOnly';
@@ -92,10 +93,13 @@ export default function App() {
   const [showReport, setShowReport] = useState(false);
   const [view, setView] = useState<EditorView>('graph');
 
-  // Editing the GUI means the GUI tab -- at the size it will really be, next
-  // to the blocks it will really sit beside -- which a start or end point the
-  // gui uses offers from its own view.
-  const openGui = useCallback(() => setView('design'), []);
+  // The block chosen on the GUI tab. Kept here, so that a start or end point
+  // that names a block -- on its card and in its own view -- is a way to it,
+  // and so that the tab comes back as it was left. Another tool opened has none chosen.
+  const [guiBlock, setGuiBlock] = useState<string | null>(null);
+  const opened = useGraphStore((s) => s.opened);
+  useEffect(() => setGuiBlock(null), [opened]);
+  const showBlock = useCallback((blockId: string) => { setGuiBlock(blockId); setView('design'); }, []);
   const openReport = useCallback(() => { notice('run', ''); setShowReport(true); }, []);
   // A node the run stopped at: its own view, on the graph.
   const showNode = useCallback((nodeId: string) => { setView('graph'); useGraphStore.getState().setEditingNode(nodeId); }, []);
@@ -462,6 +466,7 @@ export default function App() {
             switching back does not reset the canvas or lose a selection. A node
             opened takes the canvas's place, hidden and not unmounted for the
             same reason. */}
+        <ShowBlock.Provider value={showBlock}>
         <div className="flex flex-1 min-h-0 overflow-hidden" style={{ display: view === 'graph' ? 'flex' : 'none' }}>
           <div className="flex flex-1 min-w-0 min-h-0" style={{ display: openNodeId ? 'none' : 'flex' }}>
             <Sidebar onAddNode={handleAddNode} />
@@ -470,11 +475,12 @@ export default function App() {
               <ChangeBar onOpenSettings={() => setShowSettings(true)} />
             </div>
           </div>
-          {openNodeId && <NodeView key={openNodeId} nodeId={openNodeId} onClose={closeNode} onOpenGui={openGui} />}
+          {openNodeId && <NodeView key={openNodeId} nodeId={openNodeId} onClose={closeNode} />}
         </div>
+        </ShowBlock.Provider>
         {/* The GUI is the top graph's: inside a node's graph there is none to
             build or try, and these would act on the graph in there. */}
-        {view === 'design' && <TopGraphOnly><DesignerTab /></TopGraphOnly>}
+        {view === 'design' && <TopGraphOnly><DesignerTab selectedId={guiBlock} onSelect={setGuiBlock} /></TopGraphOnly>}
         {view === 'app' && <TopGraphOnly><ApplicationView onShowNode={showNode} /></TopGraphOnly>}
 
         {showSettings && <SettingsDialog onClose={() => setShowSettings(false)} />}
